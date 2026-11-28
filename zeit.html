@@ -89,7 +89,7 @@ svg text{fill:var(--tx);font-size:11px}
 <body>
 <div class="app">
 <aside class="side" id="side" aria-label="Seitenleiste">
- <div class="brand"><div class="logo"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></div><div><b>Seifferts Zeit</b><span class="ver">Version 2.50</span></div></div>
+ <div class="brand"><div class="logo"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></div><div><b>Seifferts Zeit</b><span class="ver">Version 2.52</span></div></div>
  <h6>Abrechnung</h6>
  <div class="abrbar" id="abrbar"></div>
  <nav id="nav" aria-label="Hauptmenü"></nav>
@@ -161,10 +161,18 @@ function gsAufheben(sid){const x=R.ur.stunden.find(y=>y.id===sid);if(!x)return;d
 function urZeitenCard(){const Z=R.ur.set.zeiten||{};return`<div class="card"><h3>Stundenzeiten</h3><p class="mut">Die Zeiten kommen aus der Tagesstruktur im ToDo und werden beim Einlesen übernommen. Hier kannst du sie bei Bedarf überschreiben.</p><table>${[1,2,3,4,5,6,7,8].map(k=>{const z=Z[k]||{};return`<tr><td>Stunde ${k}</td><td><input type="time" id="zv_${k}" value="${z.von||''}"></td><td><input type="time" id="zb_${k}" value="${z.bis||''}"></td></tr>`}).join('')}</table><button class="b" onclick="urZeitenSave()">Stundenzeiten speichern</button></div>`}
 function urZeitenSave(){const o={};for(let k=1;k<=8;k++){o[k]={von:($('#zv_'+k)||{}).value||'',bis:($('#zb_'+k)||{}).value||''}}R.ur.set.zeiten=normZeiten(o);save();alert('Stundenzeiten gespeichert.');render()}
 function urLive(){return R.ur.stunden.filter(x=>!x.pl)}
+/* Für Deputat, Mehrarbeit und Schulstunden zählt nur bestätigter Unterricht: Stunden ohne Häkchen im ToDo (ung) bleiben sichtbar, zählen aber nicht */
+function urZ(){return urLive().filter(x=>!x.ung)}
+/* Blöcke im Job-Tag werden nur dann zu Unterrichtsstunden, wenn sie als Unterricht erkennbar sind (Klasse im Titel, oder vom Nutzer unter Zuordnung zugewiesen) und nicht nach Vorbereitung, Korrektur, Konferenz usw. heißen */
+const UR_NICHT=/korrig|korrektur|vorbereit|nachbereit|planung|planen|konferenz|sitzung|besprech|gespr(ä|ae)ch|elternabend|elternsprech|fortbild|aufsicht|verwaltung|organisation|auswert|bewert|zeugnis|beratung|sprechstunde|pausen|fahrt|wegezeit|dienst(?!plan)|arbeitsgemeinschaft|nacharbeit|nachschreib/i;
+function urJbU(title,zmap){const t=String(title||''),zm=(zmap||{})['jb:'+t];if(zm&&(zm.klasse||zm.fach))return true;if(UR_NICHT.test(t))return false;return !!urKlFach(t).klasse}
+let _urClean=0;
+function urJbAlt(x,zmap){if(!String(x.id).startsWith('tb|jb|'))return false;const t=x.tt||(x.kk?String(x.kk).replace(/^jb:/,''):'');return !!t&&!urJbU(t,zmap)}
 const UR_RULE={ist:'zählt als gehaltene Stunde',soll:'nimmt die Stunde aus dem Soll (neutral)',nichts:'schmälert das Deputat'};
 const UR_FERIEN=[['2026-03-30','2026-04-11','Osterferien 2026'],['2026-05-26','2026-05-26','Pfingstferientag 2026'],['2026-07-20','2026-09-01','Sommerferien 2026'],['2026-10-17','2026-10-31','Herbstferien 2026'],['2026-12-23','2027-01-06','Weihnachtsferien 2026/27'],['2027-03-22','2027-04-03','Osterferien 2027'],['2027-05-18','2027-05-18','Pfingstferientag 2027'],['2027-07-19','2027-08-31','Sommerferien 2027'],['2027-10-23','2027-11-06','Herbstferien 2027'],['2027-12-24','2028-01-08','Weihnachtsferien 2027/28'],['2028-04-10','2028-04-22','Osterferien 2028'],['2028-07-10','2028-08-22','Sommerferien 2028']];
 function normZmap(o){o=o&&typeof o==='object'?o:{};const r={};Object.keys(o).slice(0,300).forEach(k=>{const v=o[k]||{};r[k]={klasse:String(v.klasse||''),fach:String(v.fach||''),school:String(v.school||'')}});return r}
-function normUr(u){u=u&&typeof u==='object'?u:{};const set=u.set||{},rules={gehalten:'ist',ausfall:'nichts',dienst:'soll',dienstgrund:'ist',krank:'soll',...(set.rules||{})};
+function normUr(u){const o=normUr0(u),n0=o.stunden.length;o.stunden=o.stunden.filter(x=>!urJbAlt(x,o.zmap));_urClean+=n0-o.stunden.length;return o}
+function normUr0(u){u=u&&typeof u==='object'?u:{};const set=u.set||{},rules={gehalten:'ist',ausfall:'nichts',dienst:'soll',dienstgrund:'ist',krank:'soll',...(set.rules||{})};
  return{stunden:(Array.isArray(u.stunden)?u.stunden:[]).filter(x=>x&&x.id&&/^\d{4}-\d{2}-\d{2}$/.test(x.date||'')).map(x=>({id:String(x.id),date:x.date,slot:Math.max(0,Math.min(12,+x.slot||0)),n:+x.n>0?+x.n:1,klasse:String(x.klasse||''),fach:String(x.fach||''),status:UR_ST[x.status]?x.status:'gehalten',inhalt:String(x.inhalt||''),lza:String(x.lza||''),min:+x.min>0?Math.round(+x.min):0,...(+x.von>=0&&x.von!==undefined&&x.von!==null?{von:+x.von}:{}),...(+x.dur>0?{dur:Math.round(+x.dur)}:{}),...(x.ung?{ung:true}:{}),...(x.pl?{pl:true}:{}),...(x.ausgeplant?{ausgeplant:String(x.ausgeplant)}:{}),...(x.gone?{gone:true}:{}),school:String(x.school||''),...(x.src?{src:String(x.src)}:{}),...(x.kk?{kk:String(x.kk),tt:String(x.tt||'')}:{}),...(x.man?{man:true}:{})})),
   zmap:normZmap(u.zmap),
   paus:(Array.isArray(u.paus)?u.paus:[]).filter(x=>x&&x.id&&/^\d{4}-\d{2}-\d{2}$/.test(x.date||'')).map(x=>({id:String(x.id),date:x.date,von:/^\d{2}:\d{2}$/.test(x.von||'')?x.von:'',bis:/^\d{2}:\d{2}$/.test(x.bis||'')?x.bis:'',ort:String(x.ort||x.school||''),note:String(x.note||''),zaehlt:[0,0.5,1].includes(+x.zaehlt)?+x.zaehlt:0,serie:String(x.serie||''),stdId:String(x.stdId||''),status:x.status==='erledigt'?'erledigt':'geplant',evId:String(x.evId||''),calId:String(x.calId||'')})),
@@ -189,7 +197,7 @@ function urZeitenAusTodo(td){const items=Array.isArray(td.items)?td.items:[],cnt
  const f=m=>String(Math.floor(m/60)%24).padStart(2,'0')+':'+String(m%60).padStart(2,'0'),z={};
  Object.keys(best).forEach(n=>{const b=best[n];z[n]={von:f(b.st),bis:f(b.st+b.mi)}});
  if(!Object.keys(z).length)return 0;R.ur.set.zeiten=normZeiten(z);save();return Object.keys(z).length}
-function urLessons(td){const out=[],items=Array.isArray(td.items)?td.items:[],breaks=Array.isArray(td.breaks)?td.breaks:[],ab=(td.settings||{}).ab||{},now=new Date(),today=isoOf(now),nowMin=now.getHours()*60+now.getMinutes(),fr=y=>urFreeSet(y);
+function urLessons(td,excl){const out=[],items=Array.isArray(td.items)?td.items:[],breaks=Array.isArray(td.breaks)?td.breaks:[],ab=(td.settings||{}).ab||{},now=new Date(),today=isoOf(now),nowMin=now.getHours()*60+now.getMinutes(),fr=y=>urFreeSet(y);
  const nOf=m=>Math.max(1,Math.round((m+5)/50));
  for(let day=UR_FROM;day<=urSyEnd();day=addDays(day,1)){const wd=dOf(day).getDay();if(wd===0||wd===6)continue;
   const off=fr(+day.slice(0,4)).has(day),wt=urAB(0,ab,day),dl=[];
@@ -201,7 +209,7 @@ function urLessons(td){const out=[],items=Array.isArray(td.items)?td.items:[],br
     const o=(it.occ&&it.occ[key])||{};
     dl.push({item:it.id,title:it.title,school:it.school||'',fut,start:q.start,min,key,done:!!o.done,topic:String(o.topic||''),hw:String(o.hw||''),skip:br?{kind:'frei',label:br.label}:sk?{kind:'ausfall',label:sk.label||'Ausfall'}:null})})});
   const jb=(td.jdays&&td.jdays[day]&&td.jdays[day].blocks)||[];
-  jb.forEach(b=>{if(b&&b.src&&b.src.kind==='zeit')return;const fut=day>today||(day===today&&b.end>nowMin);dl.push({item:'jb',title:b.title,school:b.school||'',fut,start:b.start,min:b.end-b.start,key:b.id,done:!!b.done,topic:String(b.note||''),hw:'',skip:null})});
+  jb.forEach(b=>{if(b&&b.src&&b.src.kind==='zeit')return;if(!urJbU(b.title,R.ur.zmap)){if(excl&&b)excl.push(b.title||'');return}const fut=day>today||(day===today&&b.end>nowMin);dl.push({item:'jb',title:b.title,school:b.school||'',fut,start:b.start,min:b.end-b.start,key:b.id,done:!!b.done,topic:String(b.note||''),hw:'',skip:null})});
   dl.sort((a,b)=>a.start-b.start);
   const merged=[];dl.forEach(x=>{const l=merged[merged.length-1];if(l&&l.item===x.item&&l.title===x.title&&l.fut===x.fut&&!l.skip&&!x.skip&&x.start-(l.start+l.min)>=0&&x.start-(l.start+l.min)<=5){l.min=x.start+x.min-l.start;l.n+=nOf(x.min);l.done=l.done&&x.done;l.topic=l.topic||x.topic;l.hw=l.hw||x.hw}else merged.push({...x,n:nOf(x.min)})});
   merged.forEach(x=>{if(off&&!x.done)return;if(x.fut&&x.skip)return;const kf0=urKlFach(x.title),kk=x.item==='jb'?'jb:'+x.title:x.item,zm=(R.ur.zmap||{})[kk],kf=zm?{klasse:zm.klasse,fach:zm.fach}:kf0;
@@ -212,17 +220,19 @@ function urImport(silent){if(!LX){if(!silent)alert('Das Einlesen aus dem ToDo ge
  if(_urBusy)return;_urBusy=true;_urLast=Date.now();
  if(!silent){ui.urMsg='Lese die Tagesstruktur aus Drive …';render()}
  api('tages/pull','POST').then(r=>{_urBusy=false;if(!r||!r.ok){if(!silent){ui.urMsg=(r&&r.msg)||'Nicht gelesen.';render()}return}
-  urZeitenAusTodo(r.data);const L=urLessons(r.data),have=new Map(R.ur.stunden.map(x=>[x.id,x])),ids=new Set(L.map(x=>x.id)),t=todayIso();let n=0,u=0,np=0;
+  urZeitenAusTodo(r.data);const ex=[],L=urLessons(r.data,ex),have=new Map(R.ur.stunden.map(x=>[x.id,x])),ids=new Set(L.map(x=>x.id)),t=todayIso();let n=0,u=0,np=0;
   const TD=r.data||{},its=Array.isArray(TD.items)?TD.items:[],nAuto=its.filter(i=>i&&i.rep&&i.rep.auto!==false&&Array.isArray(i.rep.slots)&&i.rep.slots.length).length,nSl=its.filter(i=>i&&i.rep&&Array.isArray(i.rep.slots)&&i.rep.slots.length).length,nBl=Object.values(TD.jdays&&typeof TD.jdays==='object'?TD.jdays:{}).reduce((a,d)=>a+((d&&d.blocks)||[]).filter(b=>b&&!(b.src&&b.src.kind==='zeit')).length,0),nSch=its.filter(i=>i&&i.school).length;
   const diag='Tagesstruktur gelesen'+(r.modified?' (Stand '+String(r.modified).slice(0,16).replace('T',' ')+')':'')+': '+its.length+' Bausteine, davon '+nAuto+' mit automatischem Wochenplan'+(nSl>nAuto?' ('+(nSl-nAuto)+' mit Terminen, aber ohne "Jede Woche automatisch einplanen", die zählen nur über Blöcke im Job-Tag)':'')+', '+nBl+' Blöcke im Job-Tag, '+nSch+' Bausteine mit Schule. ';
   L.forEach(x=>{const o=have.get(x.id);if(!o){const pi=R.ur.stunden.findIndex(q=>q.pl&&!q.src&&q.date===x.date&&q.klasse===x.klasse&&q.fach.toLowerCase()===x.fach.toLowerCase());if(pi>=0){const q=R.ur.stunden[pi];if(!x.inhalt)x.inhalt=q.inhalt;if(!x.lza)x.lza=q.lza;if(!x.school)x.school=q.school;R.ur.stunden.splice(pi,1)}R.ur.stunden.push(x);n++;if(x.pl)np++;return}
    let ch=false;if(x.von>=0&&(o.von!==x.von||o.dur!==x.dur)){o.von=x.von;if(x.dur>0)o.dur=x.dur;ch=true}if(!o.kk&&x.kk){o.kk=x.kk;o.tt=x.tt;ch=true}if(!o.inhalt&&x.inhalt){o.inhalt=x.inhalt;ch=true}if(!o.lza&&x.lza){o.lza=x.lza;ch=true}if(!o.school&&x.school){o.school=x.school;ch=true}if(o.gone){delete o.gone;ch=true}
    if(o.pl&&!x.pl&&!x.ung&&x.status==='gehalten'){delete o.pl;ch=true}else if(!o.pl&&o.ung&&!x.ung){o.ung=false;ch=true}if(ch)u++});
   let gone=0;R.ur.stunden.forEach(o=>{if(o.pl&&o.src==='todo'&&o.date>=t&&!ids.has(o.id)&&!o.gone){o.gone=true;gone++}});
+  const bef=R.ur.stunden.length;R.ur.stunden=R.ur.stunden.filter(x=>!urJbAlt(x,R.ur.zmap));const rem=bef-R.ur.stunden.length;
   const ung=urLive().filter(x=>x.ung).length;
-  ui.urMsg=diag+(L.length?'':'Daraus ergibt sich keine einzige Stunde'+(nAuto+nBl===0?': Es gibt weder einen Baustein mit automatischem Wochenplan noch Blöcke im Job-Tag.':' im Zeitraum ab 1. August (Ferien, Ausfälle und Enddaten der Bausteine prüfen).')+' ')+n+' neue Stunden eingelesen'+(np?' ('+np+' davon geplant, bis '+fmtDate(urSyEnd())+')':'')+(u?', '+u+' ergänzt':'')+'. '+L.length+' Termine seit dem 1. August berechnet'+(ung?', '+ung+' ohne Häkchen im ToDo (als gehalten gezählt, bitte unter Deputat prüfen)':'')+(gone?'; '+gone+' geplante Stunden stehen nicht mehr im ToDo (in der Planung markiert)':'')+'.';
-  if(n||u||gone)save();if(!silent||n||u||gone){const f=document.activeElement;if(!silent||!(f&&/^(INPUT|SELECT|TEXTAREA)$/.test(f.tagName)))render()}}).catch(()=>{_urBusy=false;if(!silent){ui.urMsg='Keine Verbindung zur App.';render()}})}
+  ui.urMsg=diag+(L.length?'':'Daraus ergibt sich keine einzige Stunde'+(nAuto+nBl===0?': Es gibt weder einen Baustein mit automatischem Wochenplan noch Blöcke im Job-Tag.':' im Zeitraum ab 1. August (Ferien, Ausfälle und Enddaten der Bausteine prüfen).')+' ')+n+' neue Stunden eingelesen'+(np?' ('+np+' davon geplant, bis '+fmtDate(urSyEnd())+')':'')+(u?', '+u+' ergänzt':'')+'. '+L.length+' Termine seit dem 1. August berechnet'+(ung?', '+ung+' ohne Häkchen im ToDo (zählen erst nach Bestätigung unter Deputat)':'')+(ex.length?'; '+ex.length+' Blöcke im Job-Tag zählen nicht, weil sie nicht als Unterricht erkennbar sind (zum Beispiel Vorbereitung oder Korrektur)':'')+(rem?'; '+rem+' früher eingelesene Nicht-Unterrichts-Blöcke entfernt':'')+(gone?'; '+gone+' geplante Stunden stehen nicht mehr im ToDo (in der Planung markiert)':'')+'.';
+  if(n||u||gone||rem)save();if(!silent||n||u||gone||rem){const f=document.activeElement;if(!silent||!(f&&/^(INPUT|SELECT|TEXTAREA)$/.test(f.tagName)))render()}}).catch(()=>{_urBusy=false;if(!silent){ui.urMsg='Keine Verbindung zur App.';render()}})}
 function urConfirm(id){const x=R.ur.stunden.find(y=>y.id===id);if(x){x.ung=false;save();render()}}
+function urConfirmRange(a,b){R.ur.stunden.forEach(x=>{if(x.ung&&x.date>=a&&x.date<=b)x.ung=false});save();render()}
 function urConfirmAll(ym){R.ur.stunden.forEach(x=>{if(x.ung&&x.date.startsWith(ym))x.ung=false});save();render()}
 
 function easter(y){const a=y%19,b=Math.floor(y/100),c=y%100,d=Math.floor(b/4),e=b%4,f=Math.floor((b+8)/25),g=Math.floor((b-f+1)/3),h=(19*a+b-d-g+15)%30,i=Math.floor(c/4),k=c%4,l=(32+2*e+2*i-h-k)%7,m=Math.floor((a+11*h+22*l)/451),mo=Math.floor((h+l-7*m+114)/31),da=((h+l-7*m+114)%31)+1;return new Date(y,mo-1,da)}
@@ -236,14 +246,14 @@ function urRound(x){return Math.round(x*100)/100}
 function urFmt(x){return String(urRound(x)).replace('.',',')}
 function urWh(){const w=sollWeek();return w>0?w:R.ur.set.wh}
 function wh5(m){return urWh()/5*m.full}
-function urMonth(ym,sch){const L=urLive().filter(x=>x.date.startsWith(ym)&&(!sch||urSch(x)===sch)),rl=R.ur.set.rules,SS=sch?urSS(sch):null;let ist=0,neu=0,min=0,gh=0;
+function urMonth(ym,sch){const LA=urLive().filter(x=>x.date.startsWith(ym)&&(!sch||urSch(x)===sch)),L=LA.filter(x=>!x.ung),unb=LA.filter(x=>x.ung).reduce((a,x)=>a+(+x.n||0),0),rl=R.ur.set.rules,SS=sch?urSS(sch):null;let ist=0,neu=0,min=0,gh=0;
  L.forEach(x=>{const r=rl[x.status]||'nichts';if(r==='ist')ist+=x.n;else if(r==='soll')neu+=x.n;if(x.status==='gehalten'){gh+=x.n;min+=x.min||Math.round(x.n*S.set.unit)}});
  const full=urSchooldays(ym),tt=todayIso(),cm=tt.slice(0,7),days=ym>cm?0:ym===cm?urSchooldays(ym,addDays(tt,-1)):full,wh=SS?SS.wh:urWh(),key=sch?ym+'|'+sch:ym,auto=wh/5*days,hand=!SS&&R.ur.soll[key]!=null&&R.ur.soll[key]!=='',full0=urSchooldays(ym,'',1),base=hand?(+R.ur.soll[key])*(full0?days/full0:0):auto,eff=Math.max(0,base-neu),mehr=ist-eff,th=SS?SS.thresh:R.ur.set.thresh,all=SS?SS.all:R.ur.set.all,payOn=!SS||SS.mode==='auszahlen',pay=payOn&&wh>0&&mehr>th?(all?mehr:mehr-th):0;
- return{ym,days,full,part:days<full,auto,hand,base,neu,ist,eff,mehr,pay,min,gh,n:L.length,noSoll:!!SS&&!(SS.wh>0)}}
+ return{ym,days,full,part:days<full,auto,hand,base,neu,ist,eff,mehr,pay,min,gh,n:LA.length,unb,noSoll:!!SS&&!(SS.wh>0)}}
 function urMonthsOfSY(ym){const [y,m]=ym.split('-').map(Number),s=m>=8?y:y-1,o=[];for(let i=0;i<12;i++){const mm=(7+i)%12+1,yy=mm>=8?s:s+1;o.push(yy+'-'+pad(mm))}return o}
 function urMonthsOfCY(ym){const y=ym.slice(0,4),o=[];for(let m=1;m<=12;m++)o.push(y+'-'+pad(m));return o}
 function urWeekStart(iso){const d=dOf(iso),w=(d.getDay()+6)%7;return addDays(iso,-w)}
-function vUnterricht(){ui.ur=ui.ur||'gehalten';ui.um=ui.um||todayIso().slice(0,7);const U=R.ur,sub=[['gehalten','Gehalten'],['vorschau','Geplant (Vorschau)'],['planung','Planung'],['deputat','Deputat'],['schulen','Je Schule'],['minuten','Unterrichtszeit (Minuten)'],['zuordnung','Zuordnung ToDo'],['regeln','Regeln und Ferien']];
+function vUnterricht(){ui.ur=ui.ur||'gehalten';if(_urClean>0){ui.urMsg=(ui.urMsg||'')+_urClean+' früher eingelesene Blöcke aus dem Job-Tag, die kein Unterricht sind (Vorbereitung, Korrektur o. ä.), wurden entfernt und zählen nicht. ';_urClean=0;save()}ui.um=ui.um||todayIso().slice(0,7);const U=R.ur,sub=[['gehalten','Gehalten'],['vorschau','Geplant (Vorschau)'],['planung','Planung'],['deputat','Deputat'],['schulen','Je Schule'],['minuten','Unterrichtszeit (Minuten)'],['zuordnung','Zuordnung ToDo'],['regeln','Regeln und Ferien']];
  const ed=ui.uedit?U.stunden.find(x=>x.id===ui.uedit):null,e=ed||{date:todayIso(),slot:0,n:1,klasse:'',fach:'',school:'',status:'gehalten',inhalt:'',lza:'',min:0};
  const form=`<div class="card"><details ${ed?'open':''}><summary style="cursor:pointer;font-weight:600">${ed?'Eintrag ändern':'Unterricht erfassen'}</summary><div class="bar"><input type="date" id="u_date" value="${e.date}"><label>Stunde <select id="u_slot"><option value="0">–</option>${[1,2,3,4,5,6,7,8].map(i=>`<option ${e.slot===i?'selected':''}>${i}</option>`).join('')}</select></label><label>Anzahl Schulstunden <input id="u_n" type="number" step="0.5" min="0.5" value="${e.n}" style="width:70px" title="1 für eine einzelne Stunde; mehr für einen ganzen Tag, eine Woche oder einen Monat auf einmal"></label><label>Minuten <input id="u_min" type="number" min="0" value="${e.min||''}" placeholder="auto" style="width:70px" title="leer = Anzahl mal ${S.set.unit} Minuten"></label>
  <select id="u_status">${Object.entries(UR_ST).map(([k,v])=>`<option value="${k}" ${e.status===k?'selected':''}>${v}</option>`).join('')}</select></div>
@@ -287,13 +297,13 @@ function urMonSel(){const ms=urMonthsOfSY(ui.um);return`<div class="bar"><button
 function urShift(ym,d){let [y,m]=ym.split('-').map(Number);m+=d;while(m<1){m+=12;y--}while(m>12){m-=12;y++}return y+'-'+pad(m)}
 function urDeputat(){const U=R.ur,m=urMonth(ui.um),ms=urMonthsOfSY(ui.um);
  const cur=`<div class="card"><h3>${MN[+ui.um.slice(5)-1]} ${ui.um.slice(0,4)}</h3>${urMonSel()}<table><tr><th>Schultage</th><td>${m.days}${m.part?' von '+m.full+' (Soll zählt nur bis gestern)':''}</td></tr><tr><th>Soll ${m.hand?'(von Hand)':'(berechnet: '+urFmt(U.set.wh)+' h pro Woche)'}</th><td><input value="${m.hand?urFmt(+U.soll[m.ym]):''}" placeholder="${urFmt(wh5(m))}" style="width:80px" onchange="urSetSoll('${m.ym}',this.value)"> Schulstunden</td></tr>
- <tr><th>davon aus dem Soll genommen (dienstlicher Entfall, Erkrankung)</th><td>${urFmt(m.neu)}</td></tr><tr><th>Soll nach Abzug</th><td>${urFmt(m.eff)}</td></tr><tr><th>Ist (gehalten)</th><td><b>${urFmt(m.ist)}</b></td></tr><tr><th>Mehrarbeit im Monat</th><td><b>${urFmt(m.mehr)}</b></td></tr>
+ <tr><th>davon aus dem Soll genommen (dienstlicher Entfall, Erkrankung)</th><td>${urFmt(m.neu)}</td></tr><tr><th>Soll nach Abzug</th><td>${urFmt(m.eff)}</td></tr>${m.unb>0?`<tr><th>noch nicht bestätigt (zählt nicht mit)</th><td>${urFmt(m.unb)}</td></tr>`:''}<tr><th>Ist (gehalten)</th><td><b>${urFmt(m.ist)}</b></td></tr><tr><th>Mehrarbeit im Monat</th><td><b>${urFmt(m.mehr)}</b></td></tr>
  <tr><th>Auszahlbar (Schwelle ${urFmt(U.set.thresh)} Stunden)</th><td><b>${m.pay>0?urFmt(m.pay)+' Stunden – Antrag möglich':'noch nicht erreicht'}</b></td></tr></table></div>`;
- const ws={};urLive().filter(x=>x.date.startsWith(ui.um)).forEach(x=>{const w=urWeekStart(x.date),r=U.set.rules[x.status]||'nichts';const o=ws[w]||(ws[w]={ist:0,neu:0});if(r==='ist')o.ist+=x.n;else if(r==='soll')o.neu+=x.n});
+ const ws={};urZ().filter(x=>x.date.startsWith(ui.um)).forEach(x=>{const w=urWeekStart(x.date),r=U.set.rules[x.status]||'nichts';const o=ws[w]||(ws[w]={ist:0,neu:0});if(r==='ist')o.ist+=x.n;else if(r==='soll')o.neu+=x.n});
  const wk=Object.keys(ws).sort(),week=`<div class="card"><h3>Wochen im ${MN[+ui.um.slice(5)-1]} ${ui.um.slice(0,4)}</h3>${urMonSel()}${wk.length?`<table><tr><th>Woche ab</th><th>Ist</th><th>aus dem Soll genommen</th><th>Wochensoll ${urFmt(U.set.wh)}</th></tr>${wk.map(w=>`<tr><td>${fmtDate(w)}</td><td>${urFmt(ws[w].ist)}</td><td>${urFmt(ws[w].neu)}</td><td>${urFmt(U.set.wh)}</td></tr>`).join('')}</table>`:'<p class="mut">Noch keine Einträge in diesem Monat.</p>'}</div>`;
  const yrF=(ms,ttl)=>`<div class="card"><h3>${ttl}</h3><table><tr><th>Monat</th><th>Schultage</th><th>Soll</th><th>Ist</th><th>Mehrarbeit</th><th>Auszahlbar</th></tr>${ms.map(k=>{const q=urMonth(k);return`<tr style="${k===ui.um?'font-weight:bold':''}"><td><a href="#" onclick="ui.um='${k}';ui.dp='monat';render();return false">${MN[+k.slice(5)-1]}</a></td><td>${q.days}</td><td>${urFmt(q.eff)}${q.hand?' ✎':''}</td><td>${urFmt(q.ist)}</td><td>${q.n?urFmt(q.mehr):''}</td><td>${q.pay>0?urFmt(q.pay):''}</td></tr>`}).join('')}</table><p class="mut">✎ = Soll von Hand gesetzt. Das Soll des laufenden Monats zählt nur bis gestern (anteilig bei Handwert), spätere Monate haben noch kein Soll. Es zählen nur Monate mit Einträgen; ein Monat ohne Einträge zeigt keine Mehrarbeit an.</p></div>`;
  const L=urLive().filter(x=>x.date.startsWith(ui.um)).sort((a,b)=>a.date<b.date?1:a.date>b.date?-1:b.slot-a.slot);
- const pr=urLive().filter(x=>x.ung&&x.date.startsWith(ui.um)).sort((a,b)=>a.date<b.date?-1:1),chk=pr.length?`<div class="card"><h3>Ohne Häkchen im ToDo: ${pr.length} Stunde${pr.length===1?'':'n'} in diesem Monat</h3><p class="mut">Sie zählen als gehalten. Fiel eine aus, ändern Sie den Status; stimmt alles, bestätigen Sie.</p><table>${pr.map(x=>`<tr><td>${fmtDate(x.date)}</td><td>${x.von!=null?pad(Math.floor(x.von/60))+':'+pad(x.von%60):''}</td><td>${esc(x.klasse)} ${esc(x.fach)}</td><td>${urFmt(x.n)} Std.</td><td><button class="g" onclick="urConfirm('${x.id}')">Stimmt</button> <button class="g" onclick="urEdit('${x.id}')">Ändern</button></td></tr>`).join('')}</table><button class="b" onclick="urConfirmAll('${ui.um}')">Alle bestätigen</button></div>`:'';
+ const pr=urLive().filter(x=>x.ung&&x.date.startsWith(ui.um)).sort((a,b)=>a.date<b.date?-1:1),chk=pr.length?`<div class="card"><h3>Noch nicht bestätigt: ${pr.length} Stunde${pr.length===1?'':'n'} in diesem Monat (zählen nicht mit)</h3><p class="mut">Ohne Häkchen im ToDo zählt eine Stunde weder fürs Deputat noch für die Mehrarbeit. Stimmt sie, bestätigen Sie; fiel sie aus, ändern Sie den Status.</p><table>${pr.map(x=>`<tr><td>${fmtDate(x.date)}</td><td>${x.von!=null?pad(Math.floor(x.von/60))+':'+pad(x.von%60):''}</td><td>${esc(x.klasse)} ${esc(x.fach)}</td><td>${urFmt(x.n)} Std.</td><td><button class="g" onclick="urConfirm('${x.id}')">Stimmt</button> <button class="g" onclick="urEdit('${x.id}')">Ändern</button></td></tr>`).join('')}</table><button class="b" onclick="urConfirmAll('${ui.um}')">Alle bestätigen</button></div>`:'';
  const lst=`<div class="card"><h3>Einträge im Monat</h3>${L.length?`<table><tr><th>Datum</th><th>Std.</th><th>Anzahl</th><th>Klasse</th><th>Fach</th><th>Schule</th><th>Status</th><th>Inhalt</th><th>Lernzeitaufgabe</th><th></th></tr>${urRows(L,true)}</table>`:'<p class="mut">Keine Einträge.</p>'}</div>`;
  const allp=urLive().filter(x=>x.ung).sort((a,b)=>a.date<b.date?-1:1);ui.dp=ui.dp||'monat';
  const yr=yrF(ms,'Schuljahr '+urMonthsOfSY(ui.um)[0].slice(0,4)+'/'+urMonthsOfSY(ui.um)[11].slice(2,4)),yrK=yrF(urMonthsOfCY(ui.um),'Kalenderjahr '+ui.um.slice(0,4));
@@ -309,7 +319,7 @@ function urSchulen(){const U=R.ur,sc=S.set.schools,ms=urMonthsOfSY(ui.um),gm=x=>
  return`<div class="card"><h3>Je Schule: ${MN[+ui.um.slice(5)-1]} ${ui.um.slice(0,4)}</h3>${urMonSel()}<p class="mut">Das Deputat insgesamt steht unter Deputat und gilt gemeinsam für beide Schulen. Hier wird jede Schule für sich gerechnet. Die Pflichtstunden je Schule und die Art der Abrechnung stellen Sie unter Regeln und Ferien ein.</p>
  <table><tr><th>Schule</th><th class="n">Soll</th><th class="n">Ist</th><th class="n">Mehrarbeit</th><th class="n">Auszahlbar</th><th class="n">Unterricht Min.</th><th class="n">Gespräche Min.</th></tr>${cur}</table></div>
  <div class="card"><h3>Schuljahr ${urMonthsOfSY(ui.um)[0].slice(0,4)}/${urMonthsOfSY(ui.um)[11].slice(2,4)} je Schule</h3>${yr}</div>`}
-function urMinuten(){const U=R.ur,L=urLive().filter(x=>x.date.startsWith(ui.um)&&x.status==='gehalten'),d={};L.forEach(x=>d[x.date]=(d[x.date]||0)+(x.min||Math.round(x.n*S.set.unit)));const ds=Object.keys(d).sort().reverse(),tot=ds.reduce((a,k)=>a+d[k],0);
+function urMinuten(){const U=R.ur,L=urZ().filter(x=>x.date.startsWith(ui.um)&&x.status==='gehalten'),d={};L.forEach(x=>d[x.date]=(d[x.date]||0)+(x.min||Math.round(x.n*S.set.unit)));const ds=Object.keys(d).sort().reverse(),tot=ds.reduce((a,k)=>a+d[k],0);
  return`<div class="card"><h3>Unterrichtszeit in Minuten</h3>${urMonSel()}<p><b>${tot} Minuten</b> (${hm(tot)}) in ${MN[+ui.um.slice(5)-1]}, nur gehaltene Stunden. Ohne eigene Minutenangabe zählt eine Schulstunde ${S.set.unit} Minuten.</p>${ds.length?`<table><tr><th>Tag</th><th>Minuten</th></tr>${ds.map(k=>`<tr><td>${fmtDate(k)}</td><td>${d[k]}</td></tr>`).join('')}</table>`:'<p class="mut">Keine gehaltenen Stunden in diesem Monat.</p>'}</div>
  <div class="card"><h3>Schuljahr</h3><table><tr><th>Monat</th><th>Gehaltene Schulstunden</th><th>Minuten</th></tr>${urMonthsOfSY(ui.um).map(k=>{const q=urMonth(k);return`<tr><td>${MN[+k.slice(5)-1]}</td><td>${q.gh?urFmt(q.gh):''}</td><td>${q.min||''}</td></tr>`}).join('')}</table></div>`}
 function urGehalten(){const f=urF(),src=urLive(),L=src.filter(x=>urFOk(x,f)).sort((a,b)=>a.date<b.date?1:a.date>b.date?-1:b.slot-a.slot),tot=L.reduce((a,x)=>a+(x.status==='gehalten'?x.n:0),0);
@@ -496,13 +506,13 @@ function sollDay(iso){return sollOff(iso)?0:sollWeek()/5}
 function sollSch(iso,k){return sollOff(iso)?0:(+swEff()[k]||0)/5}
 /* gehaltener Unterricht je Tag und Schule; ein erfasster Unterrichtseintrag am selben Tag und derselben Schule zählt nicht doppelt, es gilt der größere Wert */
 function unterrichtMap(){const held={},man={},keys=new Set();
- urLive().forEach(x=>{if(x.status==='gehalten'){const k=x.date+'|'+urSch(x);held[k]=(held[k]||0)+(+x.n||0);keys.add(k)}});
+ urZ().forEach(x=>{if(x.status==='gehalten'){const k=x.date+'|'+urSch(x);held[k]=(held[k]||0)+(+x.n||0);keys.add(k)}});
  S.entries.forEach(e=>{if(e.cat==='Unterricht'){const k=e.date+'|'+e.school;man[k]=(man[k]||0)+e.u;keys.add(k)}});
  const m={};keys.forEach(k=>m[k]=Math.max(held[k]||0,man[k]||0));return m}
 function istDay(iso){if(!istMap){istMap={};
-  for(const e of S.entries){if(S.set.auto&&e.cat==='Unterricht')continue;istMap[e.date]=(istMap[e.date]||0)+e.u}
+  for(const e of S.entries){if(e.cat!=='Unterricht'||S.set.auto)continue;istMap[e.date]=(istMap[e.date]||0)+e.u}
   if(S.set.auto){const m=unterrichtMap();Object.keys(m).forEach(k=>{const d=k.slice(0,10);istMap[d]=(istMap[d]||0)+m[k]})}}return istMap[iso]||0}
-function heldDay(iso){if(!S.set.auto)return 0;return urLive().reduce((a,x)=>x.date===iso&&x.status==='gehalten'?a+(+x.n||0):a,0)}
+function heldDay(iso){if(!S.set.auto)return 0;return urZ().reduce((a,x)=>x.date===iso&&x.status==='gehalten'?a+(+x.n||0):a,0)}
 /* Soll nur bis heute: spätere Tage zählen nicht, der heutige Tag nur soweit schon geleistet (kein Defizit mitten im Tag oder im Monat) */
 function sollEff(d){const t=todayIso();if(d>t)return 0;const x=sollDay(d);return d===t?Math.min(x,istDay(d)):x}
 function sollAzEff(d){const t=todayIso();if(d>t)return 0;const x=sollAz(d);return d===t?Math.min(x,istMin(d)):x}
@@ -527,6 +537,7 @@ function catItems(a,b){const l=S.entries.filter(e=>e.date>=a&&e.date<=b);if(!S.s
  const out=l.filter(e=>e.cat!=='Unterricht'),m=unterrichtMap();
  Object.keys(m).forEach(k=>{const d=k.slice(0,10);if(d>=a&&d<=b&&m[k]>0)out.push({date:d,cat:'Unterricht',u:m[k],school:k.slice(11),note:'',unterricht:true})});
  return out}
+function byCatMin(list){const m={};list.forEach(e=>m[e.cat]=(m[e.cat]||0)+emin(e));return Object.entries(m).sort((a,b)=>b[1]-a[1])}
 function byCat(list){const m={};list.forEach(e=>m[e.cat]=(m[e.cat]||0)+e.u);return Object.entries(m).sort((a,b)=>b[1]-a[1])}
 
 function $(s){return document.querySelector(s)}
@@ -592,7 +603,7 @@ function kpis(){
  const t=todayIso(),mo=mondayOf(t),so=addDays(mo,6),[ma,mb]=monthRange(t.slice(0,7));
  const wi=sumRange(mo,so,istDay),ws=sumRange(mo,so,sollEff),mi=sumRange(ma,mb,istDay),ms=sumRange(ma,mb,sollEff);
  return `<div class="grid">
- <div class="kpi"><b>${fu(istDay(t))}</b><span>heute (Soll ${fu(sollDay(t))}), ${Math.round(istManMin(t))} min</span></div>
+ <div class="kpi"><b>${fu(istDay(t))}</b><span>heute Unterricht (Soll ${fu(sollDay(t))}); Arbeitszeit ${Math.round(istManMin(t))} min</span></div>
  <div class="kpi"><b>${fu(wi)}</b><span>diese Woche (Soll bis heute ${fu(ws)})</span></div>
  <div class="kpi"><b>${fu(mi)}</b><span>dieser Monat (Soll bis heute ${fu(ms)})</span></div>
  ${kpi4(t,ma)}
@@ -615,7 +626,7 @@ function vErfassen(){
 }
 function recent(){const l=[...S.entries].reverse().sort((a,b)=>b.date<a.date?-1:b.date>a.date?1:0).slice(0,8);if(!l.length)return'';
  return`<div class="card"><h2>Zuletzt erfasst</h2><table>${l.map(rowHtml).join('')}</table></div>`}
-function rowHtml(e){return`<tr><td>${fmtDate(e.date)}</td><td>${mk('cat',e.cat)}${esc(e.cat)}<div class="mut">${esc(e.school)}${e.note?', '+esc(e.note):''}</div></td><td class="n">${schulTxt(e.u,emin(e))}</td><td class="n noprint"><button class="g s" onclick="editE('${e.id}')">Ändern</button> <button class="g s" onclick="delE('${e.id}')">Löschen</button></td></tr>`}
+function rowHtml(e){return`<tr><td>${fmtDate(e.date)}</td><td>${mk('cat',e.cat)}${esc(e.cat)}<div class="mut">${esc(e.school)}${e.note?', '+esc(e.note):''}</div></td><td class="n">${e.cat==='Unterricht'?schulTxt(e.u,emin(e)):hm(emin(e))+'<div class="mut">Zeit, keine Schulstunde</div>'}</td><td class="n noprint"><button class="g s" onclick="editE('${e.id}')">Ändern</button> <button class="g s" onclick="delE('${e.id}')">Löschen</button></td></tr>`}
 function saveEntry(){
  const u=Number($('#fu').value),date=$('#fd').value;
  if(!date||!Number.isInteger(u)||u<1){alert('Bitte ein Datum und eine ganze Zahl an Schulstunden (mindestens 1) angeben.');return}
@@ -657,7 +668,7 @@ function barSvg(items,o={}){
  });
  return`<svg viewBox="0 0 ${W} ${H}" role="img">${g}</svg><div class="legend"><span><i style="background:var(--c0)"></i>Ist (Schulstunden)</span><span><i style="background:var(--soll)"></i>Soll</span></div>`}
 function dcol(d,i){return R.vis&&R.vis.on?(d[0]==='Weitere'?'#999':visColor('cat',d[0])):'var('+COLS[i]+')'}
-function donutSvg(data){
+function donutSvg(data,f2,unit){f2=f2||fu;unit=unit||'Schulstunden';
  const tot=data.reduce((a,d)=>a+d[1],0);if(!tot)return'<p class="mut">Keine Daten.</p>';
  const cx=110,cy=110,R=100,r=60;let a0=-Math.PI/2,p='';
  const top=data.slice(0,7),rest=data.slice(7).reduce((a,d)=>a+d[1],0);if(rest)top.push(['Weitere',rest]);
@@ -665,10 +676,10 @@ function donutSvg(data){
   const pt=(a,rr)=>[cx+rr*Math.cos(a),cy+rr*Math.sin(a)];
   if(top.length===1){p+=`<circle cx="${cx}" cy="${cy}" r="${(R+r)/2}" fill="none" stroke="${dcol(top[0],0)}" stroke-width="${R-r}"/>`}
   else{const [x0,y0]=pt(a0,R),[x1,y1]=pt(a1,R),[x2,y2]=pt(a1,r),[x3,y3]=pt(a0,r);
-  p+=`<path d="M${x0},${y0} A${R},${R} 0 ${large} 1 ${x1},${y1} L${x2},${y2} A${r},${r} 0 ${large} 0 ${x3},${y3} Z" fill="${dcol(d,i)}"><title>${esc(d[0])}: ${fu(d[1])}</title></path>`}
+  p+=`<path d="M${x0},${y0} A${R},${R} 0 ${large} 1 ${x1},${y1} L${x2},${y2} A${r},${r} 0 ${large} 0 ${x3},${y3} Z" fill="${dcol(d,i)}"><title>${esc(d[0])}: ${f2(d[1])}</title></path>`}
   a0=a1});
- p+=`<text x="${cx}" y="${cy-2}" text-anchor="middle" style="font-size:18px;font-weight:600">${fu(tot)}</text><text x="${cx}" y="${cy+16}" text-anchor="middle">Schulstunden</text>`;
- const leg=top.map((d,i)=>`<span><i style="background:${dcol(d,i)}"></i>${esc(d[0])}: ${fu(d[1])} (${Math.round(d[1]/tot*100)} %)</span>`).join('');
+ p+=`<text x="${cx}" y="${cy-2}" text-anchor="middle" style="font-size:18px;font-weight:600">${f2(tot)}</text><text x="${cx}" y="${cy+16}" text-anchor="middle">${unit}</text>`;
+ const leg=top.map((d,i)=>`<span><i style="background:${dcol(d,i)}"></i>${esc(d[0])}: ${f2(d[1])} (${Math.round(d[1]/tot*100)} %)</span>`).join('');
  return`<div style="display:flex;flex-wrap:wrap;gap:16px;align-items:center"><svg viewBox="0 0 220 220" style="width:220px">${p}</svg><div class="legend" style="flex-direction:column;flex:1;min-width:200px">${leg}</div></div>`}
 /* Unterricht: gehaltene Stunden gegen das Deputat-Soll (Soll des ganzen Monats und Soll bis heute) */
 function urFull(m){const ym=m.ym,f0=urSchooldays(ym,'',1),base=m.hand?+R.ur.soll[ym]*(f0?m.full/f0:0):wh5(m);return Math.max(0,base-m.neu)}
@@ -690,23 +701,28 @@ function vDiagramme(){
  const months=[];for(let i=0;i<12;i++){const sm=smEff(),y=ui.ay+Math.floor((sm-1+i)/12),m=(sm-1+i)%12,ym=y+'-'+pad(m+1),[x,z]=monthRange(ym);months.push({label:MN[m].slice(0,3),t:MN[m]+' '+y,v:sumRange(x,z,istDay),s:sumRange(x,z,sollDay)})}
  $('#main').innerHTML=tachoCard(['s'])+`<div class="card"><h2>${esc(S.name)}: Übersicht (in Schulstunden)</h2>${kpis()}<p class="mut">Eine Schulstunde sind ${S.set.unit} Minuten, das Soll ${fu(sollWeek())} Schulstunden je Woche. Soll, Ferien und freie Tage stellen Sie unter Einstellungen und Daten ein.</p></div>`+urChart()+`
  <div class="card"><h2>Tage im Monat</h2><div class="bar">${monthSel(ui.month,'setMonth')}</div>${barSvg(days)}</div>
- <div class="card"><h2>Verteilung nach Tätigkeit, ${MN[+ui.month.slice(5)-1]} ${ui.month.slice(0,4)}</h2>${donutSvg(byCat(catItems(...monthRange(ui.month))))}</div>${S.mode==='jahr'?`<div class="card"><h2>Verteilung nach Tätigkeit, Abrechnungsjahr ${ayLabel(ui.ay)}</h2><div class="bar">${aySel('setAY')}</div>${donutSvg(byCat(catItems(...ayRange(ui.ay))))}</div>`:''}
+ <div class="card"><h2>Verteilung der Arbeitszeit nach Tätigkeit, ${MN[+ui.month.slice(5)-1]} ${ui.month.slice(0,4)}</h2>${donutSvg(byCatMin(catItems(...monthRange(ui.month))),hm,'Arbeitszeit')}</div>${S.mode==='jahr'?`<div class="card"><h2>Verteilung der Arbeitszeit nach Tätigkeit, Abrechnungsjahr ${ayLabel(ui.ay)}</h2><div class="bar">${aySel('setAY')}</div>${donutSvg(byCatMin(catItems(...ayRange(ui.ay))),hm,'Arbeitszeit')}</div>`:''}
  <div class="card"><h2>Die letzten 12 Wochen</h2>${barSvg(weeks,{rot:1})}</div>
  <div class="card"><h2>Monate im ${S.mode==='jahr'?'Abrechnungsjahr':'Jahr'}</h2><div class="bar">${aySel('setAY')}</div>${barSvg(months)}</div>`;
 }
 
 /* Bericht */
 function reportData(a,b){
- const l=S.entries.filter(e=>e.date>=a&&e.date<=b).sort((x,y)=>x.date<y.date?-1:x.date>y.date?1:0),ci=catItems(a,b),ist=ci.reduce((x,e)=>x+e.u,0),soll=sumRange(a,b,sollEff);
+ const l=S.entries.filter(e=>e.date>=a&&e.date<=b).sort((x,y)=>x.date<y.date?-1:x.date>y.date?1:0),ci=catItems(a,b),cu=ci.filter(e=>e.cat==='Unterricht'),ist=cu.reduce((x,e)=>x+e.u,0),soll=sumRange(a,b,sollEff);
  const days={};ci.forEach(e=>days[e.date]=1);
  const wk={};for(let d=a;d<=b;d=addDays(d,1)){const m=mondayOf(d);wk[m]=wk[m]||{i:0,s:0};wk[m].i+=istDay(d);wk[m].s+=sollEff(d)}
- const sch={};ci.forEach(e=>sch[e.school]=(sch[e.school]||0)+e.u);
- const imin=ci.reduce((x,e)=>x+emin(e),0);return{a,b,l,ist,imin,soll,ndays:Object.keys(days).length,cats:byCat(catItems(a,b)),wk,sch}}
+ const sch={};cu.forEach(e=>sch[e.school]=(sch[e.school]||0)+e.u);
+ const imin=cu.reduce((x,e)=>x+emin(e),0),amin=ci.reduce((x,e)=>x+emin(e),0);return{a,b,l,ist,imin,amin,soll,ndays:Object.keys(days).length,cats:byCatMin(ci),wk,sch}}
 function overviewRange(p){if(S.mode==='jahr')return[p.a,p.b];const y=ui.month.slice(0,4);return[y+'-01-01',y+'-12-31']}
 function setSettled(chk){const k=period().key;if(chk)S.settled[k]={date:todayIso(),note:''};else delete S.settled[k];save();render()}
 function setSettledF(f,v){const k=period().key;if(S.settled[k]){S.settled[k][f]=v;save()}}
 function settledText(key){const x=S.settled[key];return x?'abgerechnet'+(x.date?' am '+fmtDate(x.date):'')+(x.note?', '+x.note:''):'noch nicht abgerechnet'}
 function vBericht(){ui.rep=ui.rep||'az';if(ui.rep==='gespraeche')return vBerichtG();if(ui.rep==='gliste')return vBerichtGL();if(ui.rep==='unterricht')return vBerichtU();return vBerichtAz()}
+/* Woher kommen Soll und Ist? Zeigt die Rechnung offen, damit eine Differenz nachvollziehbar ist */
+function azHerkunft(p,r){const wk=sollWeek(),t=todayIso(),e=p.b<t?p.b:t;let sd=0;for(let d=p.a;d<=e;d=addDays(d,1))if(!sollOff(d))sd++;
+ const unb=urLive().filter(x=>x.ung&&x.status==='gehalten'&&x.date>=p.a&&x.date<=e).reduce((a,x)=>a+(+x.n||0),0);
+ const kopf=wk>0?'Soll: '+fu(wk)+' Schulstunden pro Woche ('+(swRaw()>0?'aus den Einstellungen der Abrechnung':'aus dem Deputat')+') mal '+sd+' Schultage bis heute geteilt durch 5 = '+fu(r.soll)+'.':'Es ist noch kein Wochensoll eingetragen (Unterricht, Reiter Deputat, Pflichtstunden pro Woche).';
+ return'<div class="card" style="margin:10px 0"><b>So entsteht die Differenz</b><p class="mut">'+kopf+' Ist: nur gehaltener und bestätigter Unterricht ('+fu(r.ist)+'). Vorbereitung, Korrektur, Gespräche und andere Tätigkeiten stehen nur als Zeit unten in der Tabelle und zählen hier nicht.</p>'+(unb>0?'<p><b>'+fu(unb)+' Schulstunden in diesem Zeitraum sind noch nicht bestätigt (ohne Häkchen im ToDo) und zählen deshalb nicht mit.</b> <button type="button" class="g noprint" onclick="urConfirmRange(\''+p.a+'\',\''+e+'\')">Alle bestätigen</button></p>':'')+'</div>'}
 function vBerichtAz(){
  const p=period(),r=reportData(p.a,p.b),[oa,ob]=overviewRange(p),mo=monthsIn(oa,ob),st=S.settled[p.key];
  let cum=0;
@@ -716,8 +732,9 @@ function vBerichtAz(){
  <button class="b" onclick="print()">Drucken oder als PDF speichern</button><button class="g" onclick="dl('tex')">Als LaTeX</button><button class="g" onclick="dl('csv')">Als CSV</button></div></div>
  <div class="card"><h2>${esc(S.name)}: Arbeitszeitbericht ${p.label}</h2>
  <p class="mut">Heiko Seiffert, Sonderpädagoge. Angaben in ganzen Schulstunden (eine Schulstunde = ${S.set.unit} Minuten). Zeitraum ${fmtDate(p.a)} bis ${fmtDate(p.b)}.</p>
- <div class="grid"><div class="kpi"><b>${fu(r.ist)}</b><span>Schulstunden Ist (${Math.round(r.imin)} min = ${hm(r.imin)})</span></div><div class="kpi"><b>${fu(r.soll)}</b><span>Soll${r.b>todayIso()?' bis heute':''}</span></div>
+ <div class="grid"><div class="kpi"><b>${fu(r.ist)}</b><span>Schulstunden Unterricht (${Math.round(r.imin)} min = ${hm(r.imin)})</span></div><div class="kpi"><b>${fu(r.soll)}</b><span>Soll${r.b>todayIso()?' bis heute':''}</span></div>
  <div class="kpi"><b class="${r.ist-r.soll>=-0.04?'pos':'neg'}">${sg(r.ist-r.soll)}</b><span>${S.mode==='jahr'?'Differenz (Ist minus Soll)':'Überstunden (Ist minus Soll)'}</span></div><div class="kpi"><b>${r.ndays}</b><span>Tage mit Einträgen</span></div></div>
+ ${azHerkunft(p,r)}
  <h3>Seit Jahresbeginn und seit Schuljahresbeginn (bis heute)</h3>
  <table><tr><th>Zeitraum</th><th class="n">Schulstunden Ist</th><th class="n">Soll bis heute</th><th class="n">Differenz</th><th class="n">Arbeitszeit Ist</th><th class="n">Soll bis heute</th><th class="n">Differenz</th></tr>
  ${[['Kalenderjahr '+todayIso().slice(0,4),kjRange()],['Schuljahr '+sjLab(sjRange()[0]),sjRange()]].map(x=>{const a=seitSum(x[1][0],x[1][1],istDay,sollEff),z=seitSum(x[1][0],x[1][1],istMin,sollAzEff);return`<tr><td>${x[0]}</td><td class="n">${fu(a.i)}</td><td class="n">${fu(a.s)}</td><td class="n ${a.i-a.s>=-0.04?'pos':'neg'}">${sg(a.i-a.s)}</td><td class="n">${hm(z.i)}</td><td class="n">${hm(z.s)}</td><td class="n ${z.i-z.s>=-2?'pos':'neg'}">${(z.i-z.s>=0?'+':'')+hm(z.i-z.s)}</td></tr>`}).join('')}</table>
@@ -728,7 +745,7 @@ function vBerichtAz(){
  <table><tr><th>Monat</th><th class="n">Soll bis heute</th><th class="n">Ist</th><th class="n">${S.mode==='jahr'?'Differenz':'Überstunden'}</th>${S.mode==='jahr'?'<th class="n">Saldo laufend</th>':'<th>Status</th>'}</tr>${monRows}</table>
  <h3>Je Woche</h3><table><tr><th>Woche</th><th class="n">Ist</th><th class="n">Soll bis heute</th><th class="n">Differenz</th></tr>
  ${Object.entries(r.wk).map(([m,w])=>`<tr><td>KW ${kw(m)} (ab ${fmtDate(m)})</td><td class="n">${fu(w.i)}</td><td class="n">${fu(w.s)}</td><td class="n ${w.i-w.s>=-0.04?'pos':'neg'}">${sg(w.i-w.s)}</td></tr>`).join('')}</table>
- <h3>Je Tätigkeit</h3><table><tr><th>Tätigkeit</th><th class="n">Schulstunden</th><th class="n">Anteil</th></tr>${r.cats.map(c=>`<tr><td>${mk('cat',c[0])}${esc(c[0])}</td><td class="n">${fu(c[1])}</td><td class="n">${r.ist?Math.round(c[1]/r.ist*100):0} %</td></tr>`).join('')}</table>
+ <h3>Je Tätigkeit (Arbeitszeit in Stunden und Minuten, nicht in Schulstunden)</h3><p class="mut">Schulstunden zählen nur für Unterricht. Vorbereitung, Korrektur, Gespräche und die übrigen Tätigkeiten stehen hier als Zeit; sie sind nicht Teil der Schulstunden oder der Mehrarbeit.</p><table><tr><th>Tätigkeit</th><th class="n">Zeit</th><th class="n">Anteil</th></tr>${r.cats.map(c=>`<tr><td>${mk('cat',c[0])}${esc(c[0])}</td><td class="n">${hm(c[1])}</td><td class="n">${r.amin?Math.round(c[1]/r.amin*100):0} %</td></tr>`).join('')}<tr><td><b>Zusammen</b></td><td class="n"><b>${hm(r.amin)}</b></td><td></td></tr></table>
  ${Object.keys(r.sch).length>1||sollWeek()>0?`<h3>Je Schule</h3><table><tr><th>Schule</th><th class="n">Ist</th><th class="n">Soll bis heute</th><th class="n">Differenz</th></tr>${[...new Set([...S.set.schools,...Object.keys(r.sch)])].map(k=>{const i=r.sch[k]||0,so=sumRange(r.a,r.b,d=>d<todayIso()?sollSch(d,k):0);return`<tr><td>${mk('cat',k)}${esc(k)}</td><td class="n">${fu(i)}</td><td class="n">${fu(so)}</td><td class="n ${i-so>=-0.04?'pos':'neg'}">${sg(i-so)}</td></tr>`}).join('')}</table>`:''}
  <h3>Einzelnachweis</h3>${r.l.length?`<table>${r.l.map(e=>rowHtml(e)).join('')}</table>`:'<p class="mut">Keine Einträge.</p>'}</div>`;
 }
@@ -746,8 +763,8 @@ function dl(kind){
 \\IfFileExists{ngerman.ldf}{\\usepackage[ngerman]{babel}}{}
 \\begin{document}
 \\section*{Arbeitszeitbericht ${T(S.name)}, ${T(p.label)}}
-Zeitraum ${fmtDate(p.a)} bis ${fmtDate(p.b)}. Angaben in ganzen Schulstunden (eine Schulstunde = ${S.set.unit} Minuten). Status: ${T(settledText(p.key))}.\\par\\medskip
-\\begin{tabular}{lr}\\toprule Ist & ${fu(r.ist)}\\\\ Soll bis heute & ${fu(r.soll)}\\\\ ${S.mode==='jahr'?'Differenz':'Überstunden'} & ${sg(r.ist-r.soll)}\\\\ Tage mit Einträgen & ${r.ndays}\\\\\\bottomrule\\end{tabular}
+Zeitraum ${fmtDate(p.a)} bis ${fmtDate(p.b)}. Angaben in Schulstunden (eine Schulstunde = ${S.set.unit} Minuten); Schulstunden zählen nur für Unterricht, andere Tätigkeiten stehen als Zeit. Status: ${T(settledText(p.key))}.\\par\\medskip
+\\begin{tabular}{lr}\\toprule Ist (Unterricht) & ${fu(r.ist)}\\\\ Soll bis heute & ${fu(r.soll)}\\\\ ${S.mode==='jahr'?'Differenz':'Überstunden'} & ${sg(r.ist-r.soll)}\\\\ Tage mit Einträgen & ${r.ndays}\\\\\\bottomrule\\end{tabular}
 \\subsection*{Monate}
 \\begin{tabular}{lrrrr}\\toprule Monat & Soll bis heute & Ist & ${S.mode==='jahr'?'Differenz':'Überstunden'} & ${S.mode==='jahr'?'Saldo laufend':'Status'}\\\\\\midrule
 ${mo.map(m=>{cum+=m.i-m.s;return`${m.label} & ${fu(m.s)} & ${fu(m.i)} & ${sg(m.i-m.s)} & ${S.mode==='jahr'?sg(cum):T(S.settled[m.ym]?'abgerechnet':'')}\\\\`}).join('\n')}
@@ -757,12 +774,12 @@ ${mo.map(m=>{cum+=m.i-m.s;return`${m.label} & ${fu(m.s)} & ${fu(m.i)} & ${sg(m.i
 ${Object.entries(r.wk).map(([m,w])=>`KW ${kw(m)} & ${fu(w.i)} & ${fu(w.s)} & ${sg(w.i-w.s)}\\\\`).join('\n')}
 \\bottomrule\\end{longtable}
 \\subsection*{Je Tätigkeit}
-\\begin{tabular}{lrr}\\toprule Tätigkeit & Schulstunden & Anteil\\\\\\midrule
-${r.cats.map(c=>`${T(c[0])} & ${fu(c[1])} & ${r.ist?Math.round(c[1]/r.ist*100):0}\\,\\%\\\\`).join('\n')}
+\\begin{tabular}{lrr}\\toprule Tätigkeit (Arbeitszeit, keine Schulstunden) & Zeit & Anteil\\\\\\midrule
+${r.cats.map(c=>`${T(c[0])} & ${hm(c[1])} & ${r.amin?Math.round(c[1]/r.amin*100):0}\\,\\%\\\\`).join('\n')}
 \\bottomrule\\end{tabular}
 \\subsection*{Einzelnachweis}
 \\begin{longtable}{lllp{6cm}r}\\toprule Datum & Schule & Tätigkeit & Notiz & Std.\\\\\\midrule\\endhead
-${r.l.map(e=>`${e.date.slice(8)}.${e.date.slice(5,7)}.${e.date.slice(0,4)} & ${T(e.school)} & ${T(e.cat)} & ${T(e.note)} & ${fu(e.u)}\\\\`).join('\n')}
+${r.l.map(e=>`${e.date.slice(8)}.${e.date.slice(5,7)}.${e.date.slice(0,4)} & ${T(e.school)} & ${T(e.cat)} & ${T(e.note)} & ${e.cat==='Unterricht'?fu(e.u):hm(emin(e))}\\\\`).join('\n')}
 \\bottomrule\\end{longtable}
 \\end{document}
 `.replace('\\begin{document}','\\usepackage{longtable}\n\\begin{document}');name+='.tex'}
@@ -1290,7 +1307,7 @@ function repG(p){const L=R.gs.list.filter(x=>x.date&&x.date>=p.a&&x.date<=p.b&&(
  F.forEach(x=>{const k=x.art||'ohne Art';art[k]=art[k]||{n:0,m:0};art[k].n++;art[k].m+=x.min;const s=x.school||'ohne Schule';sch[s]=sch[s]||{n:0,m:0};sch[s].n++;sch[s].m+=x.min});
  return{L,F,min,art:Object.entries(art).sort((a,b)=>b[1].m-a[1].m),sch:Object.entries(sch),geplant:L.filter(x=>x.status==='geplant').length,aus:L.filter(x=>x.status==='ausgefallen').length,offen:R.gs.list.filter(x=>x.status==='offen').length}}
 function repU(p){const L=urLive().filter(x=>x.date>=p.a&&x.date<=p.b&&(!ui.rsch||urSch(x)===ui.rsch)).sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:(a.von||0)-(b.von||0)),mo=monthsIn(p.a,p.b).map(m=>urMonth(m.ym,ui.rsch||'')).filter(m=>m.n),kf={},rl=R.ur.set.rules;let ist=0,min=0,ung=0;const st={};
- L.forEach(x=>{st[x.status]=(st[x.status]||0)+x.n;if((rl[x.status]||'nichts')==='ist')ist+=x.n;if(x.status==='gehalten')min+=x.min||Math.round(x.n*S.set.unit);if(x.ung)ung++;if(x.status==='gehalten'){const k=((x.klasse||'')+' '+(x.fach||'')).trim()||'ohne Angabe';kf[k]=(kf[k]||0)+x.n}});
+ L.forEach(x=>{if(x.ung){ung++;return}st[x.status]=(st[x.status]||0)+x.n;if((rl[x.status]||'nichts')==='ist')ist+=x.n;if(x.status==='gehalten')min+=x.min||Math.round(x.n*S.set.unit);if(x.status==='gehalten'){const k=((x.klasse||'')+' '+(x.fach||'')).trim()||'ohne Angabe';kf[k]=(kf[k]||0)+x.n}});
  return{L,mo,ist,min,ung,st,kf:Object.entries(kf).sort((a,b)=>b[1]-a[1]),pay:mo.reduce((a,m)=>a+m.pay,0),mehr:mo.reduce((a,m)=>a+m.mehr,0)}}
 function glState(){const f=ui.gl||(ui.gl={a:todayIso(),b:todayIso(),art:'',sch:'',st:{geplant:true,gefuehrt:true,ausgefallen:false},off:true,inoff:false,head:'',cols:{ort:true,dauer:true,schule:false,status:false}});return f}
 function glSet(k,v){const f=glState();if(k.startsWith('st.'))f.st[k.slice(3)]=!!v;else if(k.startsWith('cols.'))f.cols[k.slice(5)]=!!v;else f[k]=v;if(k==='a'&&(!f.b||f.b<f.a))f.b=f.a;if(k==='b'&&f.b<f.a)f.a=f.b;render()}
@@ -1318,8 +1335,9 @@ function vBerichtG(){const p=period(),r=repG(p);
 function vBerichtU(){const p=period(),r=repU(p);
  $('#main').innerHTML=`<div class="card noprint"><div class="bar">${repSel()}${periodSel()}<button class="b" onclick="print()">Drucken oder als PDF speichern</button><button class="g" onclick="dl('tex')">Als LaTeX</button><button class="g" onclick="dl('csv')">Als CSV</button></div></div>
  <div class="card"><h2>Unterrichtsbericht ${esc(p.label)}${ui.rsch?' – '+esc(ui.rsch):''}</h2><p class="mut">Heiko Seiffert, Sonderpädagoge. Zeitraum ${fmtDate(p.a)} bis ${fmtDate(p.b)}. Angaben in Schulstunden (eine Schulstunde = ${S.set.unit} Minuten).</p>
- <div class="grid"><div class="kpi"><b>${urFmt(r.ist)}</b><span>Schulstunden gehalten (zählen fürs Deputat)</span></div><div class="kpi"><b>${r.min}</b><span>Unterrichtszeit in Minuten (${hm(r.min)})</span></div><div class="kpi"><b>${urFmt(r.mehr)}</b><span>Mehrarbeit (Summe der Monate)</span></div><div class="kpi"><b>${urFmt(r.pay)}</b><span>davon auszahlbar</span></div></div>
- ${r.ung?`<p class="mut">${r.ung} Stunde${r.ung===1?'':'n'} ohne Häkchen im ToDo zählen als gehalten.</p>`:''}
+ <div class="grid"><div class="kpi"><b>${urFmt(r.ist)}</b><span>Schulstunden Unterricht (zählen fürs Deputat)</span></div><div class="kpi"><b>${r.min}</b><span>Unterrichtszeit in Minuten (${hm(r.min)})</span></div><div class="kpi"><b>${urFmt(r.mehr)}</b><span>Mehrarbeit (Summe der Monate)</span></div><div class="kpi"><b>${urFmt(r.pay)}</b><span>davon auszahlbar</span></div></div>
+ <p class="mut"><b>Grundlage der Mehrarbeit: ${urFmt(r.mo.reduce((a,m)=>a+m.ist,0))} gehaltene Unterrichtsstunden (Deputat) gegen ein Soll von ${urFmt(r.mo.reduce((a,m)=>a+m.eff,0))} Stunden. Vorbereitung, Korrektur, Gespräche und sonstige Tätigkeiten sind nicht enthalten.</b></p>
+ ${r.ung?`<p class="mut"><b>${r.ung} Stunde${r.ung===1?'':'n'} noch nicht bestätigt (ohne Häkchen im ToDo) und deshalb nicht mitgezählt.</b></p>`:''}
  <h3>Monate</h3>${r.mo.length?`<table><tr><th>Monat</th><th class="n">Schultage</th><th class="n">Soll</th><th class="n">Ist</th><th class="n">Mehrarbeit</th><th class="n">Auszahlbar</th></tr>${r.mo.map(m=>`<tr><td>${MN[+m.ym.slice(5)-1]} ${m.ym.slice(0,4)}</td><td class="n">${m.days}</td><td class="n">${urFmt(m.eff)}${m.hand?' *':''}</td><td class="n">${urFmt(m.ist)}</td><td class="n">${urFmt(m.mehr)}</td><td class="n">${m.pay>0?urFmt(m.pay):''}</td></tr>`).join('')}</table><p class="mut">* Soll von Hand gesetzt. ${ui.rsch?'Je Schule gerechnet nach den Einstellungen für '+esc(ui.rsch)+'.':'Schwelle für die Auszahlung: '+urFmt(R.ur.set.thresh)+' Stunden im Monat.'}</p>`:'<p class="mut">Keine Stunden im Zeitraum.</p>'}
  <h3>Nach Status</h3><table>${Object.entries(r.st).map(([k,n])=>`<tr><td>${esc(UR_ST[k])}</td><td class="n">${urFmt(n)}</td></tr>`).join('')}</table>
  ${r.kf.length?`<h3>Je Klasse und Fach (gehalten)</h3><table>${r.kf.map(a=>`<tr><td>${esc(a[0])}</td><td class="n">${urFmt(a[1])}</td></tr>`).join('')}</table>`:''}

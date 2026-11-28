@@ -726,6 +726,15 @@
 .fo-subrow.cur .fo-subt{font-weight:700}
 .fo-kd{font-size:11.5px;color:var(--muted);white-space:nowrap}.fo-kd.over{color:#f87171}
 .fo-more{font-size:12px;color:var(--muted);padding:2px 0 0 30px}
+.hz-acts{display:flex;flex-wrap:wrap;gap:4px;margin-top:auto}.fo-kachel .hz-acts .mini{padding:3px 8px}
+.fo-ed{cursor:pointer;opacity:.65;padding:0 4px;font-size:13px}.fo-ed:hover{opacity:1}
+.fo-kachel .fo-ed{position:absolute;bottom:4px;right:4px}
+.fo-wolke{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;margin:6px 0 4px}
+.fo-kachel{position:relative;display:flex;flex-direction:column;gap:4px;min-height:74px;padding:8px 9px;border:1px solid #4a4128;border-radius:10px;background:rgba(251,191,36,.07);cursor:pointer;text-align:left;color:var(--text);font:inherit}
+.fo-kachel:hover{background:rgba(251,191,36,.16)}.fo-kachel.cur{border-color:#fbbf24;box-shadow:0 0 0 1px #fbbf24 inset}
+.fo-kt{font-size:13.5px;font-weight:600;line-height:1.25;overflow:hidden;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical}
+.fo-kf{margin-top:auto;display:flex;flex-wrap:wrap;gap:4px;align-items:center;font-size:11px;color:var(--muted)}
+.fo-kgo{position:absolute;top:5px;right:6px;font-size:11px;opacity:.7}
 .fo-metas{margin:14px 0 6px;padding:8px 10px;border:1px solid #3a3320;border-radius:12px;background:rgba(251,191,36,.05)}
 .fo-metash{font-size:13px;font-weight:600;cursor:pointer;display:flex;justify-content:space-between;padding:2px 0 6px}
 .fo-mrow{padding:6px 0;border-top:1px solid rgba(255,255,255,.06)}.fo-mrow.cur .fo-subt{font-weight:700}
@@ -1691,7 +1700,7 @@ function taskStreak(){
   d.setDate(d.getDate()-1);  // Starte mit GESTERN
   while(true){
     const k=dateKey(d);
-    const count=logsForCount().filter(l=>l.date===k).length;
+    const count=questCount(k);
     if(count>=minTaskGoal){ n++; d.setDate(d.getDate()-1); }
     else break;
   }
@@ -1937,6 +1946,97 @@ function hashInbox(){
   let ol = doc.blocks.find(b=>b.type==="outline"); if(!ol){ ol = wsNewBlock("outline"); ol.items = []; doc.blocks.push(ol); }
   return {doc, ol};
 }
+/* seit v331: Google-Aufgabe per Knopf zum Metaprojekt machen (wie #meta im Titel: Punkt im Arbeitsbereich, Marker [Metaprojekt] in den Notizen) */
+/* seit v334: ob es im Arbeitsbereich schon ein Metaprojekt mit diesem Titel gibt (maßgeblich ist der Bestand, nicht die Merkliste des Geräts) */
+function wsHasMetaTitle(title){
+  let hit = false;
+  try{ wsLive().forEach(doc=>{
+    wsAllNodes(doc).forEach(n=>{ if(n.meta && wsTitleOf(n)===title) hit = true; });
+    doc.blocks.forEach(b=>{ if(b.type==="heading" && b.meta && wsTitleOf(b)===title) hit = true; });
+  }); }catch(e){ logErr("stumm", e); }
+  return hit;
+}
+/* seit v334: Bearbeiten-Dialog für Google-Aufgaben (Stift wie bei ToDos und Tageszielen): Titel, Datum, Notiz und Umwandeln in ToDo, Tagesziel oder Metaprojekt */
+function gtEditOpen(id){
+  const t = allGTasks.find(x=>x.id===id) || gtasks.find(x=>x.id===id);
+  if(!t){ toast("Google-Aufgabe nicht gefunden"); return; }
+  if(isGoalTask(t)){ toast("Das ist ein Tagesziel: bearbeiten geht über seinen Stift"); return; }
+  if(isMetaTask(t)){ toast("Das ist schon ein Metaprojekt: bearbeiten geht in den Metaprojekten"); return; }
+  if(document.getElementById("modalBg")) return;
+  const inp = "width:100%;background:#101216;border:1px solid #30343b;color:var(--text);border-radius:8px;padding:10px;font-size:16px;font-family:inherit;margin-bottom:10px";
+  document.body.insertAdjacentHTML("beforeend",
+    `<div class="modal-bg" id="modalBg"><div class="modal">
+      <h2>Google-Aufgabe bearbeiten</h2>
+      <label>Titel</label><textarea id="gte_title" rows="2" maxlength="2000" style="${inp};resize:vertical">${esc(t.title||"")}</textarea>
+      <label>Datum (fällig)</label><input type="date" id="gte_due" value="${esc(t.due?t.due.slice(0,10):"")}">
+      <label>Notiz</label><textarea id="gte_notes" rows="3" maxlength="4000" style="${inp};resize:vertical">${esc(t.notes||"")}</textarea>
+      <div class="muted" style="font-size:12px;margin:2px 0 10px">Umwandeln: Aus der Google-Aufgabe wird ein ToDo, ein Tagesziel oder ein Metaprojekt. Danach hat der Eintrag den vollen Stift mit Typ, Metaprojekt, Hierarchie und Terminen. Eine umgewandelte Google-Aufgabe landet im Papierkorb.</div>
+      <div class="modal-actions" style="flex-wrap:wrap">
+        <button class="btn-ghost" id="gte_cancel">Abbrechen</button>
+        <button class="btn-ghost" id="gte_todo">→ ToDo</button>
+        <button class="btn-ghost" id="gte_goal">→ Tagesziel</button>
+        <button class="btn-ghost" id="gte_meta">${META_ICON} → Metaprojekt</button>
+        <button class="btn-primary" id="gte_ok">Speichern</button>
+      </div></div></div>`);
+  const close = ()=>{ const m = document.getElementById("modalBg"); if(m) m.remove(); };
+  const vals = ()=>({title:($("gte_title").value||"").trim(), due:$("gte_due").value||"", notes:($("gte_notes").value||"").trim()});
+  const url = `${GTASKS}/lists/${encodeURIComponent(defaultGTaskListId||"@default")}/tasks/${encodeURIComponent(id)}`;
+  $("gte_cancel").onclick = close;
+  $("modalBg").onclick = e=>{ if(e.target.id==="modalBg") close(); };
+  const save = async (extra)=>{
+    const v = vals(); if(!v.title){ toast("Der Titel darf nicht leer sein"); return null; }
+    const body = Object.assign({title:v.title, notes:v.notes}, v.due ? {due:v.due+"T12:00:00.000Z"} : {}, extra||{});
+    setSync("busy");
+    try{ await api(url, {method:"PATCH", body:JSON.stringify(body)}); setSync("on"); return v; }
+    catch(e){ setSync("on"); logErr("stumm", e); toast("Speichern fehlgeschlagen: "+((e&&e.message)||"Fehler")); return null; }
+  };
+  $("gte_ok").onclick = async ()=>{ const v = await save(); if(!v) return; close(); await loadGTasks(); render(); toast("Google-Aufgabe gespeichert"); };
+  $("gte_goal").onclick = async ()=>{
+    const v = vals(), day = (v.due && v.due>=todayKey()) ? v.due : todayKey();      // überfällig: das Ziel gilt ab heute
+    if(wsGoalCount(day)>=GOAL_MAX){ toast("Am "+wsShortDate(day)+" sind schon "+GOAL_MAX+" Tages-Ziele"); return; }
+    const n = v.notes.includes(GOAL_MARKER) ? v.notes : (GOAL_MARKER+(v.notes?" "+v.notes:""));
+    const body = {notes:n, due:day+"T12:00:00.000Z"}; if(!v.title){ toast("Der Titel darf nicht leer sein"); return; } body.title = v.title;
+    setSync("busy");
+    try{ await api(url, {method:"PATCH", body:JSON.stringify(body)}); setSync("on"); close(); await loadGTasks(); render(); toast("🎯 Tagesziel angelegt: "+v.title); }
+    catch(e){ setSync("on"); logErr("stumm", e); toast("Konnte nicht umwandeln: "+((e&&e.message)||"Fehler")); }
+  };
+  $("gte_meta").onclick = async ()=>{ const v = await save(); if(!v) return; close(); await loadGTasks(); await gtMakeMeta(id); };
+  $("gte_todo").onclick = async ()=>{
+    const v = vals(); if(!v.title){ toast("Der Titel darf nicht leer sein"); return; }
+    const day = v.due || todayKey(), wd = parseDate(day);
+    try{
+      await addTask({type:"todo", title:v.title, notes:v.notes.replace(/\| DL:.*$/,"").trim(), scheduleType:"once", startDate:day, weekday:wd?String(wd.getDay()):"", syncCalendar:false});
+      close(); await deleteGTask(id); toast("✓ Als ToDo übernommen: "+v.title);
+    }catch(e){ logErr("stumm", e); toast("Konnte nicht umwandeln: "+((e&&e.message)||"Fehler")); }
+  };
+}
+let _gtMetaBusy = false;
+async function gtMakeMeta(id){
+  if(_gtMetaBusy) return;
+  const t = allGTasks.find(x=>x.id===id) || gtasks.find(x=>x.id===id);
+  if(!t){ toast("Google-Aufgabe nicht gefunden"); return; }
+  if(isMetaTask(t)){ toast("Ist schon ein Metaprojekt"); return; }
+  if(isGoalTask(t)){ toast("Ein Tagesziel lässt sich nicht zum Metaprojekt machen"); return; }
+  if(!(typeof wsLoaded!=="undefined" && wsLoaded)){ toast("Der Arbeitsbereich ist noch nicht geladen, bitte gleich noch einmal"); return; }
+  if(!defaultGTaskListId || !accessToken){ toast("Google ist gerade nicht verbunden"); return; }
+  if(!confirm("„"+(hashStrip(t.title)||t.title||"Aufgabe")+"“ zum Metaprojekt machen?\nEs erscheint im Arbeitsbereich (Eingang) und in den Metaprojekten und steht dann nicht mehr bei den Google-Aufgaben.")) return;
+  _gtMetaBusy = true;
+  try{
+    const clean = hashStrip(t.title) || "Neue Aufgabe", notes = hashStrip(t.notes);
+    let nid = "";
+    if(!wsHasMetaTitle(clean)){
+      const {doc, ol} = hashInbox(), n = wsNewNode(clean); n.meta = true;
+      const due = t.due ? t.due.slice(0,10) : ""; if(wsIsDate(due)) n.dl = due;
+      ol.items.push(n); nid = n.id; hashDoneAdd(t.id); wsTouch(doc); try{ wsRefreshChips(); }catch(e){ logErr("stumm", e); }
+    }
+    await api(`${GTASKS}/lists/${encodeURIComponent(defaultGTaskListId)}/tasks/${encodeURIComponent(t.id)}`, {method:"PATCH", body:JSON.stringify({title:clean, notes:notes.includes(META_MARKER) ? notes : (META_MARKER+(notes?" "+notes:""))})});
+    await loadGTasks();
+    toast(META_ICON+" Metaprojekt angelegt: "+clean);
+    if(nid && typeof foSetPick==="function") foSetPick("meta:"+nid);
+    render();
+  }catch(e){ logErr("stumm", e); toast("Konnte nicht zum Metaprojekt machen: "+((e&&e.message)||"Fehler")); }
+  finally{ _gtMetaBusy = false; }
+}
 async function hashRun(){
   if(_hashBusy || !accessToken || !gtasksLoadedOk || !defaultGTaskListId) return;
   _hashBusy = true; let changed = false; const metaId = {}, added = {};
@@ -1948,8 +2048,8 @@ async function hashRun(){
       const title = hashStrip(t.title, keep) || "Neue Aufgabe", notes = hashStrip(t.notes, keep), body = {};
       if(tags.has("meta")){
         if(!(typeof wsLoaded!=="undefined" && wsLoaded)) continue;
-        const clean = hashStrip(t.title) || "Neue Aufgabe", done = hashDoneLoad();
-        if(!done.includes(t.id)){
+        const clean = hashStrip(t.title) || "Neue Aufgabe";
+        if(!wsHasMetaTitle(clean)){
           const {doc, ol} = hashInbox(), n = wsNewNode(clean); n.meta = true;
           const due = t.due ? t.due.slice(0,10) : ""; if(wsIsDate(due)) n.dl = due;
           ol.items.push(n); metaId[t.id] = n.id; hashDoneAdd(t.id); wsTouch(doc); try{ wsRefreshChips(); }catch(e){ logErr("stumm", e); }
@@ -3007,6 +3107,7 @@ function gTaskCardHtml(t, key, bg){
         <div class="sub" style="color:${labelColor}">${labelText}</div>
         ${cleanNotes?`<div class="note-text" style="color:#000">${esc(cleanNotes)}</div>`:""}
         <div style="font-size:12px;margin-top:6px;padding:4px 8px;background:${dlColor}22;color:${dlColor};border-radius:4px;display:inline-block">⏱ ${dlLabel} bis Deadline</div>
+        ${goal?"":`<div style="margin-top:6px;display:flex;gap:6px;flex-wrap:wrap"><button class="mini" data-gtedit="${esc(t.id)}" title="Alles bearbeiten: Titel, Datum, ToDo, Tagesziel, Metaprojekt">✎ Bearbeiten</button><button class="mini" data-gtmeta="${esc(t.id)}" title="Diese Google-Aufgabe zum Metaprojekt machen">${META_ICON} Metaprojekt</button></div>`}
       </div>
     </div>`;
 }
@@ -3038,6 +3139,7 @@ function taskCard(t,{showCheck=true, key=todayKey(), oneTime=false}={}){
       ${inbox?`<button class="mini" data-sort="${t.id}" title="Einsortieren">➜ Einsortieren</button>`:''}
       ${(t.type==="todo" && t.scheduleType!=="weekly")?wsTaskBtns("todo",t.id):''}
       <button class="mini" data-edit="${t.id}">Bearb.</button>
+      ${(t.type==="todo" && t.scheduleType!=="weekly")?`<button class="mini" data-fo="edit" data-k="task:${t.id}" title="Alles bearbeiten: Typ, Metaprojekt, Hierarchie, Termine …">✎</button>`:""}
       <button class="mini" data-del="${t.id}">🗑</button>
     </div>
   </div>`;
@@ -3195,6 +3297,7 @@ function goalTaskCard(g, sortable){
       ${wsTaskBtns("goal",g.id)}
       <button class="mini" data-gcal="${g.id}" title="In Google Kalender eintragen">📅</button>
       <button class="mini" data-gedit="${g.id}">Bearb.</button>
+      <button class="mini" data-fo="edit" data-k="goal:${g.id}" title="Alles bearbeiten: Typ, Metaprojekt, Hierarchie, Termine …">✎</button>
       <button class="mini" data-gdel="${g.id}">🗑</button>
     </div>
   </div>`;
@@ -3385,7 +3488,7 @@ function sortTasksByDateAndTime(tasks){
 
 /* ============ GAMIFICATION ============ */
 // Alles wird aus den vorhandenen Logs berechnet: es gibt keine zusätzliche Speicherung, die auseinanderlaufen könnte.
-const XP_PER_TASK=10, XP_QUEST_BONUS=50;
+const XP_PER_TASK=10, XP_QUEST_BONUS=50, QW_BLOCK=30;   // QW_BLOCK: Minuten Arbeitszeit je Quest-Punkt
 const RANKS=[[1,"Rekrut"],[3,"Lehrling"],[5,"Geselle"],[8,"Veteran"],[12,"Elite"],[17,"Meister"],[23,"Großmeister"],[30,"Legende"]];
 function xpAtLevel(L){ return 50*(L-1)*L; }                    // Level 2 = 100 XP, 3 = 300, 4 = 600, 5 = 1000 ...
 function levelFromXp(xp){ let L=1; while(xp>=xpAtLevel(L+1)) L++; return L; }
@@ -3414,6 +3517,8 @@ function computeGame(){
     perDay[l.date]=(perDay[l.date]||0)+1;
     if(!early && l.doneAt){ const h=new Date(l.doneAt).getHours(); if(!isNaN(h) && h<7) early=true; }
   }
+  const taskToday=perDay[todayKey()]||0, workToday=qwPts(todayKey());   // Aufgaben und Arbeitszeit getrennt, für die Anzeige
+  try{ qwDays().forEach(k=>{ const w=qwPts(k); if(w>0) perDay[k]=(perDay[k]||0)+w; }); }catch(e){ /* Dienst-Teil noch nicht initialisiert */ }
   const goal=Math.max(1,minTaskGoal);
   const total=cl.length;
   let questDays=0, best=0, run=0, prev=null;
@@ -3432,7 +3537,7 @@ function computeGame(){
   const xp=total*XP_PER_TASK+questDays*XP_QUEST_BONUS+focusXp+dienstXp;
   const level=levelFromXp(xp);
   const base=xpAtLevel(level), next=xpAtLevel(level+1);
-  return {total,questDays,bestStreak:Math.max(best,streak),streak,todayCount,questDone,goal,xp,focusXp,dienstXp,level,base,next,
+  return {total,questDays,bestStreak:Math.max(best,streak),streak,todayCount,taskToday,workToday,questDone,goal,xp,focusXp,dienstXp,level,base,next,
           pct:Math.round((xp-base)/(next-base)*100),early,rank:rankName(level)};
 }
 
@@ -3512,7 +3617,8 @@ function hudHtml(){
     <div class="quest">
       <div class="quest-head"><span>Tagesquest</span><b class="${g.questDone?'quest-done':''}">${g.todayCount} / ${g.goal}</b></div>
       <div class="bar quest${g.questDone?' done':''}"><i style="width:${Math.max(2,qpct)}%"></i></div>
-      <div class="hud-sub ${g.questDone?'quest-done':''}">${g.questDone?"Quest geschafft, +"+XP_QUEST_BONUS+" XP Bonus":"Noch "+left+" Aufgaben für +"+XP_QUEST_BONUS+" XP Bonus und die Serie"}</div>
+      <div class="hud-sub ${g.questDone?'quest-done':''}">${g.questDone?"Quest geschafft, +"+XP_QUEST_BONUS+" XP Bonus":"Noch "+left+" Punkte für +"+XP_QUEST_BONUS+" XP Bonus und die Serie"}</div>
+      <div class="hud-sub">${g.taskToday} aus Aufgaben + ${g.workToday} aus Arbeitszeit (${QW_BLOCK} Min. = 1 Punkt)</div>
     </div>
   </div>`;
 }
@@ -3545,13 +3651,15 @@ const NAV_GROUPS = {
 /* Ansichten ein- und ausblenden (seit v309): betrifft nur Navigation und Umschalter, nie Daten oder Funktionen.
    Heute und Konto lassen sich nicht ausblenden. Gespeichert lokal (viHide, viT) und über das Tabellenblatt "Ansicht". */
 const VI_TOP = [["focus","Fokus"],["log","Logbuch"],["grp_plan","Struktur (ganzer Reiter)"],["grp_lists","Listen (ganzer Reiter)"]];
-const VI_DEFAULT = {kalender:true, day:true, job:true, meta:true, deadlines:true, gantt:true};   // Grundeinstellung: in Struktur nur Dokumente
+const VI_DEFAULT = {kalender:true, day:true, job:true, meta:true, deadlines:true, gantt:true, docs:true};   // Grundeinstellung: in Struktur nur Dokumente
 let viHide = (()=>{ try{ const v = JSON.parse(localStorage.getItem("viHide")||"null"); if(v && typeof v==="object") return v; }catch(_){} return Object.assign({}, VI_DEFAULT); })();
 let viT = (()=>{ try{ return +localStorage.getItem("viT")||0; }catch(_){ return 0; } })();
 function viHidden(k){ return !!viHide[k]; }
 function viItems(g){ return NAV_GROUPS[g].items.filter(x=>!viHidden(x.k)); }
 function viTopHidden(k){ return viHidden(k) || (NAV_GROUPS[k] && viItems(k).length===0); }
 function viSave(){ try{ localStorage.setItem("viHide", JSON.stringify(viHide)); localStorage.setItem("viT", String(viT)); }catch(_){ logErr("stumm", _); } }
+/* seit v324: die Ansicht Dokumente ist einmalig ausgeblendet; wieder einschalten unter den Ansichten (Häkchen Dokumente) */
+(function(){ try{ if(!localStorage.getItem("viDocsOff1")){ localStorage.setItem("viDocsOff1", "1"); if(!viHide.docs){ viHide.docs = true; viT = Date.now(); viSave(); } } }catch(_){ logErr("stumm", _); } })();
 function viApplyNav(){
   const nv = document.getElementById("nav"); if(!nv) return;
   VI_TOP.forEach(([k])=>{ const b = nv.querySelector('button[data-view="'+k+'"]'); if(b) b.style.display = viTopHidden(k) ? "none" : ""; });
@@ -4006,11 +4114,11 @@ function render(){
       <div class="section-title">Ziele</div>
       <div class="card">
         <div class="body">
-          <div class="title">Mindest-Tasks pro Tag</div>
-          <div class="sub" style="margin-bottom:12px">Für den Tages-Streak</div>
+          <div class="title">Mindest-Punkte pro Tag</div>
+          <div class="sub" style="margin-bottom:12px">Für Tagesquest und Serie. Eine erledigte Aufgabe oder ${QW_BLOCK} Min. Arbeitszeit = 1 Punkt</div>
           <div style="display:flex;gap:12px;align-items:center">
             <input type="number" id="minTaskGoalInput" value="${minTaskGoal}" min="1" max="100" style="width:60px;padding:8px;border:1px solid var(--line);border-radius:4px;background:var(--surface2);color:var(--text);font-size:14px">
-            <span style="color:var(--text)">Tasks</span>
+            <span style="color:var(--text)">Punkte</span>
           </div>
         </div>
       </div>
@@ -4099,10 +4207,9 @@ function render(){
       </div>
 
       <div class="card">
-        <div class="body"><div class="title">⭐ Fokus-Punkte</div><div class="sub" style="margin-bottom:8px">Zeit mit dem Fokus-Timer bei Einträgen mit diesen Tags bringt Punkte (XP) für intensives Arbeiten an wichtigen Dingen. Der Eintrag, den du im Fokus mit dem Auge als Next Focus festlegst, zählt immer, auch ohne diese Tags</div>
-          <div id="foXpTagBox" style="display:flex;flex-wrap:wrap;gap:6px 14px;margin-bottom:10px">${foFrontOptions().filter(o=>o[0]).map(([k,l])=>`<label style="display:flex;align-items:center;gap:5px;font-size:14px"><input type="checkbox" data-xptag="${esc(k)}"${foXpTags.includes(k)?" checked":""}> ${esc(l)}</label>`).join("")}</div>
+        <div class="body"><div class="title">⭐ Fokus-Punkte</div><div class="sub" style="margin-bottom:8px">Jede Zeit mit dem Fokus-Timer bringt Punkte (XP), mit jedem Tag oder ohne, und ebenso jede Sitzung, die du in Seifferts Zeit misst. In Seifferts Zeit als Arbeitszeit bilanziert werden nur Sitzungen mit den Tags EvT, Herder oder Job</div>
           <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:14px"><input type="number" id="foXpPtsInput" value="${foXpPts}" min="0" max="100" style="width:60px"> Punkt(e) je <input type="number" id="foXpMinInput" value="${foXpMin}" min="1" max="240" style="width:60px"> Minuten</div>
-          <div class="sub" id="foXpSum" style="margin-top:8px">${(()=>{ const i = foFocusInfo(); return "Heute "+foMinText(i.todayMs)+" an Punkte-Tags = "+i.todayPts+" Punkt"+(i.todayPts===1?"":"e")+" · insgesamt "+i.pts+" Fokus-Punkte"; })()}</div></div>
+          <div class="sub" id="foXpSum" style="margin-top:8px">${(()=>{ const i = foFocusInfo(); return "Heute "+foMinText(i.todayMs)+" Fokus = "+i.todayPts+" Punkt"+(i.todayPts===1?"":"e")+" · insgesamt "+i.pts+" Fokus-Punkte"; })()}</div></div>
       </div>
 
       <div class="card">
@@ -4630,7 +4737,7 @@ function openMdImport(){
 /* ============ TAGESSTRUKTUR (eigener Reiter, eigene Datei in Google Drive) ============ */
 /* Alles, was hier geplant wird, liegt ausschließlich in der Drive-Datei "Tagesstruktur.json".
    ToDos und Ziele werden nur GELESEN und als Kopie auf die Zeitleiste gelegt; es gibt keine Schreibzugriffe auf Aufgaben, Ziele, Logs oder Kalender. */
-const APP_VER = "v321";   // gleich dem Cache-Namen in sw.js, zur Kontrolle der laufenden Version
+const APP_VER = "v336";   // gleich dem Cache-Namen in sw.js, zur Kontrolle der laufenden Version
 try{document.addEventListener("DOMContentLoaded",()=>{const v=document.getElementById("appVer");if(v)v.textContent=APP_VER});const v0=document.getElementById("appVer");if(v0)v0.textContent=APP_VER}catch(e){}
 const TP_FILE = "Tagesstruktur.json";
 const TP_FS = [0.85,1,1.15,1.3,1.5,1.75];
@@ -11206,6 +11313,8 @@ main.addEventListener("click", e=>{
     return;
   }
   if(act==="dl-edit" || act==="meta-edit"){ wsEditNode(a.dataset.nid); return; }
+  if(act==="meta-kid"){ const hit = wsMetaNodes().find(h=>h.node.id===a.dataset.nid); if(hit && hit.node.type!=="heading") wsKidNew(hit.doc.id, hit.node.id); else toast("Unter einer Überschrift legst du Unterpunkte im Dokument an"); return; }
+  if(act==="meta-cluster"){ wsClusterOpen(a.dataset.nid); return; }
   if(act==="meta-open"){
     const hit = wsMetaNodes().find(h=>h.node.id===a.dataset.nid); if(!hit) return;
     wsOpenDocId = hit.doc.id; localStorage.setItem("wsOpenDoc", wsOpenDocId);
@@ -12187,6 +12296,8 @@ function wsOpenLinkMenu(docId, nid){
         <button class="btn-ghost" id="wsl_open">Im Dokument</button>
         <button class="btn-ghost" id="wsl_move">Verschieben</button>
         ${att?"":`<button class="btn-ghost" id="wsl_import">ToDo/Ziel einfügen</button>`}
+        ${att?"":`<button class="btn-ghost" id="wsl_kid">＋ Unterpunkt</button>`}
+        ${(!att && n.meta)?`<button class="btn-ghost" id="wsl_cluster">🗂 Cluster …</button>`:""}
         <button class="btn-ghost" id="wsl_del">Löschen</button>
         ${L?`<button class="btn-ghost" id="wsl_unlink">Verknüpfung lösen</button>`:""}
         <button class="btn-primary" id="wsl_ok">Übernehmen</button>
@@ -12219,6 +12330,8 @@ function wsOpenLinkMenu(docId, nid){
   $("wsl_open").onclick = ()=>{ $("modalBg").remove(); wsGoToDoc(docId); };
   $("wsl_move").onclick = ()=>{ $("modalBg").remove(); wsOpenMove(docId, nid); };
   if($("wsl_import")) $("wsl_import").onclick = ()=>{ $("modalBg").remove(); wsOpenImport({docId, parent:nid}); };
+  if($("wsl_kid")) $("wsl_kid").onclick = ()=>{ $("modalBg").remove(); wsKidNew(docId, nid); };
+  if($("wsl_cluster")) $("wsl_cluster").onclick = ()=>{ $("modalBg").remove(); wsClusterOpen(nid); };
   $("wsl_del").onclick = async ()=>{
     $("modalBg").remove();
     if(att) await wsDeleteAttFlow(doc, n); else await wsDeleteNodeFlow(doc, nid);
@@ -13548,7 +13661,7 @@ function wsTopBarUpdate(){
     el = document.createElement("div"); el.id = "wsTopBar"; main.parentNode.insertBefore(el, main);
     el.addEventListener("click", e=>{ const b = e.target.closest("[data-did]"); if(b) wsOpenDeadlineDoc(b.dataset.did); });
   }
-  const show = wsLoaded && accessToken && view!=="today" && view!=="deadlines" && view!=="settings" && view!=="notes" && view!=="kalender" && view!=="plan";
+  const show = false && wsLoaded && accessToken && view!=="today" && view!=="deadlines" && view!=="settings" && view!=="notes" && view!=="kalender" && view!=="plan";
   const list = show ? wsDeadlineItems(wsLive(), todayKey()).filter(it=>!it.node.hid && it.days<=14).slice(0, 3) : [];
   if(!list.length){ el.style.display = "none"; el.innerHTML = ""; return; }
   const hd = document.querySelector("header");
@@ -13575,26 +13688,20 @@ function wsDeadlinesViewHtml(){
   return list.map(it=>wsDlCard(it, true)).join("");
 }
 function wsMetaTodayHtml(){
-  const key = (h)=>{ const sp = wsSpan(h.node); return h.node.dl || (sp ? sp.end : ""); };
-  const list = wsMetaNodes().sort((a,b)=>{
-    const ka = key(a), kb = key(b);
-    if(!ka && !kb) return 0; if(!ka) return 1; if(!kb) return -1;
-    return ka<kb ? -1 : ka>kb ? 1 : 0;
-  }).slice(0,4);
+  let list = []; try{ list = foMetaSorted(); }catch(e){ logErr("stumm", e); }
   if(!list.length) return "";
-  const RANK = [{bg:"#4ade80",fg:"#000"},{bg:"#facc15",fg:"#000"},{bg:"#f97316",fg:"#fff"},{bg:"#ef4444",fg:"#fff"}];
-  const today = todayKey();
-  return `<div class="section-title">🏛️ Metaprojekte</div>` + list.map((h,i)=>{
-    const {bg,fg} = RANK[i], n = h.node, k = key(h);
-    const over = k && k < today;
-    return `<div class="card" style="border-left:5px solid ${bg}">
-      <div class="check" data-wsact="meta-done" data-nid="${n.id}" title="Als erledigt abhaken">${checkSvg()}</div>
-      <div class="body" data-wsact="meta-open" data-nid="${n.id}" style="cursor:pointer"><div class="title">${META_ICON} ${esc(wsTitleOf(n)||"(ohne Titel)")}</div>
-        ${k?`<div class="muted" style="font-size:12px;${over?"color:var(--red)":""}">${n.dl?"⚑ ":""}${esc(wsShortDate(k))}${over?" · überfällig":""}</div>`:""}${wsEffMap().get(n.id)?`<div class="muted" style="font-size:12px">🏷 ${esc(wsEffMap().get(n.id))}</div>`:""}</div>
-      <button class="mini" data-wsact="meta-edit" data-nid="${n.id}" title="Bearbeiten: Text, Tag, Termine, ToDo/Ziel" style="align-self:flex-start">✎</button>
-      <span class="rankchip" style="background:${bg};color:${fg}">${i+1}</span>
+  const today = parseDate(todayKey()), N = typeof foWolkeN==="number" ? foWolkeN : 16;
+  const RANK = ["#4ade80","#facc15","#f97316","#ef4444"];
+  const tiles = list.slice(0, N).map(({h, k, od})=>{
+    const n = h.node, L = foKidsList(h), days = k ? Math.round((parseDate(k)-today)/864e5) : null, id = esc(n.id);
+    const col = od ? RANK[3] : days===null ? "#6b7280" : days<0 ? RANK[3] : days<=3 ? RANK[2] : days<=14 ? RANK[1] : RANK[0];
+    return `<div class="fo-kachel" data-wsact="meta-edit" data-nid="${id}" style="border-left:5px solid ${col}" title="Antippen: alles bearbeiten">
+      <span class="fo-kt">${esc(wsTitleOf(n)||"(ohne Titel)")}</span>
+      <span class="fo-kf">${k?`<span class="fo-dl" style="background:${deadlineColor(days)}">${n.dl?"⚑ ":""}${esc(wsShortDate(k))} · ${days<0?"überfällig":days===0?"heute":days+" T"}</span>`:""}${od?`<span class="fo-dl" style="background:#ef4444" title="Offene Unterpunkte mit überschrittenem Datum">⚠ ${od} überfällig</span>`:""}${L.all.length?`<span title="erledigt von allen Unterpunkten">${L.done}/${L.all.length}</span>`:""}</span>
+      <span class="hz-acts"><button class="mini" data-wsact="meta-done" data-nid="${id}" title="Als erledigt abhaken (bei Unterpunkten eine einzige Abfrage)">✓</button><button class="mini" data-fo="metago2" data-k="meta:${id}" title="Fokus starten">▶</button><button class="mini" data-wsact="meta-kid" data-nid="${id}" title="Unterpunkt anlegen">＋</button><button class="mini" data-wsact="meta-cluster" data-nid="${id}" title="Cluster: mehrere Metaprojekte, ToDos und Tagesziele zuordnen">🗂</button><button class="mini" data-wsact="meta-open" data-nid="${id}" title="Im Dokument öffnen">📄</button></span>
     </div>`;
   }).join("");
+  return `<div class="section-title">🏛️ Metaprojekte (${list.length})</div><div class="fo-wolke">${tiles}</div>`+(list.length>N?`<div class="fo-more">… und ${list.length-N} weitere im Fokus (Reiter Fokus, Ansicht Liste)</div>`:"");
 }
 
 /* ---- Sprachbriefing: liest anstehende Aufgaben, Ziele, Deadlines und Fokus vor (Sprachausgabe des Browsers) ---- */
@@ -13837,7 +13944,13 @@ let foXpPts = (()=>{ const v = parseInt(foLoad("foXpPts", 10)); return Number.is
 let foNx = (()=>{ const v = foLoad("foNext", null); return v && typeof v.ref==="string" && v.ref ? {ref:v.ref, title:String(v.title||"")} : null; })();
 let foNextSeen = false;
 function foNextSave(){ foStore("foNext", foNx); }
-function foQual(tags, next){ return !!next || (tags||[]).some(t=>foXpTags.includes(String(t).toLowerCase())); }
+/* seit v328: JEDE Fokus-Sitzung bringt Punkte, mit beliebigem Tag oder ohne (die früheren Punkte-Tags gelten nicht mehr). In Seifferts Zeit bilanziert werden nur Sitzungen mit evt, herder oder job (foBil). */
+function foQual(tags, next){ return true; }
+const FO_BIL_TAGS = ["evt","herder","job"];
+function foBil(s){ return !!s && (s.tags||[]).some(t=>FO_BIL_TAGS.includes(String(t).toLowerCase())); }
+/* seit v327: Sitzungen, die in Seifferts Zeit gemessen wurden (id beginnt mit "z|"), zählen immer für Punkte, egal welche Tags sie tragen */
+function foFromZeit(s){ return !!s && String(s.id||"").startsWith("z|"); }
+function foQualS(s){ return !!s && (foFromZeit(s) || foQual(s.tags, s.next)); }
 function foLock(items){ if(!foNx) return null; return (items||foItems()).find(x=>x.ref===foNx.ref && !x.done) || null; }
 function foSetNext(ref){
   const items = foItems(), it = items.find(x=>x.ref===ref); if(!it) return;
@@ -13860,7 +13973,7 @@ function foNextCheck(){
 }
 function foFocusInfo(){
   const per = {};
-  foSessLive().forEach(s=>{ if(s && foQual(s.tags, s.next)){ const k = dateKey(new Date(s.start)); per[k] = (per[k]||0) + (+s.ms||0); } });
+  foSessLive().forEach(s=>{ if(s && foQualS(s)){ const k = dateKey(new Date(s.start)); per[k] = (per[k]||0) + (+s.ms||0); } });
   if(foTimer && foQual(foTimer.tags, foTimer.next)){ const k = todayKey(); per[k] = (per[k]||0) + foElapsed(); }
   const blk = Math.max(1, foXpMin)*60000; let pts = 0, ms = 0;
   Object.keys(per).forEach(k=>{ pts += Math.floor(per[k]/blk)*foXpPts; ms += per[k]; });
@@ -13929,10 +14042,10 @@ function foSessEditor(){
     const list = foSessLive().filter(s=>dateKey(new Date(s.start))===k).sort((a,b)=>a.start<b.start?-1:1), tot = list.reduce((a,s)=>a+s.ms,0);
     return `<div style="margin:12px 0 4px"><b>${esc(k.split("-").reverse().join("."))}</b> · ${esc(foMinText(tot))}</div>`+list.map(s=>{
       const t = new Date(s.start).toTimeString().slice(0,5);
-      return `<div data-sid="${esc(foSessId(s))}" style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin:3px 0"><span style="width:44px">${t}</span><input data-f="min" type="number" min="1" value="${Math.round(s.ms/60000)}" style="width:64px;${inp}"> Min.<input data-f="title" value="${esc(s.title||"")}" placeholder="Titel" style="flex:1;min-width:160px;${inp}"><input data-f="tags" value="${esc((s.tags||[]).join(", "))}" placeholder="Tags, mit Komma" style="width:150px;${inp}"><button class="fo-btn" data-a="save">Speichern</button><button class="fo-btn" data-a="del">Löschen</button></div>`;
+      return `<div data-sid="${esc(foSessId(s))}" style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin:3px 0"><span style="width:44px">${t}</span><span title="${foBil(s)?"Zählt für Punkte und wird in Seifferts Zeit bilanziert (EvT, Herder oder Job)":"Zählt für Punkte, wird in Seifferts Zeit nicht bilanziert (kein EvT, Herder oder Job)"}" style="width:64px;font-size:12px;opacity:.85">${foBil(s)?"⭐ + Zeit":"⭐"}</span><input data-f="min" type="number" min="1" value="${Math.round(s.ms/60000)}" style="width:64px;${inp}"> Min.<input data-f="title" value="${esc(s.title||"")}" placeholder="Titel" style="flex:1;min-width:160px;${inp}"><input data-f="tags" value="${esc((s.tags||[]).join(", "))}" placeholder="Tags, mit Komma" style="width:150px;${inp}"><button class="fo-btn" data-a="save">Speichern</button><button class="fo-btn" data-a="del">Löschen</button></div>`;
     }).join("");
   }).join("") || "<p>Noch keine Sitzungen.</p>";
-  ov.innerHTML = `<div style="background:#14171c;color:#e6e8ec;border-radius:12px;padding:16px 18px;max-width:860px;width:100%"><div style="display:flex;justify-content:space-between;align-items:center"><b style="font-size:17px">Fokus-Sitzungen bearbeiten</b><button class="fo-btn" data-a="close">Schließen</button></div><div style="opacity:.7;font-size:13px;margin-top:4px">Dauer, Titel und Tags (z. B. evt, herder, job) lassen sich ändern. Die Änderung gilt auch für Seifferts Zeit, sobald beide synchronisiert sind. Der Start einer Sitzung bleibt unverändert.</div>${body}</div>`;
+  ov.innerHTML = `<div style="background:#14171c;color:#e6e8ec;border-radius:12px;padding:16px 18px;max-width:860px;width:100%"><div style="display:flex;justify-content:space-between;align-items:center"><b style="font-size:17px">Fokus-Sitzungen bearbeiten</b><button class="fo-btn" data-a="close">Schließen</button></div><div style="opacity:.7;font-size:13px;margin-top:4px">Dauer, Titel und Tags (z. B. evt, herder, job) lassen sich ändern. „⭐“: zählt für Punkte. „⭐ + Zeit“: zählt für Punkte und wird zusätzlich in Seifferts Zeit bilanziert (Tag EvT, Herder oder Job). Änderungen gelten auch für Seifferts Zeit, sobald beide synchronisiert sind. Der Start einer Sitzung bleibt unverändert.</div>${body}</div>`;
   ov.addEventListener("click", e=>{
     const b = e.target.closest("button[data-a]"); if(e.target===ov){ ov.remove(); return; } if(!b) return;
     if(b.dataset.a==="close"){ ov.remove(); render(); return; }
@@ -13946,7 +14059,7 @@ function foSessEditor(){
 }
 function foSessSave(){ foSessions = foSessNorm(foSessions); foStore("foSessions", foSessions); foSessKick(); }
 /* ---- Fokus-Sitzungen über Google: Tabellenblatt "Fokus", eine Sitzung pro Zeile, Zusammenführen über eine feste ID ---- */
-const FOS_MAX = 900, FOS_COLS = "J";
+const FOS_MAX = 3000, FOS_COLS = "J";   // seit v325: 3000 statt 900 Sitzungen, sonst fielen die ältesten aus der Tabelle und damit aus Seifferts Zeit
 let _fosBusy = false, _fosTimer = 0;
 function foSessId(x){ return x.id || (x.start+"|"+x.ref); }
 function foSessNorm(list){
@@ -13960,6 +14073,9 @@ function foSessFromRow(r){
   if(!r || !r[0] || !r[6]) return null;
   return {id:String(r[0]), ref:r[1]||"", title:r[2]||"", meta:r[3]||"", tags:String(r[4]||"").split(",").map(t=>t.trim()).filter(Boolean), next:r[5]==="1", start:r[6], end:r[7]||"", ms:+r[8]||0, mod:r[9]||"", ...((+r[8]||0)>0 ? {} : {del:true})};
 }
+/* seit v327: alle 2 Minuten und beim Zurückkehren ins Fenster die Sitzungen aus der Tabelle holen (Sitzungen aus Seifferts Zeit erscheinen sonst erst nach einem Neuladen) */
+setInterval(()=>{ if(!document.hidden && accessToken && spreadsheetId) foSessSync().catch(e=>logErr("stumm", e)); }, 120000);
+document.addEventListener("visibilitychange", ()=>{ if(document.visibilityState==="visible" && accessToken && spreadsheetId) foSessSync().catch(e=>logErr("stumm", e)); });
 function foSessKick(){ clearTimeout(_fosTimer); _fosTimer = setTimeout(()=>{ foSessSync().catch(e=>logErr("stumm", e)); }, 4000); }
 async function foSessSync(){
   if(_fosBusy || !accessToken || !spreadsheetId) return false;
@@ -13973,7 +14089,8 @@ async function foSessSync(){
     const srvIds = new Set(srv.map(x=>x.id)), srvMod = new Map(srv.map(x=>[x.id, x.mod||""])), merged = foSessNorm(foSessions.concat(srv));
     const localIds = new Set(foSessions.map(foSessId));
     if(merged.length!==foSessions.length || merged.some(x=>!localIds.has(x.id)) || merged.some(x=>{ const o = foSessions.find(y=>foSessId(y)===x.id); return o && String(o.mod||"")!==String(x.mod||""); })){ foSessions = merged; foStore("foSessions", foSessions); changed = true; }
-    const needPush = !viHidden("focus") && (missing || merged.some(x=>!srvIds.has(x.id) || srvMod.get(x.id)!==(x.mod||"")) || srv.length>merged.length);   // Fokus ausgeblendet: Seifferts Zeit schreibt, hier nur lesen
+    const localNew = merged.some(x=>!srvIds.has(x.id) || srvMod.get(x.id)!==(x.mod||""));   // hier gemessene oder geänderte Sitzungen, die die Tabelle noch nicht hat
+    const needPush = viHidden("focus") ? localNew : (missing || localNew || srv.length>merged.length);   // seit v325: auch bei ausgeblendetem Fokus werden neue Sitzungen geschrieben (sonst sieht Seifferts Zeit sie nie); Aufräumen und Anlegen des Blatts nur bei sichtbarem Fokus
     if(needPush){
       const body = JSON.stringify({values:[["id","ref","title","meta","tags","next","start","end","ms","mod"]].concat(merged.map(foSessRow))});
       const url = `${SHEETS}/${spreadsheetId}/values/Fokus!A1?valueInputOption=RAW`;
@@ -14024,9 +14141,45 @@ function foAddSubs(add, h){
 /* ---- Metaprojekte: Liste, schnelle Zuordnung, nächste Kinder ---- */
 let foTops = new Map(), foKidMap = new Map(), foKidLink = new Map();
 let foMetaOpen = foLoad("foMetaOpen", true) !== false;
+let foWolke = foLoad("foWolke", true) !== false, foWolkeN = Math.max(4, Math.min(40, +foLoad("foWolkeN", 16) || 16));
+/* seit v332: überfällige Unterpunkte (auch Metaprojekte unter einem Metaprojekt) holen das Eltern-Metaprojekt nach vorn und bekommen dort eine rote Markierung */
+function foOverdueKids(h){ const t = todayKey(); return foKidsList(h).open.filter(c=>{ const k = c.n.date||c.n.ld||c.n.dl||""; return k && k<t; }); }
+/* seit v333: der Kasten zeigt ALLE offenen Metaprojekte, auch solche unter einem anderen Metaprojekt (mit „↳ Eltern“) */
+function foMetaAll(){
+  const tops = foMetaSorted(), have = new Set(tops.map(x=>x.h.node.id));
+  const mk = h=>{ const sp = wsSpan(h.node); return h.node.dl || (sp ? sp.end : ""); };
+  const extra = wsMetaNodes().filter(h=>!have.has(h.node.id)).map(h=>{
+    const k = mk(h); let od = [], sk = k, par = "";
+    try{ od = foOverdueKids(h); }catch(e){ logErr("stumm", e); }
+    if(od.length){ const first = od.map(c=>c.n.date||c.n.ld||c.n.dl).sort()[0]; if(!sk || first<sk) sk = first; }
+    const e = foKidMap.get(h.node.id); if(e && e.h) par = wsTitleOf(e.h.node)||"";
+    return {h, k, od:od.length, sk, nested:true, par};
+  });
+  return tops.concat(extra).sort((a,b)=>{ if(!a.sk && !b.sk) return 0; if(!a.sk) return 1; if(!b.sk) return -1; return a.sk<b.sk?-1:a.sk>b.sk?1:0; });
+}
+/* Google-Aufgaben mit Marker [Metaprojekt], zu denen es im Arbeitsbereich keinen Punkt gibt */
+function foMetaOrphans(){
+  try{
+    if(!(typeof wsLoaded!=="undefined" && wsLoaded)) return [];
+    const titles = new Set(wsMetaNodes().map(h=>wsTitleOf(h.node)));
+    return allGTasks.filter(t=>t.status!=="completed" && isMetaTask(t) && !isGoalTask(t) && !titles.has(hashStrip(t.title)||t.title));
+  }catch(e){ logErr("stumm", e); return []; }
+}
+async function gtAdoptMeta(){
+  const list = foMetaOrphans(); if(!list.length) return;
+  const {doc, ol} = hashInbox();
+  list.forEach(t=>{ const n = wsNewNode(hashStrip(t.title)||t.title||"Neue Aufgabe"); n.meta = true; const due = t.due ? t.due.slice(0,10) : ""; if(wsIsDate(due)) n.dl = due; ol.items.push(n); hashDoneAdd(t.id); });
+  wsTouch(doc); try{ wsRefreshChips(); }catch(e){ logErr("stumm", e); }
+  toast(META_ICON+" "+list.length+" Metaprojekt"+(list.length===1?"":"e")+" aus Google-Aufgaben übernommen"); render();
+}
 function foMetaSorted(){
   const mk = h=>{ const sp = wsSpan(h.node); return h.node.dl || (sp ? sp.end : ""); };
-  return foMetaTop().map(h=>({h, k:mk(h)})).sort((a,b)=>{ if(!a.k && !b.k) return 0; if(!a.k) return 1; if(!b.k) return -1; return a.k<b.k?-1:a.k>b.k?1:0; });
+  return foMetaTop().map(h=>{
+    const k = mk(h); let od = [], sk = k;
+    try{ od = foOverdueKids(h); }catch(e){ logErr("stumm", e); }
+    if(od.length){ const first = od.map(c=>c.n.date||c.n.ld||c.n.dl).sort()[0]; if(!sk || first<sk) sk = first; }
+    return {h, k, od:od.length, sk};
+  }).sort((a,b)=>{ if(!a.sk && !b.sk) return 0; if(!a.sk) return 1; if(!b.sk) return -1; return a.sk<b.sk?-1:a.sk>b.sk?1:0; });
 }
 /* in der Fokus-Liste stehen die 4 nächsten Metaprojekte plus das gewählte (Next Focus, angetippt oder mit angetipptem Unterpunkt) */
 function foMetaWanted(h, i){
@@ -14063,7 +14216,7 @@ function foKidsList(h){
 function foKidRef(c, have){ const L = c.n.link; if(L){ const r = (L.kind==="goal"?"goal:":"task:")+L.ref; if(have.has(r)) return r; } return "sub:"+c.n.id; }
 function foKidRowHtml(h, c, have, curRef, base){
   const n = c.n, ref = foKidRef(c, have), dt = n.date||n.ld||"", over = dt && dt<todayKey();
-  return `<div class="fo-subrow${n.done?" done":""}${ref===curRef?" cur":""}" style="padding-left:${base+12*(c.depth-1)}px"><span class="fo-subck" data-fo="subdone" data-doc="${esc(h.doc.id)}" data-nid="${esc(n.id)}" title="Abhaken">${n.done?"✓":"○"}</span><span class="fo-subt" data-fo="pick" data-k="${esc(ref)}" title="In den Fokus nehmen">${n.link?(n.link.kind==="goal"?"🎯 ":"☑ "):""}${esc(wsTitleOf(n)||"(ohne Titel)")}</span>${dt?`<span class="fo-kd${over?" over":""}">${esc(wsShortDate(dt))}</span>`:""}</div>`;
+  return `<div class="fo-subrow${n.done?" done":""}${ref===curRef?" cur":""}" style="padding-left:${base+12*(c.depth-1)}px"><span class="fo-subck" data-fo="subdone" data-doc="${esc(h.doc.id)}" data-nid="${esc(n.id)}" title="Abhaken">${n.done?"✓":"○"}</span><span class="fo-subt" data-fo="pick" data-k="${esc(ref)}" title="In den Fokus nehmen">${n.link?(n.link.kind==="goal"?"🎯 ":"☑ "):""}${esc(wsTitleOf(n)||"(ohne Titel)")}</span>${dt?`<span class="fo-kd${over?" over":""}">${esc(wsShortDate(dt))}</span>`:""}${foEditBtn(ref)}</div>`;
 }
 function foMetaHOf(x){ if(!x) return null; if(x.group==="meta") return foTops.get(x.ref.slice(5))||null; return x.metaId ? (foTops.get(x.metaId)||null) : null; }
 function foKidsHtml(h, cur, items){
@@ -14075,15 +14228,21 @@ function foKidsHtml(h, cur, items){
     + `<div style="margin-top:6px"><button class="fo-btn" data-fo="metaadd" data-mid="${esc(h.node.id)}">＋ ToDo / Tagesziel verknüpfen</button></div></div>`;
 }
 function foMetaListHtml(items, cur){
-  const tops = foMetaSorted(); if(!tops.length) return "";
+  const tops = foMetaAll(), orph = foMetaOrphans(); if(!tops.length && !orph.length) return "";
   const have = new Set(items.map(x=>x.ref)), today = parseDate(todayKey());
-  const rows = !foMetaOpen ? "" : tops.map(({h, k})=>{
-    const n = h.node, L = foKidsList(h), days = k ? Math.round((parseDate(k)-today)/864e5) : null;
-    return `<div class="fo-mrow${cur && cur.ref==="meta:"+n.id?" cur":""}"><div class="fo-mtop"><span class="fo-subck" data-wsact="meta-done" data-nid="${esc(n.id)}" title="Als erledigt abhaken">○</span><span class="fo-subt" data-fo="pick" data-k="meta:${esc(n.id)}" title="In den Fokus nehmen">${esc(wsTitleOf(n)||"(ohne Titel)")}</span>${k?`<span class="fo-dl" style="background:${deadlineColor(days)}">${n.dl?"⚑ ":""}${esc(wsShortDate(k))} · ${days<0?"überfällig":days===0?"heute":days+" T"}</span>`:""}${L.all.length?`<span class="fo-mp" title="erledigte von allen Unterpunkten">${L.done}/${L.all.length}</span>`:""}<button class="fo-btn" data-fo="metaadd" data-mid="${esc(n.id)}" title="ToDo oder Tagesziel verknüpfen">＋</button></div>`
+  const mref = x=>(x.nested?"sub:":"meta:")+x.h.node.id;
+  const wolke = foWolke !== false;
+  const kacheln = !foMetaOpen || !wolke ? "" : `<div class="fo-wolke">`+tops.slice(0, 120).map(x=>{
+    const {h, k, od} = x, n = h.node, L = foKidsList(h), days = k ? Math.round((parseDate(k)-today)/864e5) : null, rf = mref(x), isCur = cur && cur.ref===rf;
+    return `<button class="fo-kachel${isCur?" cur":""}" data-fo="metago" data-k="${esc(rf)}" title="Fokus auf dieses Metaprojekt starten"><span class="fo-kgo">${foTimer && foTimer.ref===rf && foTimer.run?"⏱":"▶"}</span><span class="fo-kt">${x.nested?"↳ ":""}${esc(wsTitleOf(n)||"(ohne Titel)")}${x.nested&&x.par?` <small class="muted">· in ${esc(x.par)}</small>`:""}</span><span class="fo-kf">${k?`<span class="fo-dl" style="background:${deadlineColor(days)}">${esc(wsShortDate(k))} · ${days<0?"überfällig":days===0?"heute":days+" T"}</span>`:""}${od?`<span class="fo-dl" style="background:#ef4444" title="Offene Unterpunkte mit überschrittenem Datum">⚠ ${od} überfällig</span>`:""}${L.all.length?`<span>${L.done}/${L.all.length}</span>`:""}</span>${foEditBtn("meta:"+n.id)}</button>`;
+  }).join("")+`</div>`;
+  const rows = !foMetaOpen || wolke ? "" : tops.map(x=>{
+    const {h, k} = x, n = h.node, L = foKidsList(h), days = k ? Math.round((parseDate(k)-today)/864e5) : null;
+    return `<div class="fo-mrow${cur && cur.ref===mref(x)?" cur":""}"><div class="fo-mtop"><span class="fo-subck" data-wsact="meta-done" data-nid="${esc(n.id)}" title="Als erledigt abhaken">○</span><span class="fo-subt" data-fo="pick" data-k="${esc(mref(x))}" title="In den Fokus nehmen">${x.nested?"↳ ":""}${esc(wsTitleOf(n)||"(ohne Titel)")}</span>${k?`<span class="fo-dl" style="background:${deadlineColor(days)}">${n.dl?"⚑ ":""}${esc(wsShortDate(k))} · ${days<0?"überfällig":days===0?"heute":days+" T"}</span>`:""}${L.all.length?`<span class="fo-mp" title="erledigte von allen Unterpunkten">${L.done}/${L.all.length}</span>`:""}<button class="fo-btn" data-fo="metaadd" data-mid="${esc(n.id)}" title="ToDo oder Tagesziel verknüpfen">＋</button>${foEditBtn("meta:"+n.id)}</div>`
       + L.open.slice(0,3).map(c=>foKidRowHtml(h, c, have, cur?cur.ref:"", 22)).join("")
       + (L.open.length>3 ? `<div class="fo-more">… und ${L.open.length-3} weitere</div>` : "") + `</div>`;
   }).join("");
-  return `<div class="fo-metas"><div class="fo-metash" data-fo="metaopen"><span>${META_ICON} Metaprojekte (${tops.length})</span><span class="muted">${foMetaOpen?"▾":"▸"}</span></div>${rows}</div>`;
+  return `<div class="fo-metas"><div class="fo-metash" data-fo="metaopen"><span>${META_ICON} Metaprojekte (${tops.length})</span><span class="muted"><span data-fo="wolketoggle" title="Zwischen Wolke und Liste wechseln" style="margin-right:10px">${wolke?"▦ Wolke":"☰ Liste"}</span>${foMetaOpen?"▾":"▸"}</span></div>${kacheln}${rows}${orph.length?`<div class="fo-more" style="color:#fbbf24">⚠ ${orph.length} Google-Aufgabe${orph.length===1?"":"n"} mit Marker [Metaprojekt] ${orph.length===1?"hat":"haben"} keinen Punkt im Arbeitsbereich: ${esc(orph.slice(0,3).map(t=>hashStrip(t.title)||t.title).join(", "))}${orph.length>3?" …":""} <button class="fo-btn" data-gtadopt="1">Übernehmen</button></div>`:""}</div>`;
 }
 /* das Metaprojekt, unter dem ein Punkt liegt (Elternpunkt oder Überschrift), sonst null */
 function foMetaAbove(doc, nid){
@@ -14130,6 +14289,59 @@ function foMetaPickOpen(kind, ref){
   }, extra);
   if(pm && pm.input) pm.input.placeholder = "Metaprojekt suchen …";
   setTimeout(()=>{ const i = document.querySelector(".wsp_in"); if(i) i.focus(); }, 50);
+}
+/* Cluster: mehrere Metaprojekte, ToDos und Tagesziele auf einmal unter ein Metaprojekt legen */
+function wsClusterOpen(mid){
+  if(typeof wsLoaded==="undefined" || !wsLoaded){ toast("Der Arbeitsbereich ist noch nicht geladen"); return; }
+  if(document.getElementById("modalBg")) return;
+  const h = wsMetaNodes().find(x=>x.node.id===mid); if(!h){ toast("Metaprojekt nicht gefunden"); return; }
+  const title = wsTitleOf(h.node)||"(ohne Titel)", isHead = h.node.type==="heading", inKids = new Set(), kidIds = new Set();
+  if(!isHead) foSubsDeep(h.doc, h.node, 0, [], "").forEach(c=>{ kidIds.add(c.n.id); if(c.n.link) inKids.add(c.n.link.kind+":"+c.n.link.ref); });
+  const cands = [];
+  wsMetaNodes().forEach(m=>{
+    if(m.node.type==="heading" || m.node.id===mid || kidIds.has(m.node.id)) return;
+    if(!isHead && wsContains(m.node, mid)) return;
+    cands.push({k:"meta", id:m.node.id, doc:m.doc, node:m.node, title:wsTitleOf(m.node)||"(ohne Titel)", path:"Metaprojekt"});
+  });
+  allOpenGoals.concat(goalTasks).forEach(g=>{ if(!g || g.completed || inKids.has("goal:"+g.id) || cands.some(c=>c.k==="goal" && c.id===g.id)) return; cands.push({k:"goal", id:g.id, title:g.title||"(ohne Titel)", path:"🎯 Tagesziel"}); });
+  tasks.filter(t=>!t.archived && t.type==="todo" && t.scheduleType!=="weekly" && !isEverDone(t.id) && !inKids.has("todo:"+t.id)).forEach(t=>cands.push({k:"todo", id:t.id, title:t.title||"(ohne Titel)", path:"☑ ToDo"+(t.startDate?" · "+wsShortDate(t.startDate):"")}));
+  document.body.insertAdjacentHTML("beforeend", `<div class="modal-bg" id="modalBg"><div class="modal"><h2>🗂 Cluster: „${esc(title.slice(0,40))}“</h2>
+    <p class="muted" style="font-size:13px;margin-bottom:8px">Alles Angehakte wandert unter dieses Metaprojekt. Wird das Metaprojekt später erledigt, kommt eine einzige Frage für alle Unterpunkte.</p>
+    <input type="text" id="wscl_q" placeholder="Suchen …" autocomplete="off" style="width:100%;padding:10px;background:#101216;border:1px solid #30343b;color:var(--text);border-radius:8px;margin-bottom:8px">
+    <div id="wscl_list" style="max-height:46vh;overflow:auto"></div>
+    <div class="modal-actions"><button class="btn-ghost" id="wscl_x">Abbrechen</button><button class="btn-primary" id="wscl_ok">Zuordnen</button></div></div></div>`);
+  const sel = new Set(), list = $("wscl_list"), q = $("wscl_q");
+  const draw = ()=>{
+    const words = q.value.trim().toLowerCase().split(/\s+/).filter(Boolean);
+    const hits = cands.filter(c=>{ const t = (c.title+" "+c.path).toLowerCase(); return words.every(w=>t.includes(w)); }).slice(0, 80);
+    list.innerHTML = hits.length ? hits.map(c=>{ const key = c.k+":"+c.id; return `<label style="display:flex;gap:8px;align-items:flex-start;padding:7px 4px;border-top:1px solid rgba(255,255,255,.06);cursor:pointer"><input type="checkbox" data-key="${esc(key)}"${sel.has(key)?" checked":""} style="margin-top:3px"><span><span style="font-size:14px">${c.k==="meta"?META_ICON+" ":""}${esc(c.title)}</span><br><span class="muted" style="font-size:11.5px">${esc(c.path)}</span></span></label>`; }).join("") : `<div class="muted" style="padding:8px">Nichts gefunden.</div>`;
+    $("wscl_ok").textContent = sel.size ? "Zuordnen ("+sel.size+")" : "Zuordnen";
+  };
+  q.addEventListener("input", draw);
+  list.addEventListener("change", e=>{ const c = e.target.closest("input[data-key]"); if(!c) return; if(c.checked) sel.add(c.dataset.key); else sel.delete(c.dataset.key); draw(); });
+  const close = ()=>{ const m = document.getElementById("modalBg"); if(m) m.remove(); };
+  $("wscl_x").onclick = close; $("modalBg").onclick = e=>{ if(e.target.id==="modalBg") close(); };
+  $("wscl_ok").onclick = ()=>{
+    if(!sel.size){ toast("Nichts angehakt"); return; }
+    const cand = isHead ? {kind:"head", doc:h.doc, head:h.node, title} : {kind:"node", doc:h.doc, node:h.node, title};
+    let ok = 0, bad = 0;
+    cands.filter(c=>sel.has(c.k+":"+c.id)).forEach(c=>{
+      try{
+        if(c.k==="meta"){ if(!isHead && wsContains(c.node, mid)){ bad++; return; } if(wsMoveToParent(c.doc, c.node.id, cand)){ wsTouch(c.doc); ok++; } else bad++; }
+        else if(foMetaAssign(c.k, c.id, cand)) ok++; else bad++;
+      }catch(e){ logErr("stumm", e); bad++; }
+    });
+    try{ if(!isHead) h.node.collapsed = false; wsTouch(h.doc); }catch(e){ logErr("stumm", e); }
+    close(); toast(ok+" zugeordnet"+(bad?", "+bad+" nicht möglich":"")); render();
+  };
+  draw(); setTimeout(()=>q.focus(), 50);
+}
+/* Unterpunkt (Kindprojekt) unter einem Punkt anlegen und gleich zum Bearbeiten öffnen */
+function wsKidNew(docId, nid){
+  const doc = wsGet(docId); if(!doc) return;
+  const n = wsAddChild(doc, nid); if(!n){ toast("Hier lässt sich kein Unterpunkt anlegen"); return; }
+  n.text = "Neuer Unterpunkt"; wsTouch(doc); render();
+  setTimeout(()=>wsOpenLinkMenu(docId, n.id), 30);
 }
 function foMetaAddOpen(mid){
   if(typeof wsLoaded==="undefined" || !wsLoaded){ toast("Der Arbeitsbereich ist noch nicht geladen"); return; }
@@ -14201,6 +14413,20 @@ function foCurrent(items){
   if(nx) return open.find(x=>x.ref===foPickRef && x.next) || nx;
   return open.find(x=>x.ref===foPickRef) || open[0];
 }
+/* Bearbeiten-Menü für jeden Eintrag im Fokus (ToDo, Tagesziel, Metaprojekt, Unterschritt) */
+function foEdit(ref){
+  ref = String(ref||""); const i = ref.indexOf(":"), kind = ref.slice(0, i), id = ref.slice(i+1);
+  try{
+    if(kind==="meta" || kind==="sub"){ wsEditNode(id); return; }
+    if(kind==="gtask"){ gtEditOpen(id); return; }
+    if(kind==="task" || kind==="goal"){
+      const hit = wsEnsureTaskNode(kind==="goal" ? "goal" : "todo", id);
+      if(hit){ wsOpenLinkMenu(hit.doc.id, hit.node.id); return; }
+    }
+    toast("Dieser Eintrag lässt sich hier nicht bearbeiten");
+  }catch(e){ logErr("stumm", e); toast("Bearbeiten nicht möglich"); }
+}
+function foEditBtn(ref){ return `<span class="fo-ed" data-fo="edit" data-k="${esc(ref)}" title="Bearbeiten">✎</span>`; }
 function foSetPick(ref){ foPickRef = ref||""; foStore("foPick", foPickRef); }
 function foNext(){
   const open = foItems().filter(x=>!x.done); if(open.length<2) return;
@@ -14330,17 +14556,16 @@ function focusHtml(){
     const found = items.filter(hit);
     results = `<div class="fo-results">${found.length?found.slice(0,15).map(x=>`<div class="fo-row${x.done?" done":""}${x.sub?" sub":""}" data-fo="pick" data-k="${esc(x.ref)}"><span class="fo-dot">${x.done?"✓":"○"}</span><span class="fo-rt">${x.sub?"↳ ":""}${esc(x.title)}${x.parentTitle?` <span class="muted">· ${esc(x.parentTitle)}</span>`:""}</span></div>`).join("")+(found.length>15?`<div class="muted" style="padding:4px 8px">… und ${found.length-15} weitere</div>`:""):`<div class="muted" style="padding:8px">Nichts gefunden.</div>`}</div>`;
   }
-  let main_ = `${nextBox}${foDayHtml(items)}${searchBox}${results}<div class="fo-head"><div class="fo-lab">${cur?"Jetzt dran":""}</div>${frontSel}<button class="fo-btn${foSide?" pri":""}" data-fo="side" title="Liste aller Einträge aus Heute ein- oder ausklappen">☰ Heute-Liste${open.length?" ("+open.length+")":""}</button></div>`;
+  let main_ = `${foMetaListHtml(items, cur)}${nextBox}${foDayHtml(items)}${searchBox}${results}<div class="fo-head"><div class="fo-lab">${cur?"Jetzt dran":""}</div>${frontSel}<button class="fo-btn${foSide?" pri":""}" data-fo="side" title="Liste aller Einträge aus Heute ein- oder ausklappen">☰ Heute-Liste${open.length?" ("+open.length+")":""}</button></div>`;
   if(cur){
     const kids = cur.group==="meta" ? [] : items.filter(x=>x.sub && x.parentRef===cur.ref);
     const mh = foMetaHOf(cur), kindOf = cur.group==="goal" ? "goal" : (cur.group==="todo" ? "todo" : "");
     const subHtml = (mh ? foKidsHtml(mh, cur, items) : "") + (kids.length ? `<div class="fo-subs"><div class="fo-subh">Unterprojekte (${kids.filter(x=>!x.done).length} offen)</div>${kids.map(x=>`<div class="fo-subrow${x.done?" done":""}"><span class="fo-subck" data-fo="subdone" data-doc="${esc(x.docId)}" data-nid="${esc(x.ref.slice(4))}" title="Abhaken">${x.done?"✓":"○"}</span><span class="fo-subt" data-fo="pick" data-k="${esc(x.ref)}" title="In den Fokus nehmen">${esc(x.title)}</span></div>`).join("")}</div>` : "");
-    main_ += `<div class="fo-big">${cur.card}</div>${subHtml}${foStatusHtml(cur, items)}${foTagRowHtml(cur)}<div class="fo-btns">${open.length>1&&!lock?`<button class="fo-btn" data-fo="skip">⏭ Später, nächste Aufgabe</button>`:""}${kindOf?`<button class="fo-btn${cur.metaId?" pri":""}" data-fo="metapick" data-kind="${kindOf}" data-ref="${esc(cur.ref.split(":")[1])}" title="Einem Metaprojekt zuordnen">${META_ICON} ${cur.metaId?"Meta: "+esc((cur.metaTitle||"").slice(0,24))+" (ändern)":"Metaprojekt zuordnen"}</button>`:""}<button class="fo-btn${cur.isNext?" pri":""}" data-fo="nexttoggle" data-k="${esc(cur.ref)}" title="Der eine nächste Fokus: bleibt hier immer vorn, bis er erledigt ist">👁 ${cur.isNext?"Next Focus aufheben":"Als Next Focus festlegen"}</button></div>`;
+    main_ += `<div class="fo-big">${cur.card}</div>${subHtml}${foStatusHtml(cur, items)}${foTagRowHtml(cur)}<div class="fo-btns"><button class="fo-btn" data-fo="edit" data-k="${esc(cur.ref)}" title="Diesen Eintrag bearbeiten">✎ Bearbeiten</button>${open.length>1&&!lock?`<button class="fo-btn" data-fo="skip">⏭ Später, nächste Aufgabe</button>`:""} ${cur.group==="gtask"?`<button class="fo-btn" data-gtmeta="${esc(cur.ref.split(":")[1])}" title="Diese Google-Aufgabe zum Metaprojekt machen">${META_ICON} Zum Metaprojekt machen</button>`:""}${kindOf?`<button class="fo-btn${cur.metaId?" pri":""}" data-fo="metapick" data-kind="${kindOf}" data-ref="${esc(cur.ref.split(":")[1])}" title="Einem Metaprojekt zuordnen">${META_ICON} ${cur.metaId?"Meta: "+esc((cur.metaTitle||"").slice(0,24))+" (ändern)":"Metaprojekt zuordnen"}</button>`:""}<button class="fo-btn${cur.isNext?" pri":""}" data-fo="nexttoggle" data-k="${esc(cur.ref)}" title="Der eine nächste Fokus: bleibt hier immer vorn, bis er erledigt ist">👁 ${cur.isNext?"Next Focus aufheben":"Als Next Focus festlegen"}</button></div>`;
   }else{
     main_ += `<div class="fo-big fo-empty">${items.length?"Alles erledigt für heute. 🎉":"Für heute ist nichts fällig. 🎉"}</div>`;
   }
   main_ += foTimerHtml(cur);
-  main_ += foMetaListHtml(items, cur);
   let side = "";
   if(foSide){
     const sitems = items.filter(hit);
@@ -14594,6 +14819,32 @@ function dnDay(day){
   if(!live && foDnPts[day]!==pts){ foDnPts[day] = pts; foStore("foDnPts", foDnPts); }
   return {on:true, pts, blocks, free, win, pause, unt:u1, ges:u2-u1, fok:u3-u2, a, b, live, ready:true};
 }
+/* seit v329: Tagesquest-Punkte = erledigte Aufgaben + Arbeitszeit in Blöcken zu QW_BLOCK Minuten.
+   Arbeitszeit = Dienst (Antritt bis Ende minus Pause, Unterricht und Gespräche zählen mit) plus Fokus-Sitzungen außerhalb des Dienstes; jede Minute zählt einmal. Es zählen volle Blöcke. */
+let _qwMemo = {k:"", m:new Map()};
+function qwMin(day){
+  const r = foDienst[day], today = day===todayKey(); let a = -1, b = -1, pause = 0;
+  const nowM = (()=>{ const n = new Date(); return n.getHours()*60+n.getMinutes(); })();
+  if(r){ a = dnMin(r.von); b = dnMin(r.bis); pause = Math.max(0, +r.pause||0);
+    if(a>=0){ if(b<0){ b = today ? nowM : -1; } else if(today && b>nowM) b = nowM; } }
+  const win = a>=0 && b>a;
+  const out = [], sm = iso=>{ const d = new Date(iso); return d.getHours()*60+d.getMinutes()+d.getSeconds()/60; };
+  const add = (st, en)=>{ if(en<=st) return; if(!win){ out.push([st,en]); return; } if(st<a) out.push([st, Math.min(en,a)]); if(en>b) out.push([Math.max(st,b), en]); };
+  foSessLive().forEach(x=>{ if(dateKey(new Date(x.start))!==day) return; const st = sm(x.start); add(st, st+(+x.ms||0)/60000); });
+  if(foTimer && dateKey(new Date(foTimer.startedAt))===day){ const st = sm(foTimer.startedAt); add(st, st+foElapsed()/60000); }
+  return (win ? Math.max(0, b-a-pause) : 0) + dnUnion(out);
+}
+function qwPts(day){
+  try{
+    if(day===todayKey()) return Math.floor(qwMin(day)/QW_BLOCK);
+    const k = [_dnRev, foSessions.length, foSessions.reduce((t,x)=>t+(+x.ms||0),0), Object.keys(foDienst).length, todayKey()].join("|");
+    if(_qwMemo.k!==k) _qwMemo = {k, m:new Map()};
+    if(!_qwMemo.m.has(day)) _qwMemo.m.set(day, Math.floor(qwMin(day)/QW_BLOCK));
+    return _qwMemo.m.get(day);
+  }catch(e){ return 0; }
+}
+function qwDays(){ const set = new Set(Object.keys(foDienst)); foSessLive().forEach(x=>set.add(dateKey(new Date(x.start)))); set.add(todayKey()); return Array.from(set); }
+function questCount(day){ return logsForCount().filter(l=>l.date===day).length + qwPts(day); }
 function dnPastPts(){
   const today = todayKey(), k = [_dnRev, _lsRev, foSessions.length, foSessions.reduce((t,x)=>t+(+x.ms||0),0), foXpMin, foXpPts, (tp.data?1:0), today].join("|");
   if(_dnMemo.k===k) return _dnMemo.v;
@@ -14795,10 +15046,10 @@ function logbookHtml(){
   h += lbChartsHtml(rows, byDay);
   h += dnCardHtml(today);
   h += foSollHtml();
-  { const fi = foFocusInfo(); if(foXpPts>0 && fi.todayMs>0) h += `<div class="lb-note">⭐ Heute <b>${fi.todayPts} Punkt${fi.todayPts===1?"":"e"}</b> durch intensives Arbeiten (${foMinText(fi.todayMs)} an Punkte-Tags). Insgesamt ${fi.pts} Fokus-Punkte.</div>`; }
-  { const fi2 = foFocusInfo(), tl = foTimer && foQual(foTimer.tags, foTimer.next) ? foElapsed() : 0, ns = foSessLive().filter(s=>dateKey(new Date(s.start))===today && foQual(s.tags, s.next)).length;
-    h += `<div class="lb-note">Heute gezählt: ${esc(foMinText(Math.max(0, fi2.todayMs-tl)))} aus ${ns} gespeicherten Sitzung${ns===1?"":"en"}${tl?` plus ${esc(foMinText(tl))} aus der ${foTimer.run?"laufenden":"pausierten"} Messung`:""}. <button class="fo-btn" data-lb="sess">✎ Fokus-Sitzungen bearbeiten</button></div>`; }
-  if(msWeek) h += `<div class="lb-note">⏱ In den letzten 7 Tagen konzentriert gearbeitet: <b>${foMinText(msWeek)}</b></div>`;
+  { const fi = foFocusInfo(); if(foXpPts>0 && fi.todayMs>0) h += `<div class="lb-note">⭐ Heute <b>${fi.todayPts} Punkt${fi.todayPts===1?"":"e"}</b> durch intensives Arbeiten (${foMinText(fi.todayMs)} Fokus). Insgesamt ${fi.pts} Fokus-Punkte.</div>`; }
+  { const fi2 = foFocusInfo(), tl = foTimer && foQual(foTimer.tags, foTimer.next) ? foElapsed() : 0;
+    const tdy = foSessLive().filter(s=>dateKey(new Date(s.start))===today), bil = tdy.filter(foBil), msBil = bil.reduce((t,x)=>t+(+x.ms||0),0), nz = tdy.filter(foFromZeit).length;
+    h += `<div class="lb-note">Heute gezählt (alle Fokus-Sitzungen zählen für Punkte): ${esc(foMinText(Math.max(0, fi2.todayMs-tl)))} aus ${tdy.length} Sitzung${tdy.length===1?"":"en"}${nz?`, davon ${nz} aus Seifferts Zeit`:""}${tl?` plus ${esc(foMinText(tl))} aus der ${foTimer.run?"laufenden":"pausierten"} Messung`:""}. In Seifferts Zeit bilanziert (nur EvT, Herder, Job): ${esc(foMinText(msBil))} aus ${bil.length}. <button class="fo-btn" data-lb="sess">✎ Fokus-Sitzungen bearbeiten</button></div>`; }  if(msWeek) h += `<div class="lb-note">⏱ In den letzten 7 Tagen konzentriert gearbeitet: <b>${foMinText(msWeek)}</b></div>`;
   if(foTimer){ const el = foElapsed(); h += `<div class="lb-note">⏱ In diesen Zahlen steckt eine ${foTimer.run?"laufende":"pausierte"} Messung: <b>${esc(foTimer.title||"ohne Titel")}</b>, ${esc(foMinText(el))}, gestartet ${esc(new Date(foTimer.startedAt).toLocaleString("de-DE",{weekday:"short",day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"}))}. Sie zählt erst als Sitzung, wenn sie beendet wird, und wird bis dahin auf heute gerechnet. <button class="fo-btn" data-lb="tstop">Beenden und speichern</button> <button class="fo-btn" data-lb="tdrop">Verwerfen</button></div>`; }
   if(lbErr) h += `<div class="lb-note">Ziele und Google-Aufgaben konnten gerade nicht geladen werden. <button class="fo-btn" data-lb="reload">Neu laden</button></div>`;
   const days = Array.from(new Set([...byDay.keys(), ...foSessLive().map(s=>dateKey(new Date(s.start))), ...Object.keys(foDienst).filter(k=>dnDay(k).pts>0), ...(liveS()?[today]:[])])).sort().reverse().slice(0,30);
@@ -14807,7 +15058,7 @@ function logbookHtml(){
     const list = (byDay.get(k)||[]).slice(), ss = sessDay(k), tms = ss.reduce((a,s)=>a+s.ms,0);
     const fi = foFocusInfo(), dpts = foXpPts>0 ? Math.floor((fi.per[k]||0)/fi.blk)*foXpPts : 0, dnp = foXpPts>0 ? dnDay(k).pts : 0;
     const grp = new Map();
-    ss.forEach(s=>{ let g = grp.get(s.ref); if(!g){ g = {ref:s.ref, title:s.title, ms:0, n:0, q:false, live:false, a:s.start, b:s.end}; grp.set(s.ref, g); } g.ms += s.ms; g.n++; g.q = g.q || foQual(s.tags, s.next); g.live = g.live || !!s.live; if(s.start<g.a) g.a = s.start; if(s.end>g.b) g.b = s.end; });
+    ss.forEach(s=>{ let g = grp.get(s.ref); if(!g){ g = {ref:s.ref, title:s.title, ms:0, n:0, q:false, live:false, a:s.start, b:s.end}; grp.set(s.ref, g); } g.ms += s.ms; g.n++; g.q = g.q || foQualS(s); g.live = g.live || !!s.live; if(s.start<g.a) g.a = s.start; if(s.end>g.b) g.b = s.end; });
     const used = new Set(), tmap = new Map();
     list.forEach(r=>{ if(r.ref && grp.has(r.ref) && !tmap.has(r)){ tmap.set(r, grp.get(r.ref)); used.add(r.ref); } });
     h += `<div class="lb-day" data-lbday="${k}"><div class="lb-dayh"><span>${esc(lbDayLabel(k))}</span><span class="lb-dayc">${list.length} erledigt${tms?" · ⏱ "+foMinText(tms):""}${dpts?" · ⭐ "+dpts+" Punkt"+(dpts===1?"":"e"):""}${dnp?" · 🏫 "+dnp+" Punkt"+(dnp===1?"":"e")+" Dienst":""}</span></div>`;
@@ -14888,7 +15139,11 @@ document.addEventListener("change", e=>{ const sel = e.target && e.target.closes
     else if(a==="daygoal"){ const v = prompt("Tagesziel für die Fokus-Zeit in Minuten:", String(foDayGoal())); if(v!==null){ const n = parseInt(v); if(n>0 && n<=960){ foStore("foDayMin", n); render(); } else toast("Bitte eine Zahl zwischen 1 und 960 eingeben"); } }
     else if(a==="metapick") foMetaPickOpen(b.dataset.kind, b.dataset.ref);
     else if(a==="metaadd") foMetaAddOpen(b.dataset.mid);
-    else if(a==="metaopen"){ foMetaOpen = !foMetaOpen; foStore("foMetaOpen", foMetaOpen); render(); }
+    else if(a==="metaopen"){ if(e.target.closest("[data-fo=wolketoggle]")){ foWolke = !foWolke; foStore("foWolke", foWolke); render(); return; } foMetaOpen = !foMetaOpen; foStore("foMetaOpen", foMetaOpen); render(); }
+    else if(a==="edit"){ e.stopPropagation(); foEdit(b.dataset.k); }
+    else if(a==="metago2"){ e.stopPropagation(); foSetPick(b.dataset.k); foQ = ""; setView("focus"); setTimeout(()=>{ try{ const c = foCurrent(); if(c && c.ref===b.dataset.k) foStart(); else toast("Dieses Metaprojekt steht heute nicht in der Fokus-Liste"); }catch(e){ logErr("stumm", e); } }, 60); }
+    else if(a==="wolketoggle"){ foWolke = !foWolke; foStore("foWolke", foWolke); render(); }
+    else if(a==="metago"){ const its = foItems(), pk = its.find(x=>x.ref===b.dataset.k); if(foLock(its) && pk && !pk.next){ toast("👁 Next Focus ist gesetzt: „"+foNx.title+"“"); e.stopPropagation(); return; } foSetPick(b.dataset.k); foQ = ""; if(!pk && !foItems().some(x=>x.ref===b.dataset.k)){ toast("Dieses Metaprojekt steht heute nicht in der Fokus-Liste"); render(); return; } foStart(); }
     else if(a==="wstag"){ wsOpenTagMenu(b.dataset.doc, "node", b.dataset.nid); }
     else if(a==="front" || a==="q") return;
     e.stopPropagation();
@@ -14915,6 +15170,9 @@ main.addEventListener("click",e=>{
   const mTom=e.target.closest("[data-mig-tomorrow]"); if(mTom){ migrateTask(mTom.dataset.migTomorrow,"tomorrow"); return; }
   const mDone=e.target.closest("[data-mig-done]"); if(mDone){ toggleDone(mDone.dataset.migDone,"once"); return; }
   const mDrop=e.target.closest("[data-mig-drop]"); if(mDrop){ if(confirm("Diesen Punkt verwerfen?")) deleteTask(mDrop.dataset.migDrop); return; }
+  const gte=e.target.closest("[data-gtedit]"); if(gte){ e.stopPropagation(); gtEditOpen(gte.dataset.gtedit); return; }
+  const gta=e.target.closest("[data-gtadopt]"); if(gta){ e.stopPropagation(); gtAdoptMeta(); return; }
+  const gtm=e.target.closest("[data-gtmeta]"); if(gtm){ e.stopPropagation(); gtMakeMeta(gtm.dataset.gtmeta); return; }
   const gt=e.target.closest("[data-gtask]"); if(gt){ completeGTask(gt.dataset.gtask); return; }
   const ce=e.target.closest("[data-calevent]"); if(ce){ completeCalEvent(ce.dataset.calevent); return; }
   const guc=e.target.closest("[data-guncheck]"); if(guc){ uncompleteGTask(guc.dataset.guncheck); return; }

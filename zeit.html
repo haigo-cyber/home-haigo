@@ -89,7 +89,7 @@ svg text{fill:var(--tx);font-size:11px}
 <body>
 <div class="app">
 <aside class="side" id="side" aria-label="Seitenleiste">
- <div class="brand"><div class="logo"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></div><div><b>Seifferts Zeit</b><span class="ver">Version 2.35</span></div></div>
+ <div class="brand"><div class="logo"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></div><div><b>Seifferts Zeit</b><span class="ver">Version 2.50</span></div></div>
  <h6>Abrechnung</h6>
  <div class="abrbar" id="abrbar"></div>
  <nav id="nav" aria-label="Hauptmenü"></nav>
@@ -104,6 +104,7 @@ svg text{fill:var(--tx);font-size:11px}
 <script>
 "use strict";
 const LX=window.SZ_LINUX||null;
+const WEB=!LX;
 const KEY='seifferts_zeit_v1';
 const COLS=['--c0','--c1','--c2','--c3','--c4','--c5','--c6','--c7'];
 const MN=['Januar','Februar','März','April','Mai','Juni','Juli','August','September','Oktober','November','Dezember'];
@@ -137,18 +138,40 @@ function normRoot(j){
  if(j&&Array.isArray(j.entries)){const a=normAbr({...j,name:j.name||'Abrechnung 1'});return{format:3,cur:a.id,abr:[a],...normFokus(j),ur:normUr(j&&j.ur),gs:normGs(j&&j.gs),ka:normKa(j&&j.ka),vis:normVis(j&&j.vis),dienst:normDienst(j&&j.dienst),dplan:normDplan(j&&j.dplan),fk:normFk(j&&j.fk),erfab:/^\d{4}-\d{2}-\d{2}$/.test((j&&j.erfab)||'')?j.erfab:''}}
  const a=defaultsAbr('Abrechnung 1');a.set.auto=true;return{format:3,cur:a.id,abr:[a],...normFokus(j),ur:normUr(j&&j.ur),gs:normGs(j&&j.gs),ka:normKa(j&&j.ka),vis:normVis(j&&j.vis),dienst:normDienst(j&&j.dienst),dplan:normDplan(j&&j.dplan),fk:normFk(j&&j.fk),erfab:/^\d{4}-\d{2}-\d{2}$/.test((j&&j.erfab)||'')?j.erfab:''}}
 /* Unterricht: Deputat (Schulstunden), Unterrichtszeit (Minuten), Planung */
-const UR_ST={gehalten:'Gehalten',ausfall:'Entfall, schmälert das Deputat',dienst:'Entfall dienstlich (Dienstbesprechung u. ä.)',krank:'Erkrankt'};
+const UR_ST={gehalten:'Gehalten',ausfall:'Entfall, schmälert das Deputat',dienst:'Entfall dienstlich (Dienstbesprechung u. ä.)',dienstgrund:'Entfall aus dienstlichen Gründen (zählt als gehalten)',krank:'Erkrankt'};
 const PL_AUFG={geplant:'Geplant',gestellt:'Gestellt',erledigt:'Erledigt'};
+/* Stundenzeiten und Ausplanung aus dienstlichen Gründen (Gespräch belegt die parallele Stunde) */
+function normZeiten(z){z=z&&typeof z==='object'?z:{};const r={};for(let k=1;k<=12;k++){const v=z[k]||{};if(/^\d{2}:\d{2}$/.test(v.von||'')&&/^\d{2}:\d{2}$/.test(v.bis||'')&&hmMin(v.bis)>hmMin(v.von))r[k]={von:v.von,bis:v.bis}}return r}
+function hmMin(s){const[h,m]=s.split(':').map(Number);return h*60+m}
+function zeitenInfo(){const Z=R.ur.set.zeiten||{},ks=Object.keys(Z).sort((a,b)=>a-b);
+ if(!ks.length)return`<div class="card" style="border-color:var(--bad)"><b>Stundenzeiten fehlen noch.</b> <span class="mut">Sie kommen aus der Tagesstruktur im ToDo. Diese wird nur in der Linux-App eingelesen.</span><div class="bar"><button class="b" onclick="urImport()">Jetzt aus dem ToDo einlesen</button></div><p class="mut">${esc(ui.urMsg||'')}</p></div>`;
+ return`<div class="card noprint"><p class="mut">Stundenzeiten aus dem ToDo: ${ks.map(k=>k+': '+Z[k].von+'–'+Z[k].bis).join(' · ')}</p></div>`}
+function hmTxt(m){return String(Math.floor(m/60)%24).padStart(2,'0')+':'+String(m%60).padStart(2,'0')}
+function stdTxt(x){let t='';if(x.von>=0){const d=x.dur>0?x.dur:Math.round((x.n||1)*45);t=hmTxt(x.von)+'–'+hmTxt(x.von+d)}else if(x.slot){const z=R.ur.set.zeiten&&R.ur.set.zeiten[x.slot];if(z)t=z.von+'–'+z.bis}
+ return(x.slot?x.slot:'')+(t?(x.slot?'<br>':'')+'<span class="mut" style="font-size:.85em">'+t+'</span>':'')}
+function slotTxt(slot){if(!slot)return'';const z=R.ur.set.zeiten&&R.ur.set.zeiten[slot];return slot+(z?'<br><span class="mut" style="font-size:.85em">'+z.von+'–'+z.bis+'</span>':'')}
+function stdSpanne(x){if(x.von>=0)return[x.von,x.von+(x.dur>0?x.dur:Math.round((x.n||1)*45))];return slotZeit(x.slot)}
+function slotZeit(slot){const z=R.ur.set.zeiten&&R.ur.set.zeiten[slot];return z?[hmMin(z.von),hmMin(z.bis)]:null}
+function gsSpanne(g){const a=hmMin(g.time),b=a+(g.min||30);return[a,b]}
+function gsBlockt(date,slot){const z=slotZeit(slot);if(!z)return null;return R.gs.list.find(g=>g.date===date&&(g.status==='geplant'||g.status==='gefuehrt')&&g.time&&(()=>{const[a,b]=gsSpanne(g);return a<z[1]&&z[0]<b})())||null}
+function gsAusplanen(gid){const g=R.gs.list.find(x=>x.id===gid);if(!g||!g.date||!g.time)return;
+  const[a,b]=gsSpanne(g);const hits=R.ur.stunden.filter(x=>x.pl&&!x.ausgeplant&&x.date===g.date&&(()=>{const z=stdSpanne(x);return!!z&&z[0]<b&&a<z[1]})());
+ hits.forEach(x=>{x.ausgeplant=g.id});save();alert(hits.length+' geplante Stunde(n) aus dienstlichen Gründen ausgeplant. Der Zeitraum bleibt bis zur Aufhebung nicht planbar.');render()}
+function gsAufheben(sid){const x=R.ur.stunden.find(y=>y.id===sid);if(!x)return;delete x.ausgeplant;save();render()}
+function urZeitenCard(){const Z=R.ur.set.zeiten||{};return`<div class="card"><h3>Stundenzeiten</h3><p class="mut">Die Zeiten kommen aus der Tagesstruktur im ToDo und werden beim Einlesen übernommen. Hier kannst du sie bei Bedarf überschreiben.</p><table>${[1,2,3,4,5,6,7,8].map(k=>{const z=Z[k]||{};return`<tr><td>Stunde ${k}</td><td><input type="time" id="zv_${k}" value="${z.von||''}"></td><td><input type="time" id="zb_${k}" value="${z.bis||''}"></td></tr>`}).join('')}</table><button class="b" onclick="urZeitenSave()">Stundenzeiten speichern</button></div>`}
+function urZeitenSave(){const o={};for(let k=1;k<=8;k++){o[k]={von:($('#zv_'+k)||{}).value||'',bis:($('#zb_'+k)||{}).value||''}}R.ur.set.zeiten=normZeiten(o);save();alert('Stundenzeiten gespeichert.');render()}
 function urLive(){return R.ur.stunden.filter(x=>!x.pl)}
 const UR_RULE={ist:'zählt als gehaltene Stunde',soll:'nimmt die Stunde aus dem Soll (neutral)',nichts:'schmälert das Deputat'};
 const UR_FERIEN=[['2026-03-30','2026-04-11','Osterferien 2026'],['2026-05-26','2026-05-26','Pfingstferientag 2026'],['2026-07-20','2026-09-01','Sommerferien 2026'],['2026-10-17','2026-10-31','Herbstferien 2026'],['2026-12-23','2027-01-06','Weihnachtsferien 2026/27'],['2027-03-22','2027-04-03','Osterferien 2027'],['2027-05-18','2027-05-18','Pfingstferientag 2027'],['2027-07-19','2027-08-31','Sommerferien 2027'],['2027-10-23','2027-11-06','Herbstferien 2027'],['2027-12-24','2028-01-08','Weihnachtsferien 2027/28'],['2028-04-10','2028-04-22','Osterferien 2028'],['2028-07-10','2028-08-22','Sommerferien 2028']];
 function normZmap(o){o=o&&typeof o==='object'?o:{};const r={};Object.keys(o).slice(0,300).forEach(k=>{const v=o[k]||{};r[k]={klasse:String(v.klasse||''),fach:String(v.fach||''),school:String(v.school||'')}});return r}
-function normUr(u){u=u&&typeof u==='object'?u:{};const set=u.set||{},rules={gehalten:'ist',ausfall:'nichts',dienst:'soll',krank:'soll',...(set.rules||{})};
- return{stunden:(Array.isArray(u.stunden)?u.stunden:[]).filter(x=>x&&x.id&&/^\d{4}-\d{2}-\d{2}$/.test(x.date||'')).map(x=>({id:String(x.id),date:x.date,slot:Math.max(0,Math.min(12,+x.slot||0)),n:+x.n>0?+x.n:1,klasse:String(x.klasse||''),fach:String(x.fach||''),status:UR_ST[x.status]?x.status:'gehalten',inhalt:String(x.inhalt||''),lza:String(x.lza||''),min:+x.min>0?Math.round(+x.min):0,...(+x.von>=0&&x.von!==undefined&&x.von!==null?{von:+x.von}:{}),...(x.ung?{ung:true}:{}),...(x.pl?{pl:true}:{}),...(x.gone?{gone:true}:{}),school:String(x.school||''),...(x.src?{src:String(x.src)}:{}),...(x.kk?{kk:String(x.kk),tt:String(x.tt||'')}:{}),...(x.man?{man:true}:{})})),
+function normUr(u){u=u&&typeof u==='object'?u:{};const set=u.set||{},rules={gehalten:'ist',ausfall:'nichts',dienst:'soll',dienstgrund:'ist',krank:'soll',...(set.rules||{})};
+ return{stunden:(Array.isArray(u.stunden)?u.stunden:[]).filter(x=>x&&x.id&&/^\d{4}-\d{2}-\d{2}$/.test(x.date||'')).map(x=>({id:String(x.id),date:x.date,slot:Math.max(0,Math.min(12,+x.slot||0)),n:+x.n>0?+x.n:1,klasse:String(x.klasse||''),fach:String(x.fach||''),status:UR_ST[x.status]?x.status:'gehalten',inhalt:String(x.inhalt||''),lza:String(x.lza||''),min:+x.min>0?Math.round(+x.min):0,...(+x.von>=0&&x.von!==undefined&&x.von!==null?{von:+x.von}:{}),...(+x.dur>0?{dur:Math.round(+x.dur)}:{}),...(x.ung?{ung:true}:{}),...(x.pl?{pl:true}:{}),...(x.ausgeplant?{ausgeplant:String(x.ausgeplant)}:{}),...(x.gone?{gone:true}:{}),school:String(x.school||''),...(x.src?{src:String(x.src)}:{}),...(x.kk?{kk:String(x.kk),tt:String(x.tt||'')}:{}),...(x.man?{man:true}:{})})),
   zmap:normZmap(u.zmap),
+  paus:(Array.isArray(u.paus)?u.paus:[]).filter(x=>x&&x.id&&/^\d{4}-\d{2}-\d{2}$/.test(x.date||'')).map(x=>({id:String(x.id),date:x.date,von:/^\d{2}:\d{2}$/.test(x.von||'')?x.von:'',bis:/^\d{2}:\d{2}$/.test(x.bis||'')?x.bis:'',ort:String(x.ort||x.school||''),note:String(x.note||''),zaehlt:[0,0.5,1].includes(+x.zaehlt)?+x.zaehlt:0,serie:String(x.serie||''),stdId:String(x.stdId||''),status:x.status==='erledigt'?'erledigt':'geplant',evId:String(x.evId||''),calId:String(x.calId||'')})),
+  pser:(Array.isArray(u.pser)?u.pser:[]).filter(x=>x&&x.id&&+x.wd>=1&&+x.wd<=5&&/^\d{2}:\d{2}$/.test(x.von||'')&&/^\d{2}:\d{2}$/.test(x.bis||'')).map(x=>({id:String(x.id),wd:+x.wd,von:x.von,bis:x.bis,ort:String(x.ort||''),note:String(x.note||''),zaehlt:[0,0.5,1].includes(+x.zaehlt)?+x.zaehlt:0,from:/^\d{4}-\d{2}-\d{2}$/.test(x.from||'')?x.from:'',until:/^\d{4}-\d{2}-\d{2}$/.test(x.until||'')?x.until:''})),
   aufg:(Array.isArray(u.aufg)?u.aufg:[]).filter(x=>x&&x.id).map(x=>({id:String(x.id),klasse:String(x.klasse||''),fach:String(x.fach||''),titel:String(x.titel||''),von:/^\d{4}-\d{2}-\d{2}$/.test(x.von||'')?x.von:'',bis:/^\d{4}-\d{2}-\d{2}$/.test(x.bis||'')?x.bis:'',note:String(x.note||''),school:String(x.school||''),status:PL_AUFG[x.status]?x.status:'geplant'})),
   soll:u.soll&&typeof u.soll==='object'?u.soll:{},free:Array.isArray(u.free)?u.free.filter(x=>/^\d{4}-\d{2}-\d{2}$/.test(x)):[],ferien:Array.isArray(u.ferien)?u.ferien.filter(x=>x&&x.from&&x.to).map(x=>({from:x.from,to:x.to,name:String(x.name||'')})):[],
-  set:{wh:+set.wh>0?+set.wh:25.5,thresh:set.thresh!=null&&+set.thresh>=0?+set.thresh:3,all:!!set.all,rules,defSchool:String(set.defSchool||''),sch:normSch(set.sch)}}}
+  set:{wh:+set.wh>0?+set.wh:25.5,thresh:set.thresh!=null&&+set.thresh>=0?+set.thresh:3,all:!!set.all,rules,zeiten:normZeiten(set.zeiten),defSchool:String(set.defSchool||''),sch:normSch(set.sch)}}}
 function normSch(o){o=o&&typeof o==='object'?o:{};const r={};Object.keys(o).slice(0,20).forEach(k=>{const v=o[k]||{};r[k]={wh:+v.wh>0?+v.wh:0,thresh:v.thresh!==''&&v.thresh!=null&&+v.thresh>=0?+v.thresh:null,all:v.all==null?null:!!v.all,mode:['neutral','auszahlen','konto'].includes(v.mode)?v.mode:'neutral'}});return r}
 const SCH_MODE={neutral:'neutral (nur Soll, Ist und Mehrarbeit zeigen)',auszahlen:'Mehrarbeit wird ausgezahlt (Schwelle)',konto:'Arbeitszeitkonto (Mehrarbeit sammelt sich als Saldo)'};
 function urDef(){return R.ur.set.defSchool||(S.set.schools[0]||'')}
@@ -159,6 +182,13 @@ const UR_FROM='2026-08-01';
 function urSyEnd(){const t=todayIso(),y=+t.slice(0,4),m=+t.slice(5,7);return(m>=8?y+1:y)+'-07-31'}
 function urKlFach(t){const w=String(t||'').trim().split(/\s+/).filter(Boolean);let i=w.findIndex(x=>/^(\d{1,2}[A-Za-zÄÖÜäöü]{0,2}\d?|EF|Q1|Q2)$/.test(x));if(i<0)return{klasse:'',fach:String(t||'').trim()};const k=w.splice(i,1)[0];return{klasse:k,fach:w.join(' ')}}
 function urAB(d,ab,day){if(!ab||!ab.on)return'';const mon=k=>{const x=dOf(k);return Date.UTC(x.getFullYear(),x.getMonth(),x.getDate()-((x.getDay()+6)%7))};const w=Math.round((mon(day)-mon(ab.ref||todayIso()))/604800000);return(((w%2)+2)%2)===0?'A':'B'}
+/* Stundenzeiten aus der ToDo-Tagesstruktur: je Stundennummer die häufigste Kombination aus Beginn und Dauer */
+function urZeitenAusTodo(td){const items=Array.isArray(td.items)?td.items:[],cnt={};
+ items.forEach(it=>{const r=it&&it.rep;if(!r||!Array.isArray(r.slots))return;r.slots.forEach(q=>{const n=+q.n;if(!(n>=1&&n<=12)||!(+q.start>=0))return;const mi=q.min||it.min||45,k=n+'|'+q.start+'|'+mi;cnt[k]=(cnt[k]||0)+1})});
+ const best={};Object.keys(cnt).forEach(k=>{const[n,st,mi]=k.split('|').map(Number);if(!best[n]||cnt[k]>best[n].c)best[n]={c:cnt[k],st,mi}});
+ const f=m=>String(Math.floor(m/60)%24).padStart(2,'0')+':'+String(m%60).padStart(2,'0'),z={};
+ Object.keys(best).forEach(n=>{const b=best[n];z[n]={von:f(b.st),bis:f(b.st+b.mi)}});
+ if(!Object.keys(z).length)return 0;R.ur.set.zeiten=normZeiten(z);save();return Object.keys(z).length}
 function urLessons(td){const out=[],items=Array.isArray(td.items)?td.items:[],breaks=Array.isArray(td.breaks)?td.breaks:[],ab=(td.settings||{}).ab||{},now=new Date(),today=isoOf(now),nowMin=now.getHours()*60+now.getMinutes(),fr=y=>urFreeSet(y);
  const nOf=m=>Math.max(1,Math.round((m+5)/50));
  for(let day=UR_FROM;day<=urSyEnd();day=addDays(day,1)){const wd=dOf(day).getDay();if(wd===0||wd===6)continue;
@@ -175,18 +205,18 @@ function urLessons(td){const out=[],items=Array.isArray(td.items)?td.items:[],br
   dl.sort((a,b)=>a.start-b.start);
   const merged=[];dl.forEach(x=>{const l=merged[merged.length-1];if(l&&l.item===x.item&&l.title===x.title&&l.fut===x.fut&&!l.skip&&!x.skip&&x.start-(l.start+l.min)>=0&&x.start-(l.start+l.min)<=5){l.min=x.start+x.min-l.start;l.n+=nOf(x.min);l.done=l.done&&x.done;l.topic=l.topic||x.topic;l.hw=l.hw||x.hw}else merged.push({...x,n:nOf(x.min)})});
   merged.forEach(x=>{if(off&&!x.done)return;if(x.fut&&x.skip)return;const kf0=urKlFach(x.title),kk=x.item==='jb'?'jb:'+x.title:x.item,zm=(R.ur.zmap||{})[kk],kf=zm?{klasse:zm.klasse,fach:zm.fach}:kf0;
-   out.push({id:'tb|'+x.item+'|'+x.key,kk,tt:x.title,date:day,slot:0,n:x.n,klasse:kf.klasse,fach:kf.fach,status:x.skip?(x.skip.kind==='frei'?'dienst':'ausfall'):'gehalten',inhalt:x.skip?(x.skip.kind==='frei'?'Frei: ':'')+x.skip.label:x.topic,lza:x.hw,min:0,von:x.start,school:(zm&&zm.school)||x.school||'',...(x.fut?{pl:true}:{ung:!x.skip&&!x.done}),src:'todo'})})}
+   out.push({id:'tb|'+x.item+'|'+x.key,kk,tt:x.title,date:day,slot:0,n:x.n,klasse:kf.klasse,fach:kf.fach,status:x.skip?(x.skip.kind==='frei'?'dienst':'ausfall'):'gehalten',inhalt:x.skip?(x.skip.kind==='frei'?'Frei: ':'')+x.skip.label:x.topic,lza:x.hw,min:0,dur:x.min,von:x.start,school:(zm&&zm.school)||x.school||'',...(x.fut?{pl:true}:{ung:!x.skip&&!x.done}),src:'todo'})})}
  return out}
 let _urBusy=false,_urLast=0;
 function urImport(silent){if(!LX){if(!silent)alert('Das Einlesen aus dem ToDo geht nur in der Linux-App von Seifferts Zeit (Anmeldung bei Google nötig).');return}
  if(_urBusy)return;_urBusy=true;_urLast=Date.now();
  if(!silent){ui.urMsg='Lese die Tagesstruktur aus Drive …';render()}
  api('tages/pull','POST').then(r=>{_urBusy=false;if(!r||!r.ok){if(!silent){ui.urMsg=(r&&r.msg)||'Nicht gelesen.';render()}return}
-  const L=urLessons(r.data),have=new Map(R.ur.stunden.map(x=>[x.id,x])),ids=new Set(L.map(x=>x.id)),t=todayIso();let n=0,u=0,np=0;
+  urZeitenAusTodo(r.data);const L=urLessons(r.data),have=new Map(R.ur.stunden.map(x=>[x.id,x])),ids=new Set(L.map(x=>x.id)),t=todayIso();let n=0,u=0,np=0;
   const TD=r.data||{},its=Array.isArray(TD.items)?TD.items:[],nAuto=its.filter(i=>i&&i.rep&&i.rep.auto!==false&&Array.isArray(i.rep.slots)&&i.rep.slots.length).length,nSl=its.filter(i=>i&&i.rep&&Array.isArray(i.rep.slots)&&i.rep.slots.length).length,nBl=Object.values(TD.jdays&&typeof TD.jdays==='object'?TD.jdays:{}).reduce((a,d)=>a+((d&&d.blocks)||[]).filter(b=>b&&!(b.src&&b.src.kind==='zeit')).length,0),nSch=its.filter(i=>i&&i.school).length;
   const diag='Tagesstruktur gelesen'+(r.modified?' (Stand '+String(r.modified).slice(0,16).replace('T',' ')+')':'')+': '+its.length+' Bausteine, davon '+nAuto+' mit automatischem Wochenplan'+(nSl>nAuto?' ('+(nSl-nAuto)+' mit Terminen, aber ohne "Jede Woche automatisch einplanen", die zählen nur über Blöcke im Job-Tag)':'')+', '+nBl+' Blöcke im Job-Tag, '+nSch+' Bausteine mit Schule. ';
   L.forEach(x=>{const o=have.get(x.id);if(!o){const pi=R.ur.stunden.findIndex(q=>q.pl&&!q.src&&q.date===x.date&&q.klasse===x.klasse&&q.fach.toLowerCase()===x.fach.toLowerCase());if(pi>=0){const q=R.ur.stunden[pi];if(!x.inhalt)x.inhalt=q.inhalt;if(!x.lza)x.lza=q.lza;if(!x.school)x.school=q.school;R.ur.stunden.splice(pi,1)}R.ur.stunden.push(x);n++;if(x.pl)np++;return}
-   let ch=false;if(!o.kk&&x.kk){o.kk=x.kk;o.tt=x.tt;ch=true}if(!o.inhalt&&x.inhalt){o.inhalt=x.inhalt;ch=true}if(!o.lza&&x.lza){o.lza=x.lza;ch=true}if(!o.school&&x.school){o.school=x.school;ch=true}if(o.gone){delete o.gone;ch=true}
+   let ch=false;if(x.von>=0&&(o.von!==x.von||o.dur!==x.dur)){o.von=x.von;if(x.dur>0)o.dur=x.dur;ch=true}if(!o.kk&&x.kk){o.kk=x.kk;o.tt=x.tt;ch=true}if(!o.inhalt&&x.inhalt){o.inhalt=x.inhalt;ch=true}if(!o.lza&&x.lza){o.lza=x.lza;ch=true}if(!o.school&&x.school){o.school=x.school;ch=true}if(o.gone){delete o.gone;ch=true}
    if(o.pl&&!x.pl&&!x.ung&&x.status==='gehalten'){delete o.pl;ch=true}else if(!o.pl&&o.ung&&!x.ung){o.ung=false;ch=true}if(ch)u++});
   let gone=0;R.ur.stunden.forEach(o=>{if(o.pl&&o.src==='todo'&&o.date>=t&&!ids.has(o.id)&&!o.gone){o.gone=true;gone++}});
   const ung=urLive().filter(x=>x.ung).length;
@@ -252,7 +282,7 @@ function urFReset(){ui.uf={k:'',f:'',s:'',l:'',q:'',st:'',m:''};render()}
 function urFBar(o){const f=urF(),ms=[...new Set(o.src.map(x=>x.date.slice(0,7)))].sort().reverse(),sel=(k,vals)=>`<select onchange="urFSet('${k}',this.value)">${urFOpt(vals,f[k])}</select>`;
  return`<div class="card noprint"><div class="bar"><label>Klasse ${sel('k',kaKlassen())}</label><label>Fach ${sel('f',kaFaecher())}</label><label>Schule ${sel('s',S.set.schools)}</label><label>Lernzeitaufgabe <select onchange="urFSet('l',this.value)">${[['','alle'],['mit','mit Lernzeitaufgabe'],['ohne','ohne Lernzeitaufgabe']].map(a=>`<option value="${a[0]}" ${f.l===a[0]?'selected':''}>${a[1]}</option>`).join('')}</select></label>${o.st?`<label>Status <select onchange="urFSet('st',this.value)"><option value="">alle</option>${Object.entries(UR_ST).map(([k,v])=>`<option value="${k}" ${f.st===k?'selected':''}>${esc(v)}</option>`).join('')}</select></label>`:''}<label>Monat <select onchange="urFSet('m',this.value)"><option value="">alle</option>${ms.map(m=>`<option value="${m}" ${f.m===m?'selected':''}>${MN[+m.slice(5)-1]} ${m.slice(0,4)}</option>`).join('')}</select></label><input placeholder="Suche in Thema, Aufgabe, Klasse, Fach" value="${esc(f.q)}" style="min-width:240px" onchange="urFSet('q',this.value)"><button class="g" onclick="urFReset()">Filter zurücksetzen</button></div></div>`}
 function urSetSoll(ym,v){v=String(v).replace(',','.').trim();if(v===''||isNaN(+v))delete R.ur.soll[ym];else R.ur.soll[ym]=+v;save();render()}
-function urRows(L,withDate){return L.map(x=>`<tr><td>${withDate?fmtDate(x.date):''}</td><td>${x.slot||''}</td><td>${urFmt(x.n)}</td><td>${esc(x.klasse)}</td><td>${esc(x.fach)}</td><td>${esc(urSch(x))}</td><td>${esc(UR_ST[x.status])}</td><td>${esc(x.inhalt)}</td><td>${esc(x.lza)}</td><td><button class="g" onclick="urEdit('${x.id}')">Ändern</button> <button class="g" onclick="urDel('${x.id}')">Löschen</button></td></tr>`).join('')}
+function urRows(L,withDate){return L.map(x=>`<tr><td>${withDate?fmtDate(x.date):''}</td><td>${stdTxt(x)}</td><td>${urFmt(x.n)}</td><td>${esc(x.klasse)}</td><td>${esc(x.fach)}</td><td>${esc(urSch(x))}</td><td>${esc(UR_ST[x.status])}</td><td>${esc(x.inhalt)}</td><td>${esc(x.lza)}</td><td><button class="g" onclick="urEdit('${x.id}')">Ändern</button> <button class="g" onclick="urDel('${x.id}')">Löschen</button></td></tr>`).join('')}
 function urMonSel(){const ms=urMonthsOfSY(ui.um);return`<div class="bar"><button class="g" onclick="ui.um=urShift(ui.um,-1);render()">‹</button><select onchange="ui.um=this.value;render()">${ms.map(m=>`<option value="${m}" ${m===ui.um?'selected':''}>${MN[+m.slice(5)-1]} ${m.slice(0,4)}</option>`).join('')}</select><button class="g" onclick="ui.um=urShift(ui.um,1);render()">›</button></div>`}
 function urShift(ym,d){let [y,m]=ym.split('-').map(Number);m+=d;while(m<1){m+=12;y--}while(m>12){m-=12;y++}return y+'-'+pad(m)}
 function urDeputat(){const U=R.ur,m=urMonth(ui.um),ms=urMonthsOfSY(ui.um);
@@ -285,7 +315,7 @@ function urMinuten(){const U=R.ur,L=urLive().filter(x=>x.date.startsWith(ui.um)&
 function urGehalten(){const f=urF(),src=urLive(),L=src.filter(x=>urFOk(x,f)).sort((a,b)=>a.date<b.date?1:a.date>b.date?-1:b.slot-a.slot),tot=L.reduce((a,x)=>a+(x.status==='gehalten'?x.n:0),0);
  return urFBar({src,st:true})+`<div class="card"><h3>Gehaltene und erfasste Stunden (${L.length})</h3><p class="mut">${urFmt(tot)} Schulstunden gehalten in dieser Auswahl.</p>${L.length?`<table><tr><th>Datum</th><th>Std.</th><th>Anzahl</th><th>Klasse</th><th>Fach</th><th>Schule</th><th>Status</th><th>Inhalt</th><th>Lernzeitaufgabe</th><th></th></tr>${urRows(L.slice(0,300),true)}</table>${L.length>300?'<p class="mut">Die ersten 300 von '+L.length+' Einträgen. Bitte filtern.</p>':''}`:'<p class="mut">Keine Einträge in dieser Auswahl.</p>'}</div>`}
 function urVorschau(){const t=todayIso(),f=urF(),src=R.ur.stunden.filter(x=>x.pl),L=src.filter(x=>urFOk(x,{...f,st:''})).sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:a.slot-b.slot),over=L.filter(x=>x.date<t).length;
- const row=x=>`<tr${x.date<t?' style="background:rgba(179,64,47,.08)"':''}><td>${fmtDate(x.date)}</td><td>${x.slot||''}</td><td>${urFmt(x.n)}</td><td>${esc(x.klasse)}</td><td>${esc(x.fach)}</td><td>${esc(urSch(x))}</td><td>${esc(x.inhalt)}${x.gone?' <b style="color:var(--bad)">nicht mehr im ToDo</b>':''}</td><td>${esc(x.lza)}</td><td>${x.date<=t?`<button class="b" onclick="plHeld('${x.id}')">Gehalten</button> `:''}${x.date<t?`<button class="g" onclick="plStatus('${x.id}','ausfall')">Entfall</button> <button class="g" onclick="plStatus('${x.id}','dienst')">Dienstlich</button> <button class="g" onclick="plStatus('${x.id}','krank')">Erkrankt</button> `:''}<button class="g" onclick="ui.tab='planung';plEdit('std','${x.id}')">Ändern</button> <button class="g" onclick="plDelStd('${x.id}')">Löschen</button></td></tr>`;
+ const row=x=>`<tr${x.date<t?' style="background:rgba(179,64,47,.08)"':''}><td>${fmtDate(x.date)}</td><td>${stdTxt(x)}</td><td>${urFmt(x.n)}</td><td>${esc(x.klasse)}</td><td>${esc(x.fach)}</td><td>${esc(urSch(x))}</td><td>${esc(x.inhalt)}${x.gone?' <b style="color:var(--bad)">nicht mehr im ToDo</b>':''}${x.ausgeplant?' <b style="color:var(--bad)">ausgeplant (dienstlich)</b>':''}${x.kn?`<div class="mut" style="font-size:.9em">Notiz: ${esc(x.kn)}</div>`:''}</td><td>${esc(x.lza)}</td><td>${x.date<=t?`<button class="b" onclick="plHeld('${x.id}')">Gehalten</button> <button class="g" title="Abwesenheit erfasst, zählt statistisch als gehalten" onclick="plStatus('${x.id}','dienstgrund')">Entfall aus dienstl. Gründen</button> `:''}${x.date<t?`<button class="g" onclick="plStatus('${x.id}','ausfall')">Entfall</button> <button class="g" onclick="plStatus('${x.id}','dienst')">Dienstlich</button> <button class="g" title="Abwesenheit erfasst, zählt statistisch als gehalten" onclick="plStatus('${x.id}','dienstgrund')">Entfall aus dienstl. Gründen</button> <button class="g" onclick="plStatus('${x.id}','krank')">Erkrankt</button> `:''}<button class="g" onclick="ui.tab='planung';plEdit('std','${x.id}')">Ändern</button> <button class="g" onclick="plDelStd('${x.id}')">Löschen</button></td></tr>`;
  return urFBar({src})+`<div class="card"><h3>Geplante Stunden, Vorschau (${L.length})</h3><p class="mut">Diese Stunden zählen noch nicht. Sie zählen erst, wenn Sie sie als gehalten bestätigen. ${over?'<b style="color:var(--bad)">'+over+' liegen in der Vergangenheit (rot hinterlegt) und müssen geklärt werden.</b>':''} Neue Stunden planen Sie im Reiter <a href="#" onclick="go(\'planung\');return false">Planung</a>.</p>${L.length?`<table><tr><th>Datum</th><th>Std.</th><th>Anzahl</th><th>Klasse</th><th>Fach</th><th>Schule</th><th>Thema</th><th>Lernzeitaufgabe</th><th></th></tr>${L.slice(0,300).map(row).join('')}</table>`:'<p class="mut">Keine geplanten Stunden in dieser Auswahl.</p>'}</div>`}
 function urRegeln(){const U=R.ur,s=U.set;
  return`<div class="card"><h3>Deputat</h3><div class="bar">${sollWeek()>0?`<span>Pflichtstunden pro Woche: <b>${urFmt(sollWeek())}</b> (Summe der Schulen aus den Einstellungen)</span>`:`<label>Pflichtstunden pro Woche <input type="number" step="0.5" value="${s.wh}" style="width:80px" onchange="R.ur.set.wh=Math.max(1,parseFloat(this.value)||25.5);save();render()"></label>`}<label>Schwelle Mehrarbeit pro Monat (Stunden) <input type="number" step="0.5" min="0" value="${s.thresh}" style="width:80px" onchange="R.ur.set.thresh=Math.max(0,parseFloat(this.value)||0);save();render()"></label></div>
@@ -294,7 +324,7 @@ function urRegeln(){const U=R.ur,s=U.set;
  <div class="card"><h3>Einsatzorte und Abrechnung je Schule</h3><p class="mut">Das Deputat oben gilt gemeinsam für alle Schulen. Hier legen Sie für jede Schule getrennt fest, wie sie gerechnet wird. Die Voreinstellung ist neutral: Soll, Ist und Mehrarbeit werden nur angezeigt.</p>
  <div class="bar"><label>Standardschule (für Stunden ohne Angabe) <select onchange="R.ur.set.defSchool=this.value;save();render()">${S.set.schools.map(x=>`<option ${x===urDef()?'selected':''}>${esc(x)}</option>`).join('')}</select></label></div>
  <table><tr><th>Schule</th><th>Pflichtstunden pro Woche</th><th>Schwelle (Std./Monat)</th><th>Abrechnung</th></tr>${S.set.schools.map((x,i)=>{const SS=urSS(x),o=R.ur.set.sch[x]||{};return`<tr><td>${esc(x)}</td><td><input type="number" step="0.5" min="0" value="${SS.wh||''}" placeholder="nicht gesetzt" style="width:110px" onchange="urSchSet(${i},'wh',this.value)"></td><td><input type="number" step="0.5" min="0" value="${o.thresh!=null?o.thresh:''}" placeholder="${urFmt(R.ur.set.thresh)}" style="width:90px" onchange="urSchSet(${i},'thresh',this.value)"></td><td><select onchange="urSchSet(${i},'mode',this.value)">${Object.entries(SCH_MODE).map(([k,v])=>`<option value="${k}" ${SS.mode===k?'selected':''}>${v}</option>`).join('')}</select></td></tr>`}).join('')}</table></div>
- <div class="card"><h3>Wirkung der Status auf das Deputat</h3><table>${Object.entries(UR_ST).map(([k,v])=>`<tr><td>${v}</td><td><select onchange="R.ur.set.rules['${k}']=this.value;save();render()">${Object.entries(UR_RULE).map(([r,t])=>`<option value="${r}" ${s.rules[k]===r?'selected':''}>${t}</option>`).join('')}</select></td></tr>`).join('')}</table></div>
+ ${urZeitenCard()}<div class="card"><h3>Wirkung der Status auf das Deputat</h3><table>${Object.entries(UR_ST).map(([k,v])=>`<tr><td>${v}</td><td><select onchange="R.ur.set.rules['${k}']=this.value;save();render()">${Object.entries(UR_RULE).map(([r,t])=>`<option value="${r}" ${s.rules[k]===r?'selected':''}>${t}</option>`).join('')}</select></td></tr>`).join('')}</table></div>
  <div class="card"><h3>Ferien und freie Tage</h3><p class="mut">Eingebaut sind die NRW-Ferien bis Sommer 2028 (Quelle: Ferienordnung des Schulministeriums NRW, ergänzt aus Kalenderseiten) und die gesetzlichen Feiertage. Bewegliche Ferientage Ihrer Schule und Abweichungen tragen Sie hier ein; sie senken das berechnete Soll.</p>
  <div class="bar"><input type="date" id="uf_a"><input type="date" id="uf_b"><input id="uf_n" placeholder="Name (optional)"><button class="b" onclick="urAddFerien()">Zeitraum eintragen</button></div>
  <div class="bar"><input type="date" id="uf_d"><button class="b" onclick="urAddFrei()">Einzelnen freien Tag eintragen</button></div>
@@ -419,7 +449,8 @@ let saveT=null;
 function save(){
  istMap=null;_erf=null;
  if(LX){clearTimeout(saveT);saveT=setTimeout(()=>{fetch(LX.base+'/api/state',{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify(R)}).catch(()=>{})},400);return}
- try{localStorage.setItem(KEY,JSON.stringify(R))}catch(e){}}
+ try{localStorage.setItem(KEY,JSON.stringify(R))}catch(e){}
+ if(WEB)wsDirty()}
 if(LX)addEventListener('pagehide',()=>{if(saveT){clearTimeout(saveT);saveT=null;fetch(LX.base+'/api/state',{method:'PUT',keepalive:true,headers:{'Content-Type':'application/json'},body:JSON.stringify(R)})}});
 function pad(n){return String(n).padStart(2,'0')}
 function isoOf(d){return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())}
@@ -508,10 +539,10 @@ function tabCount(id){let n=0;if(id==='gespraeche')n=gsDue();else if(id==='planu
 function navItem(id){const on=ui.tab===id||(id==='liste'&&ui.tab==='erfassen'),n=tabCount(id);return`<button type="button" class="item ${on?'on':''}" ${on?'aria-current="page"':''} onclick="go('${id}')"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true">${ICON[id]}</svg><span>${tabName(id)}</span>${n?`<span class="cnt" title="${n} offen">${n}</span>`:''}</button>`}
 function nav(){document.body.classList.remove('navopen');
  $('#nav').innerHTML=NAVG.map(g=>`<h6>${g[0]}</h6>`+g[1].map(navItem).join('')).join('');
- $('#sidefoot').innerHTML=navItem('daten')+(LX?`<button type="button" class="chip" id="chip" onclick="chipClick()">Drive: ...</button>`:'');
+ $('#sidefoot').innerHTML=navItem('daten')+((LX||WEB)?`<button type="button" class="chip" id="chip" onclick="chipClick()">Drive: ...</button>`:'');
  const tt=$('#toptitle');if(tt)tt.textContent=tabName(ui.tab)||'Seifferts Zeit';chipShow()}
 function navToggle(f){document.body.classList.toggle('navopen',f===undefined?!document.body.classList.contains('navopen'):f)}
-addEventListener('keydown',e=>{if(e.key==='Escape')navToggle(false)});
+addEventListener('keydown',e=>{if(e.key==='Escape')navToggle(false);if(e.altKey&&(e.key==='ArrowRight'||e.key==='ArrowLeft')&&ui.pedit&&ui.pedit.t==='std'&&ui.tab==='unterricht'&&ui.ur==='planung'){e.preventDefault();plNav(e.key==='ArrowRight'?1:-1)}});
 function go(t){if(t==='tage'||t==='erfassen')t='fokus';if(t==='planung'){t='unterricht';ui.ur='planung'}ui.tab=t;if(t==='fokus')foPull();render()}
 function abrBar(){$('#abrbar').innerHTML=R.abr.map(a=>`<button type="button" class="abr ${a.id===S.id?'on':''}" ${a.id===S.id?'aria-current="true"':''} onclick="switchAbr('${a.id}')" title="${a.mode==='jahr'?'Abrechnung für das ganze Jahr':'monatsweise Abrechnung'}"><span>${esc(a.name)}</span><small>${a.mode==='jahr'?'Jahr':'Monat'}</small></button>`).join('')+'<button type="button" class="abr new" onclick="newAbrGo()">+ Neue Abrechnung</button><div class="seg" role="group" aria-label="Art dieser Abrechnung"><button type="button" class="'+(S.mode==='monat'?'on':'')+'" onclick="setMode(\'monat\')" title="Überstunden je Monat abrechnen">monatlich</button><button type="button" class="'+(S.mode==='jahr'?'on':'')+'" onclick="setMode(\'jahr\')" title="Ein Saldo über das ganze Schuljahr (Beginn einstellbar, Vorgabe August)">schuljährlich</button></div>'}
 function setMode(m){if(S.mode===m)return;if(m==='jahr'&&(!S.startMonth||S.startMonth===1))S.startMonth=8;S.mode=m;istMap=null;ui.ay=ayOf(todayIso());ui.month=todayIso().slice(0,7);save();render()}
@@ -770,12 +801,12 @@ function vDaten(){
  <div id="na_smw" style="display:none"><label>Abrechnungsjahr beginnt im</label><select id="na_sm">${MN.map((n,i)=>`<option value="${i+1}">${n}</option>`).join('')}</select></div></div>
  <label style="display:flex;gap:6px;align-items:center;color:var(--tx)"><input type="checkbox" id="na_copy" style="width:auto" checked> Soll, Tätigkeiten, Schulen und freie Tage von dieser Abrechnung übernehmen</label><br>
  <button class="b" onclick="createAbr()">Abrechnung anlegen</button></div>
- ${LX?'<div class="card" id="drivecard"></div>':''}
+ ${(LX||WEB)?'<div class="card" id="drivecard"></div>':''}
  <div class="card"><h2>Datensicherung (alle Abrechnungen)</h2><p class="mut">${LX?'Die Linux-App speichert in Dokumente/Seifferts Zeit. Hier zusätzlich eine Datei oder CSV:':'Die Daten liegen im Speicher dieses Browsers. Bitte regelmäßig eine Sicherungsdatei speichern.'}</p>
  <button class="b" onclick="down(JSON.stringify({app:'seifferts-zeit',version:3,data:R},null,1),'zeit-sicherung-'+todayIso()+'.json','application/json')">Sicherung speichern</button>
  <label class="g" style="display:inline-block;padding:7px 12px;border:1px solid var(--line);border-radius:6px;cursor:pointer;color:var(--tx);font:inherit">Sicherung laden<input type="file" accept=".json" class="hide" onchange="imp(this.files[0])"></label>
  <button class="g" onclick="dl2()">Alle Daten als CSV</button></div>`;
- if(LX)driveCard();
+ if(LX)driveCard();else if(WEB){wsRefresh();driveCard()}
 }
 function createAbr(){
  const n=$('#na_name').value.trim();if(!n){alert('Bitte einen Namen eingeben.');return}
@@ -890,7 +921,7 @@ function dnStats(day){const o=dnEff(day);if(!o||o.krank)return null;const a=dnMi
  if(b<0){if(day===todayIso()){const n=new Date();b=n.getHours()*60+n.getMinutes()}else{open=true;b=a}}
  const pres=Math.max(0,b-a),unt=R.ur.stunden.filter(x=>x.date===day&&x.status==='gehalten'&&!x.pl).reduce((t,x)=>t+(x.min||Math.round(x.n*S.set.unit)),0),
   ges=dnBelegt(day).reduce((t,w)=>t+Math.max(0,Math.min(w[1],b)-Math.max(w[0],a)),0),
-  fok=fokusLive().filter(x=>isoOf(new Date(x.start))===day).reduce((t,x)=>t+Math.round(x.ms/60000),0);
+  fok=fokusLive().filter(x=>isoOf(new Date(x.start))===day&&foBil(x)).reduce((t,x)=>t+Math.round(x.ms/60000),0);
  const rest=Math.max(0,pres-o.pause-unt-ges-fok);
  const warn=open?'Dienstende fehlt':(unt+ges>pres-o.pause&&pres>0?'Unterricht und Gespräche sind länger als der Dienst: Zeiten prüfen':'');
  return{o,pres,unt,ges,fok,rest,warn,open}}
@@ -1044,7 +1075,7 @@ function foStop(){const r=R.fokusRun;if(!r)return;const end=new Date(),ms=end-ne
  if(ms>=1000){const title=(r.title||'Fokus').trim();R.fokus.push({id:'z|'+uid(),ref:'',title,meta:'',tags:r.tags||[],next:false,start:r.start,end:end.toISOString(),ms});}
  save();foPush();render()}
 function foDrop(){if(!R.fokusRun||!confirm('Laufende Messung verwerfen?'))return;R.fokusRun=null;save();render()}
-function fokusLive(){return R.fokus.filter(x=>!x.del)}
+function fokusLive(){return R.fokus.filter(x=>!x.del&&foKeep(x))}
 /* Sitzung ändern oder löschen: gleiche Sitzungen mit anderer id (gleicher Start und gleiche Dauer) werden mitgenommen; Gelöschtes bleibt als Markierung, damit es auch im ToDo verschwindet */
 function foChange(id,ch){const x=R.fokus.find(y=>y.id===id);if(!x)return false;const now=new Date().toISOString();
  R.fokus.forEach(y=>{if(y!==x&&!y.del&&y.start===x.start&&y.ms===x.ms){y.del=true;y.ms=0;y.mod=now}});
@@ -1056,6 +1087,9 @@ function foSave(id){const row=document.querySelector('[data-sid="'+id.replace(/"
 const FO_WORK={evt:'EvT',herder:'Herder',job:'Job'};
 function foCatOf(t){t=String(t).toLowerCase();const m=[[/korrektur|korrigier|klassenarbeit|klausur/,'Korrektur'],[/vorbereit|planung|material|arbeitsblatt/,'Vorbereitung'],[/konferenz|gremi|sitzung|dienstbesprechung/,'Konferenz und Gremien'],[/nta|ao-sf|aosf|inklusion|gutachten|förderplan|foerderplan/,'Inklusion, NTA, AO-SF'],[/eltern|beratung|gespräch|gespraech/,'Beratung und Elterngespräche'],[/aufsicht|vertretung/,'Aufsicht und Vertretung'],[/fortbildung|fobi/,'Fortbildung'],[/organis|verwaltung|e-?mail|mails/,'Organisation'],[/unterricht|stunde/,'Unterricht']];
  for(const [re,c] of m)if(re.test(t)&&S.set.cats.includes(c))return c;return S.set.cats.includes('Sonstiges')?'Sonstiges':S.set.cats[0]}
+/* In Zeit gehört nur Dienstliches hin: Sitzungen aus dem ToDo mit EvT, Herder oder Job. Eigene Messungen aus Zeit (z|) bleiben, damit sie im ToDo für Punkte zählen. Alles andere (zum Beispiel Privat) wird nicht übernommen und nicht angezeigt. */
+function foKeep(x){return String(x.id).startsWith('z|')||foBil(x)}
+function foBil(x){return (x.tags||[]).some(t=>FO_WORK[String(t).toLowerCase()])}   /* nur Sitzungen mit EvT, Herder oder Job werden in Zeit bilanziert; im ToDo zählt jede Sitzung für Punkte */
 function foProps(){const used=new Set(R.fokusUsed),g={};
  fokusLive().forEach(x=>{if(used.has(x.id))return;const k=(x.tags||[]).map(t=>String(t).toLowerCase()).find(t=>FO_WORK[t]);if(!k)return;const d=isoOf(new Date(x.start)),key=d+'|'+k;
   const e=g[key]||(g[key]={key,date:d,tag:k,ms:0,ids:[],titles:[]});e.ms+=x.ms;e.ids.push(x.id);if(x.title&&!e.titles.includes(x.title))e.titles.push(x.title)});
@@ -1066,10 +1100,14 @@ function foAccept(i){const p=foProps()[i];if(!p)return;const u=Math.max(1,parseI
  S.entries.push({id:uid(),date:p.date,u,...(u===auto?{min:Math.round(p.ms/60000)}:{}),cat:($('#fp_c'+i)||{}).value||foCatOf(p.titles.join(' ')),school:($('#fp_s'+i)||{}).value||foSchoolOf(p.tag),note:('Fokus: '+p.titles.join(', ')).slice(0,200)});
  R.fokusUsed.push(...p.ids);save();render()}
 function foSkip(i){const p=foProps()[i];if(!p||!confirm('Diesen Vorschlag verwerfen? Es wird kein Eintrag angelegt.'))return;R.fokusUsed.push(...p.ids);save();render()}
-function foPull(){if(!LX)return;api('fokus/pull','POST').then(r=>{if(!r||!r.ok){if(r&&r.msg){ui.foMsg=r.msg;if(ui.tab==='fokus')render()}return}ui.foPulled=true;
- const keys=new Set(R.fokus.filter(x=>!x.del).map(x=>x.start+'|'+x.ms));let n=0,u=0;normFokus({fokus:r.rows}).fokus.forEach(x=>{const o=R.fokus.find(y=>y.id===x.id);if(o){if(String(x.mod||'')>String(o.mod||'')){Object.assign(o,x);if(!x.del)delete o.del;u++}}else if(x.del||!keys.has(x.start+'|'+x.ms)){R.fokus.push(x);if(!x.del)n++}});
- ui.foMsg=(n||u)?(n?n+' neue Sitzungen übernommen':'')+(n&&u?', ':'')+(u?u+' geänderte Sitzungen aktualisiert':'')+' (aus der ToDo-Tabelle).':'ToDo-Tabelle gelesen, nichts Neues ('+r.rows.length+' Zeilen dort'+(r.skipped?', '+r.skipped+' unlesbar übersprungen':'')+(r.last?', neueste Sitzung '+r.last.slice(0,10):'')+').';if(n||u)save();if(ui.tab==='fokus')render()}).catch(()=>{})}
-function foPush(){if(LX)api('fokus/push','POST',{rows:R.fokus.slice(-900)}).then(r=>{ui.foMsg=r&&r.msg||'';if(ui.tab==='fokus')render()}).catch(()=>{})}
+function foPull(){if(!LX&&!WEB)return;api('fokus/pull','POST').then(r=>{if(!r||!r.ok){if(r&&r.msg){ui.foMsg=r.msg;if(ui.tab==='fokus')render()}return}ui.foPulled=true;ui.foSheet={ids:new Set(r.rows.filter(x=>!x.del).map(x=>String(x.id))),keys:new Set(r.rows.filter(x=>!x.del).map(x=>x.start+'|'+x.ms))};
+ const keys=new Set(R.fokus.filter(x=>!x.del).map(x=>x.start+'|'+x.ms));let n=0,u=0;normFokus({fokus:r.rows}).fokus.forEach(x=>{const o=R.fokus.find(y=>y.id===x.id);if(o){if(String(x.mod||'')>String(o.mod||'')){Object.assign(o,x);if(!x.del)delete o.del;u++}}else if(foKeep(x)&&(x.del||!keys.has(x.start+'|'+x.ms))){R.fokus.push(x);if(!x.del)n++}});
+ const nb=R.fokus.length;R.fokus=R.fokus.filter(foKeep);if(R.fokus.length!==nb)save();
+ ui.foMsg=(n||u)?(n?n+' neue Sitzungen übernommen':'')+(n&&u?', ':'')+(u?u+' geänderte Sitzungen aktualisiert':'')+' (aus der ToDo-Tabelle).':'ToDo-Tabelle gelesen, nichts Neues ('+r.rows.length+' Zeilen dort'+(r.skipped?', '+r.skipped+' unlesbar übersprungen':'')+(r.last?', neueste Sitzung '+r.last.slice(0,10):'')+').';if(n||u)save();if(foUnsent().length&&!ui.foPushing)foPush();if(ui.tab==='fokus')render()}).catch(()=>{})}
+/* Sitzungen, die laut letztem Lesen noch nicht in der ToDo-Tabelle stehen (dort zählen sie als Punkte) */
+function foSent(x){const f=ui.foSheet;return !!f&&(f.ids.has(String(x.id))||f.keys.has(x.start+'|'+x.ms))}
+function foUnsent(){return ui.foSheet?fokusLive().filter(x=>!foSent(x)):[]}
+function foPush(){if(!LX&&!WEB)return;ui.foPushing=true;const rows=R.fokus.slice(-3000);api('fokus/push','POST',{rows}).then(r=>{ui.foPushing=false;ui.foMsg=r&&r.msg||'';if(r&&r.ok&&!ui.foSheet)foPull();if(r&&r.ok&&ui.foSheet)rows.forEach(x=>{if(!x.del){ui.foSheet.ids.add(String(x.id));ui.foSheet.keys.add(x.start+'|'+x.ms)}});if(ui.tab==='fokus')render()}).catch(()=>{ui.foPushing=false})}
 function vFokus(){const run=R.fokusRun,today=todayIso();
  const day=fokusLive().filter(x=>isoOf(new Date(x.start))===today).sort((a,b)=>a.start<b.start?1:-1);
  const sum=day.reduce((a,x)=>a+x.ms,0);
@@ -1079,9 +1117,9 @@ function vFokus(){const run=R.fokusRun,today=todayIso();
  ${run?`<p style="font-size:34px;margin:6px 0" id="fo_clock">${foFmt(Date.now()-new Date(run.start))}</p><p>${esc(run.title||'ohne Titel')}</p>
  <button class="b" onclick="foStop()">Beenden und speichern</button> <button class="g" onclick="foDrop()">Verwerfen</button>`
  :`<div class="bar"><input id="fo_t" placeholder="Woran arbeite ich?" style="min-width:260px" onkeydown="if(event.key==='Enter')foStart()"><select id="fo_g" title="Zählt als Arbeitszeit, wenn EvT, Herder oder Job gewählt ist"><option value="">ohne Zuordnung</option><option value="evt">EvT</option><option value="herder">Herder</option><option value="job">Job</option></select><button class="b" onclick="foStart()">Start</button></div>`}
- <p class="mut">Die Sitzungen werden mit den Zeitdaten gesichert${LX?' und, wenn eingerichtet, in das Blatt Fokus der ToDo-Tabelle geschrieben':''}. Punkte und Auswertung zeigt das ToDo.${ui.foMsg?'<br>'+esc(ui.foMsg):''}</p></div>
+ <p class="mut">Die Sitzungen werden mit den Zeitdaten gesichert${LX?' und, wenn eingerichtet, in das Blatt Fokus der ToDo-Tabelle geschrieben':''}. Jede Sitzung zählt im ToDo als Punkte, egal ob eine Zuordnung gewählt ist. In Zeit bilanziert (Arbeitszeit, Dienst) werden nur Sitzungen mit EvT, Herder oder Job. Aus dem ToDo werden nur diese Sitzungen übernommen; alles andere (zum Beispiel Privat) bleibt dort.${LX?(ui.foSheet?(foUnsent().length?'<br><b style="color:var(--bad)">'+foUnsent().length+' Sitzung(en) sind noch nicht in der ToDo-Tabelle</b> (werden alle 2 Minuten erneut geschickt; Google verbunden?).':'<br>Alle Sitzungen stehen in der ToDo-Tabelle.'):'<br>Stand der ToDo-Tabelle wird gelesen …'):''}${ui.foMsg?'<br>'+esc(ui.foMsg):''}</p></div>
  ${(()=>{const pr=foProps();return pr.length?`<div class="card"><h3>Vorschläge für die Arbeitszeit</h3><p class="mut">Sitzungen mit EvT, Herder oder Job. Ein Eintrag entsteht erst, wenn Sie bestätigen. Schulstunden sind auf ganze Stunden gerundet (eine Stunde = ${S.set.unit} Minuten).</p><table><tr><th>Datum</th><th>Zuordnung</th><th>Minuten</th><th>Schulstunden</th><th>Tätigkeit</th><th>Schule</th><th></th></tr>${pr.map((p,i)=>`<tr><td>${fmtDate(p.date)}</td><td>${esc(FO_WORK[p.tag])}</td><td>${foMin(p.ms)}</td><td><input id="fp_u${i}" type="number" min="1" step="1" style="width:60px" value="${Math.max(1,Math.round(p.ms/60000/S.set.unit))}"></td><td><select id="fp_c${i}">${S.set.cats.map(c=>`<option${c===foCatOf(p.titles.join(' '))?' selected':''}>${esc(c)}</option>`).join('')}</select></td><td><select id="fp_s${i}">${S.set.schools.map(c=>`<option${c===foSchoolOf(p.tag)?' selected':''}>${esc(c)}</option>`).join('')}</select></td><td><button class="b" onclick="foAccept(${i})">Eintragen</button> <button class="g" onclick="foSkip(${i})">Verwerfen</button></td></tr>`).join('')}</table></div>`:''})()}
- <div class="card"><h3>Heute: ${foMin(sum)} Minuten</h3>${day.length?`<table><tr><th>Von</th><th>Bis</th><th>Minuten</th><th>Titel</th><th>Zuordnung</th><th></th></tr>${day.map(x=>`<tr><td>${new Date(x.start).toTimeString().slice(0,5)}</td><td>${new Date(x.end).toTimeString().slice(0,5)}</td><td>${foMin(x.ms)}</td><td>${esc(x.title)}</td><td>${esc((x.tags||[]).join(', '))}</td><td><button class="g" onclick="foDel('${esc(x.id)}')">Löschen</button></td></tr>`).join('')}</table>`:'<p class="mut">Noch keine Sitzung heute.</p>'}</div>
+ <div class="card"><h3>Heute: ${foMin(sum)} Minuten</h3><p class="mut">Davon in Zeit bilanziert (EvT, Herder, Job): ${foMin(day.filter(foBil).reduce((a,x)=>a+x.ms,0))} Minuten. Im ToDo zählen alle ${foMin(sum)} Minuten für Punkte.</p>${day.length?`<table><tr><th>Von</th><th>Bis</th><th>Minuten</th><th>Titel</th><th>Zuordnung</th>${LX?'<th>ToDo</th>':''}<th></th></tr>${day.map(x=>`<tr><td>${new Date(x.start).toTimeString().slice(0,5)}</td><td>${new Date(x.end).toTimeString().slice(0,5)}</td><td>${foMin(x.ms)}</td><td>${esc(x.title)}</td><td>${esc((x.tags||[]).join(', '))}</td>${LX?`<td>${!ui.foSheet?'<span class="mut">…</span>':(foSent(x)?'⭐ Punkte':'<span style="color:var(--bad)">wartet</span>')}</td>`:''}<td><button class="g" onclick="foDel('${esc(x.id)}')">Löschen</button></td></tr>`).join('')}</table>`:'<p class="mut">Noch keine Sitzung heute.</p>'}</div>
  ${(()=>{const ds=Object.keys(days).sort().reverse().slice(0,14);if(!ds.length)return'';const inp='style="padding:3px 5px"';return`<div class="card"><h3>Sitzungen bearbeiten</h3><p class="mut">Dauer, Titel und Zuordnung (evt, herder, job …) nachträglich ändern. Bereits übernommene Arbeitszeit-Einträge ändern sich dadurch nicht.</p>${ds.map(d=>`<p style="margin:10px 0 2px"><b>${fmtDate(d)}</b> · ${foMin(days[d])} Minuten</p>`+fokusLive().filter(x=>isoOf(new Date(x.start))===d).sort((a,b)=>a.start<b.start?-1:1).map(x=>`<div data-sid="${esc(x.id)}" class="bar" style="margin:3px 0"><span style="width:44px">${new Date(x.start).toTimeString().slice(0,5)}</span><input data-f="min" type="number" min="1" value="${foMin(x.ms)}" style="width:70px" ${inp}> Min.<input data-f="title" value="${esc(x.title)}" placeholder="Titel" style="min-width:200px" ${inp}><input data-f="tags" value="${esc((x.tags||[]).join(', '))}" placeholder="Zuordnung" style="width:140px" ${inp}><button class="b" onclick="foSave(this.parentNode.dataset.sid)">Speichern</button><button class="g" onclick="foDel(this.parentNode.dataset.sid)">Löschen</button></div>`).join('')).join('')}</div>`})()}
  <div class="card"><h3>Letzte Tage</h3>${last.length?`<table>${last.map(d=>`<tr><td>${fmtDate(d)}</td><td>${foMin(days[d])} Minuten</td></tr>`).join('')}</table>`:'<p class="mut">Noch keine Sitzungen.</p>'}</div>`}
 setInterval(()=>{const c=$('#fo_clock');if(c&&R.fokusRun)c.textContent=foFmt(Date.now()-new Date(R.fokusRun.start))},500);
@@ -1089,20 +1127,59 @@ setInterval(()=>{const c=$('#fo_clock');if(c&&R.fokusRun)c.textContent=foFmt(Dat
 
 /* Planung: kommende Unterrichtsstunden mit Thema und Lernzeitaufgaben je Klasse. Geplantes zählt nirgends, bis es als gehalten bestätigt ist. */
 function tabBadge(id){let n=0;if(id==='gespraeche')n=gsDue();else if(id==='planung'||id==='unterricht'){const t=todayIso();n=R.ur.stunden.filter(x=>x.pl&&x.date<t).length}return n?` <b style="color:var(--bad)">(${n})</b>`:''}
+function plPaArt(v){const s=document.getElementById('pa_wd'),u=document.getElementById('pa_until_w');if(s)s.style.display=v==='serie'?'':'none';if(u)u.style.display=v==='serie'?'':'none'}
 function plF(k,v){ui.pf={...(ui.pf||{k:'',d:28}),[k]:v};render()}
 function plMode(){const m=($('#p_mode')||{}).value;document.querySelectorAll('.pl-s').forEach(e=>e.style.display=m==='std'?'':'none');document.querySelectorAll('.pl-a').forEach(e=>e.style.display=m==='aufg'?'':'none')}
 function plEdit(kind,id){ui.tab='unterricht';ui.ur='planung';ui.pedit={t:kind,id};ui.pmode=kind;render();scrollTo(0,0)}
-function plSave(){const g=i=>($('#'+i)||{}).value||'',t=todayIso(),mode=g('p_mode'),klasse=g('p_klasse').trim(),fach=g('p_fach').trim(),ed=ui.pedit&&ui.pedit.t===mode?ui.pedit.id:null;
+function plSave(keep){const g=i=>($('#'+i)||{}).value||'',t=todayIso(),mode=g('p_mode'),klasse=g('p_klasse').trim(),fach=g('p_fach').trim(),ed=ui.pedit&&ui.pedit.t===mode?ui.pedit.id:null;
  if(mode==='std'){const date=g('p_date'),n=parseFloat(g('p_n').replace(',','.'));if(!date){alert('Datum fehlt');return}
   const old=ed?R.ur.stunden.find(x=>x.id===ed):null;if(date<t&&!(old&&!old.pl)){alert('Planung betrifft kommende Tage. Eine Stunde in der Vergangenheit tragen Sie bitte unter Unterricht ein.');return}
   if(!(n>0)){alert('Anzahl der Schulstunden angeben');return}if(!klasse||(!(old&&old.src)&&!(g('p_inhalt').trim()||g('p_lza').trim()))){alert('Klasse und Thema (oder Lernzeitaufgabe) angeben');return}
-  const o={...(old||{}),id:old?old.id:uid(),date,slot:+g('p_slot')||0,n,klasse,fach,school:g('p_school'),status:old?old.status:'gehalten',inhalt:g('p_inhalt').trim(),lza:g('p_lza').trim(),min:old?old.min:0};if(old&&old.src)o.man=true;if(!old||old.pl)o.pl=true;
+  const o={...(old||{}),id:old?old.id:uid(),date,slot:+g('p_slot')||0,n,klasse,fach,school:g('p_school'),status:old?old.status:'gehalten',inhalt:g('p_inhalt').trim(),lza:g('p_lza').trim(),kn:g('p_kn').trim(),min:old?old.min:0};if(old&&old.src)o.man=true;if(!old||old.pl)o.pl=true;
+  const bl=gsBlockt(date,o.slot);if(bl&&!(old&&old.date===date&&old.slot===o.slot)){alert('Diese Stunde ist durch das Gespräch „'+bl.titel+'“ belegt (aus dienstlichen Gründen nicht planbar).');return}
   const i=R.ur.stunden.findIndex(x=>x.id===o.id);if(i>=0)R.ur.stunden[i]=o;else R.ur.stunden.push(o)}
  else{const von=g('p_von'),bis=g('p_bis'),titel=g('p_titel').trim(),old=ed?R.ur.aufg.find(x=>x.id===ed):null;if(!klasse||!titel){alert('Klasse und Aufgabe angeben');return}
   if(bis&&von&&bis<von){alert('Die Abgabe liegt vor dem Stellen der Aufgabe.');return}
   if((!old||old.status==='geplant')&&((von&&von<t)||(bis&&bis<t))){alert('Planung betrifft kommende Tage. Bitte ein Datum ab heute wählen.');return}
   const o={...(old||{}),id:old?old.id:uid(),klasse,fach,school:g('p_school'),titel,von,bis,note:g('p_note').trim(),status:old?old.status:'geplant'};const i=R.ur.aufg.findIndex(x=>x.id===o.id);if(i>=0)R.ur.aufg[i]=o;else R.ur.aufg.push(o)}
- ui.pedit=null;save();render()}
+ if(!keep)ui.pedit=null;ui.plMsg='';save();render();return true}
+/* Weiterblättern: geplante Stunden in kalendarischer Reihenfolge (Datum, dann Stunde), unabhängig von Filtern */
+function plOrder(){return R.ur.stunden.filter(x=>x.pl&&!x.ausgeplant).sort((a,b)=>a.date!==b.date?(a.date<b.date?-1:1):((a.slot||0)-(b.slot||0))||(a.id<b.id?-1:1))}
+function plNav(dir){const pe=ui.pedit;if(!pe||pe.t!=='std')return;const L=plOrder(),i=L.findIndex(x=>x.id===pe.id),j=i+dir;
+ if(i<0){ui.plMsg='Diese Stunde ist nicht mehr geplant.';ui.pedit=null;render();return}
+ if(j<0||j>=L.length){ui.plMsg=dir>0?'Das ist die letzte geplante Stunde.':'Das ist die erste geplante Stunde.';render();return}
+ ui.plMsg='';ui.pedit={t:'std',id:L[j].id};ui.pmode='std';render();const f=$('#p_inhalt');if(f)f.focus()}
+function plSaveNav(dir){const pe=ui.pedit;if(!pe||pe.t!=='std')return;const id=pe.id;if(!plSave(true))return;
+ if(!R.ur.stunden.some(x=>x.id===id&&x.pl))return;ui.pedit={t:'std',id};plNav(dir)}
+/* Pausenaufsicht: hat Uhrzeit von/bis, steht im Kalender (wie Gespräche). Standard zählt sie nicht als Unterricht; mit zaehlt 0,5 zählt sie als halbe Stunde, sobald sie erledigt ist. Serien (wöchentlich) erzeugen Einzeltermine; Vertretungen sind einmalig. */
+function paNeu(o){return{id:uid(),status:'geplant',evId:'',calId:'',stdId:'',serie:'',...o}}
+function paSync(x){if(!LX||!R.gs.cal.id)return Promise.resolve();const cal=R.gs.cal,tz=Intl.DateTimeFormat().resolvedOptions().timeZone||'Europe/Berlin';
+ const del=()=>x.evId&&x.calId?api('kal/del','POST',{calId:x.calId,evId:x.evId}).then(r=>{if(r&&r.ok){x.evId='';x.calId=''}}):Promise.resolve();
+ if(x.status!=='geplant')return del();
+ const upd=!!(x.evId&&x.calId===cal.id);
+ const ev={summary:'Pausenaufsicht'+(x.ort?' '+x.ort:''),description:x.note||'',start:{dateTime:x.date+'T'+x.von+':00',timeZone:tz},end:{dateTime:x.date+'T'+x.bis+':00',timeZone:tz}};
+ return(x.evId&&x.calId&&x.calId!==cal.id?del():Promise.resolve()).then(()=>api('kal/put','POST',{calId:cal.id,evId:upd?x.evId:'',ev})).then(r=>{if(r&&r.ok){x.evId=r.evId;x.calId=cal.id}else ui.kaMsg=(r&&r.msg)||'Kalender nicht erreicht'}).catch(()=>{ui.kaMsg='Keine Verbindung zur App.'})}
+function paSyncAlle(list){return list.reduce((p,x)=>p.then(()=>paSync(x)),Promise.resolve()).then(()=>{save();render()})}
+function paDelKal(x){if(LX&&x.evId&&x.calId)api('kal/del','POST',{calId:x.calId,evId:x.evId})}
+function paSerieAnlegen(wd,von,bis,ort,note,zaehlt,from,until){
+ if(from<todayIso()){alert('Die Serie bitte ab heute beginnen lassen.');return}
+ const end=until||addDays(from,182);if(end<from){alert('Das Ende liegt vor dem Start.');return}
+ const se={id:uid(),wd,von,bis,ort,note,zaehlt,from,until:until||''};R.ur.pser=(R.ur.pser||[]).concat([se]);
+ const neu=[];for(let d=from;d<=end;d=addDays(d,1)){if(dOf(d).getDay()===wd&&!dnFree(d))neu.push(paNeu({date:d,von,bis,ort,note,zaehlt,serie:se.id}))}
+ R.ur.paus=R.ur.paus.concat(neu);ui.paMsg='Serie angelegt: '+neu.length+' Termine (ohne Ferien und freie Tage).';save();paSyncAlle(neu)}
+function plPausSave(){const g=i=>(($('#'+i)||{}).value||'').trim();const art=g('pa_art'),von=g('pa_von'),bis=g('pa_bis'),ort=g('pa_ort'),note=g('pa_note'),z=+g('pa_z')||0,d=g('pa_date');
+ if(!d){alert('Datum fehlt');return}if(d<todayIso()){alert('Bitte ein Datum ab heute wählen.');return}
+ if(!von||!bis||bis<=von){alert('Bitte Uhrzeit von und bis angeben (bis nach von).');return}
+ if(art==='serie'){paSerieAnlegen(+g('pa_wd'),von,bis,ort,note,z,d,g('pa_until'));return}
+ const x=paNeu({date:d,von,bis,ort,note,zaehlt:z});R.ur.paus.push(x);ui.paMsg='Eingetragen.';save();paSyncAlle([x])}
+function paErledigt(id){const x=R.ur.paus.find(y=>y.id===id);if(!x)return;
+ if(x.status==='erledigt'){x.status='geplant';if(x.stdId){R.ur.stunden=R.ur.stunden.filter(s=>s.id!==x.stdId);x.stdId=''}}
+ else{x.status='erledigt';if(x.zaehlt>0&&!x.stdId){const s={id:uid(),date:x.date,slot:0,n:x.zaehlt,klasse:'Pausenaufsicht',fach:'',school:x.ort,status:'gehalten',inhalt:'Pausenaufsicht '+x.von+'–'+x.bis+(x.note?': '+x.note:''),lza:'',min:0};x.stdId=s.id;R.ur.stunden.push(s)}}
+ paSyncAlle([x])}
+function paDel(id){if(!confirm('Diese Pausenaufsicht löschen?'))return;const x=R.ur.paus.find(y=>y.id===id);if(!x)return;paDelKal(x);R.ur.paus=R.ur.paus.filter(y=>y.id!==id);save();render()}
+function paSerieDel(sid){if(!confirm('Die Serie löschen? Vergangene Termine bleiben erhalten, zukünftige offene Termine werden entfernt.'))return;
+ const t=todayIso(),weg=R.ur.paus.filter(x=>x.serie===sid&&x.date>=t&&x.status==='geplant');weg.forEach(paDelKal);
+ R.ur.paus=R.ur.paus.filter(x=>!weg.includes(x));R.ur.pser=(R.ur.pser||[]).filter(x=>x.id!==sid);ui.paMsg=weg.length+' Termine entfernt.';save();render()}
 function plHeld(id){const x=R.ur.stunden.find(y=>y.id===id);if(!x)return;delete x.pl;x.status='gehalten';ui.um=x.date.slice(0,7);save();render()}
 function plStatus(id,st){const x=R.ur.stunden.find(y=>y.id===id);if(!x)return;delete x.pl;x.status=st;ui.um=x.date.slice(0,7);save();render()}
 function plDelStd(id){if(!confirm('Diese geplante Stunde löschen?'))return;R.ur.stunden=R.ur.stunden.filter(x=>x.id!==id);save();render()}
@@ -1114,21 +1191,24 @@ function vPlanung(){const t=todayIso(),U=R.ur,f=ui.pf||{k:'',d:28},pe=ui.pedit,e
  <datalist id="p_kl">${kl.map(k=>`<option>${esc(k)}</option>`).join('')}</datalist><datalist id="p_fa">${fa.map(k=>`<option>${esc(k)}</option>`).join('')}</datalist>
  <div class="bar pl-s"><input type="date" id="p_date" min="${t}" value="${sv.date}"><label>Stunde <select id="p_slot"><option value="0">–</option>${[1,2,3,4,5,6,7,8].map(i=>`<option ${sv.slot===i?'selected':''}>${i}</option>`).join('')}</select></label><label>Anzahl Schulstunden <input id="p_n" type="number" step="0.5" min="0.5" value="${sv.n}" style="width:70px"></label></div>
  <div class="bar pl-s"><input id="p_inhalt" placeholder="Unterrichtsthema" value="${esc(sv.inhalt)}" style="min-width:300px"><input id="p_lza" placeholder="Lernzeitaufgabe zu dieser Stunde (optional)" value="${esc(sv.lza)}" style="min-width:260px"></div>
+ <div class="bar pl-s"><input id="p_kn" placeholder="Kurznotiz (optional, erscheint in der Übersicht)" value="${esc(sv.kn||'')}" style="min-width:520px"></div>
  <div class="bar pl-a"><label>Wird gestellt am <input type="date" id="p_von" min="${t}" value="${av.von}" style="width:auto"></label><label>Abgabe bis <input type="date" id="p_bis" min="${t}" value="${av.bis}" style="width:auto"></label></div>
  <div class="bar pl-a"><input id="p_titel" placeholder="Lernzeitaufgabe" value="${esc(av.titel)}" style="min-width:320px"><input id="p_note" placeholder="Notiz (optional)" value="${esc(av.note)}" style="min-width:240px"></div>
- <button class="b" onclick="plSave()">${pe?'Änderung speichern':'Eintragen'}</button>${pe?' <button class="g" onclick="ui.pedit=null;render()">Abbrechen</button>':''}<p class="mut">Hier steht nur Künftiges. Eine geplante Stunde zählt weder im Deputat noch in den Berichten, bis Sie sie als gehalten bestätigen. In den Google Kalender gehen nur terminierte Gespräche.</p></div>`;
+ <button class="b" onclick="plSave()">${pe?'Änderung speichern':'Eintragen'}</button>${pe?' <button class="g" onclick="ui.pedit=null;render()">Abbrechen</button>':''}${pe&&pe.t==='std'?` <button class="g" title="Alt+Pfeil links" onclick="plNav(-1)">← Vorherige</button> <button class="g" title="Alt+Pfeil rechts" onclick="plNav(1)">Weiter →</button> <button class="b" title="Speichern und zur nächsten Stunde" onclick="plSaveNav(1)">Speichern und weiter →</button>${ui.plMsg?` <span class="mut">${esc(ui.plMsg)}</span>`:''}`:''}<p class="mut">Hier steht nur Künftiges. Eine geplante Stunde zählt weder im Deputat noch in den Berichten, bis Sie sie als gehalten bestätigen. In den Google Kalender gehen nur terminierte Gespräche.</p></div>`;
  const kf=x=>urFOk(x,{k:f.k||'',f:f.f||'',s:f.s||'',l:f.l||'',q:f.q||'',st:'',m:''}),end=f.d?addDays(t,f.d):'9999-12-31';
- const over=U.stunden.filter(x=>x.pl&&x.date<t&&kf(x)).sort((a,b)=>a.date<b.date?-1:1);
- const overC=over.length?`<div class="card" style="border-color:var(--bad)"><h3>Noch zu klären (${over.length})</h3><p class="mut">Diese geplanten Stunden liegen in der Vergangenheit. Bitte den Status festlegen; erst dann zählen sie.</p><table>${over.map(x=>`<tr><td>${fmtDate(x.date)}</td><td>${x.slot||''}</td><td>${esc(x.klasse)} ${esc(x.fach)} <span class="mut">${esc(urSch(x))}</span></td><td>${esc(x.inhalt)}</td><td><button class="b" onclick="plHeld('${x.id}')">Gehalten</button> <button class="g" onclick="plStatus('${x.id}','ausfall')">Entfall</button> <button class="g" onclick="plStatus('${x.id}','dienst')">Dienstlich</button> <button class="g" onclick="plStatus('${x.id}','krank')">Erkrankt</button> <button class="g" onclick="plEdit('std','${x.id}')">Ändern</button></td></tr>`).join('')}</table></div>`:'';
- const items=[];U.stunden.filter(x=>x.pl&&x.date>=t&&x.date<=end&&kf(x)).forEach(x=>items.push({d:x.date,s:x.slot||0,h:`<tr><td>${fmtDate(x.date)}</td><td>${x.slot||''}</td><td>Stunde${x.n!==1?' ('+urFmt(x.n)+')':''}</td><td>${esc(x.klasse)}</td><td>${esc(x.fach)}</td><td>${esc(urSch(x))}</td><td>${esc(x.inhalt)}${x.gone?' <b style="color:var(--bad)">nicht mehr im ToDo</b>':''}</td><td>${esc(x.lza)}</td><td>${x.date<=t?`<button class="b" onclick="plHeld('${x.id}')">Gehalten</button> `:''}<button class="g" onclick="plEdit('std','${x.id}')">Ändern</button> <button class="g" onclick="plDelStd('${x.id}')">Löschen</button></td></tr>`}));
+ const over=U.stunden.filter(x=>x.pl&&!x.ausgeplant&&x.date<t&&kf(x)).sort((a,b)=>a.date<b.date?-1:1);
+ const overC=over.length?`<div class="card" style="border-color:var(--bad)"><h3>Noch zu klären (${over.length})</h3><p class="mut">Diese geplanten Stunden liegen in der Vergangenheit. Bitte den Status festlegen; erst dann zählen sie.</p><table>${over.map(x=>`<tr><td>${fmtDate(x.date)}</td><td>${stdTxt(x)}</td><td>${esc(x.klasse)} ${esc(x.fach)} <span class="mut">${esc(urSch(x))}</span></td><td>${esc(x.inhalt)}</td><td><button class="b" onclick="plHeld('${x.id}')">Gehalten</button> <button class="g" onclick="plStatus('${x.id}','ausfall')">Entfall</button> <button class="g" onclick="plStatus('${x.id}','dienst')">Dienstlich</button> <button class="g" title="Abwesenheit erfasst, zählt statistisch als gehalten" onclick="plStatus('${x.id}','dienstgrund')">Entfall aus dienstl. Gründen</button> <button class="g" onclick="plStatus('${x.id}','krank')">Erkrankt</button> <button class="g" onclick="plEdit('std','${x.id}')">Ändern</button></td></tr>`).join('')}</table></div>`:'';
+ const items=[];U.stunden.filter(x=>x.pl&&x.date>=t&&x.date<=end&&kf(x)).forEach(x=>items.push({d:x.date,s:x.slot||0,h:`<tr><td>${fmtDate(x.date)}</td><td>${stdTxt(x)}</td><td>Stunde${x.n!==1?' ('+urFmt(x.n)+')':''}</td><td>${esc(x.klasse)}</td><td>${esc(x.fach)}</td><td>${esc(urSch(x))}</td><td>${esc(x.inhalt)}${x.gone?' <b style="color:var(--bad)">nicht mehr im ToDo</b>':''}${x.ausgeplant?' <b style="color:var(--bad)">ausgeplant (dienstlich)</b>':''}${x.kn?`<div class="mut" style="font-size:.9em">Notiz: ${esc(x.kn)}</div>`:''}</td><td>${esc(x.lza)}</td><td>${x.date<=t?`<button class="b" onclick="plHeld('${x.id}')">Gehalten</button> <button class="g" title="Abwesenheit erfasst, zählt statistisch als gehalten" onclick="plStatus('${x.id}','dienstgrund')">Entfall aus dienstl. Gründen</button> `:''}${x.ausgeplant?`<button class="b" onclick="gsAufheben('${x.id}')">Wieder planbar</button> `:''}<button class="g" onclick="plEdit('std','${x.id}')">Ändern</button> <button class="g" onclick="plDelStd('${x.id}')">Löschen</button></td></tr>`}));
  U.aufg.filter(x=>x.status==='geplant'&&kf(x)&&((x.von||x.bis||'')<=end)).forEach(x=>items.push({d:x.von||x.bis||'9999-12-30',s:-1,h:`<tr><td>${x.von?fmtDate(x.von):'<i>ohne Datum</i>'}</td><td></td><td>Lernzeitaufgabe</td><td>${esc(x.klasse)}</td><td>${esc(x.fach)}</td><td>${esc(urSch(x))}</td><td>${esc(x.titel)}${x.note?' <span class="mut">('+esc(x.note)+')</span>':''}</td><td>${x.bis?'Abgabe '+fmtDate(x.bis):''}</td><td><button class="b" onclick="plAufgSet('${x.id}','gestellt')">Gestellt</button> <button class="g" onclick="plEdit('aufg','${x.id}')">Ändern</button> <button class="g" onclick="plAufgDel('${x.id}')">Löschen</button></td></tr>`}));
+ (R.ur.paus||[]).filter(x=>(x.date>=t||x.status==='geplant')&&x.date<=end&&true).forEach(x=>{const tag=x.serie?' · Serie':'';items.push({d:x.date,s:100+(+x.von.slice(0,2))*60+(+x.von.slice(3,5)),h:`<tr style="${x.status==='erledigt'?'opacity:.5':''}"><td>${fmtDate(x.date)}</td><td>${x.von}–${x.bis}</td><td>Pausenaufsicht${x.zaehlt?' (½ Std.)':''}${tag}</td><td></td><td></td><td>${esc(x.ort)}</td><td>${esc(x.note)}${x.status==='erledigt'?' <b>erledigt</b>':''}</td><td></td><td><button class="${x.status==='erledigt'?'g':'b'}" onclick="paErledigt('${x.id}')">${x.status==='erledigt'?'Wieder offen':'Erledigt'}</button> <button class="g" onclick="paDel('${x.id}')">Löschen</button>${x.serie?` <button class="g" onclick="paSerieDel('${x.serie}')">Serie löschen</button>`:''}</td></tr>`})});
  items.sort((a,b)=>a.d<b.d?-1:a.d>b.d?1:a.s-b.s);const wk={};items.forEach(x=>{const w=x.d>'9999'?'9999':urWeekStart(x.d);(wk[w]=wk[w]||[]).push(x)});
- const th='<tr><th>Datum</th><th>Std.</th><th>Art</th><th>Klasse</th><th>Fach</th><th>Schule</th><th>Thema oder Aufgabe</th><th>Lernzeitaufgabe</th><th></th></tr>';
+ const th='<tr><th>Datum</th><th>Std. / Zeit</th><th>Art</th><th>Klasse</th><th>Fach</th><th>Schule</th><th>Thema oder Aufgabe</th><th>Lernzeitaufgabe</th><th></th></tr>';
  const weeks=Object.keys(wk).sort().map(w=>`<h4 style="margin:12px 0 4px">${w==='9999'?'Ohne Datum':'Woche ab '+fmtDate(w)}</h4><table>${th}${wk[w].map(x=>x.h).join('')}</table>`).join('');
  const gest=U.aufg.filter(x=>x.status==='gestellt'&&kf(x)).sort((a,b)=>(a.bis||'9999')<(b.bis||'9999')?-1:1),byK={};gest.forEach(x=>(byK[x.klasse]=byK[x.klasse]||[]).push(x));
  const gestC=gest.length?`<div class="card"><h3>Gestellte Lernzeitaufgaben je Klasse</h3>${Object.keys(byK).sort((a,b)=>a.localeCompare(b,'de',{numeric:true})).map(k=>`<h4 style="margin:8px 0 4px">${esc(k)}</h4><table>${byK[k].map(x=>`<tr><td>${esc(x.fach)}</td><td>${esc(x.titel)}</td><td>${x.bis?(x.bis<t?'<b style="color:var(--bad)">Abgabe war '+fmtDate(x.bis)+'</b>':'Abgabe '+fmtDate(x.bis)):''}</td><td><button class="b" onclick="plAufgSet('${x.id}','erledigt')">Erledigt</button> <button class="g" onclick="plAufgSet('${x.id}','geplant')">Zurück zu geplant</button> <button class="g" onclick="plEdit('aufg','${x.id}')">Ändern</button></td></tr>`).join('')}</table>`).join('')}</div>`:'';
  const bar=`<div class="card noprint"><div class="bar"><label>Klasse <select onchange="plF('k',this.value)">${urFOpt(kl,f.k)}</select></label><label>Fach <select onchange="plF('f',this.value)">${urFOpt(fa,f.f)}</select></label><label>Schule <select onchange="plF('s',this.value)">${urFOpt(S.set.schools,f.s)}</select></label><label>Lernzeitaufgabe <select onchange="plF('l',this.value)">${[['','alle'],['mit','mit Lernzeitaufgabe'],['ohne','ohne Lernzeitaufgabe']].map(a=>`<option value="${a[0]}" ${f.l===a[0]?'selected':''}>${a[1]}</option>`).join('')}</select></label><label>Zeitraum <select onchange="plF('d',+this.value)">${[[14,'nächste 2 Wochen'],[28,'nächste 4 Wochen'],[90,'nächste 3 Monate'],[0,'alles']].map(o=>`<option value="${o[0]}" ${f.d===o[0]?'selected':''}>${o[1]}</option>`).join('')}</select></label><input placeholder="Suche" value="${esc(f.q||'')}" style="min-width:200px" onchange="plF('q',this.value)"><button class="g" onclick="ui.pf={k:'',d:28};render()">Filter zurücksetzen</button></div></div>`;
- const out=form+bar+overC+`<div class="card"><h3>Kommende Wochen</h3>${weeks||'<p class="mut">Nichts geplant.</p>'}</div>`+gestC;if(ui.plIn){ui.plIn=0;return out}$('#main').innerHTML=out;plMode()}
+ const pausForm=`<div class="card"><h3>Pausenaufsicht eintragen</h3><p class="mut">Mit Uhrzeit wie eine Unterrichtsstunde im Kalender. Standard: zählt nicht als Unterricht. „zählt halbe Stunde“ rechnet ½ Unterrichtsstunde, sobald sie erledigt ist.</p><div class="bar"><select id="pa_art" onchange="plPaArt(this.value)"><option value="einmal">einmalig (Vertretung)</option><option value="serie">wöchentlich (Serie)</option></select><input type="date" id="pa_date" min="${t}" value="${addDays(t,1)}" title="Datum (bei der Serie: Startdatum)"><select id="pa_wd" title="Wochentag der Serie" style="display:none">${['Mo','Di','Mi','Do','Fr'].map((w,i)=>`<option value="${i+1}">${w}</option>`).join('')}</select><label>von <input type="time" id="pa_von" value="10:00"></label><label>bis <input type="time" id="pa_bis" value="10:15"></label><select id="pa_z"><option value="0">zählt nicht</option><option value="0.5">zählt halbe Stunde</option></select></div><div class="bar"><input id="pa_ort" placeholder="Ort oder Schule" style="min-width:200px"><input id="pa_note" placeholder="Notiz (optional)" style="min-width:200px"><span id="pa_until_w" style="display:none"><label>Serie endet am <input type="date" id="pa_until" title="leer = 26 Wochen"></label></span><button class="b" onclick="plPausSave()">Eintragen</button></div>${ui.paMsg?`<p class="mut">${esc(ui.paMsg)}</p>`:''}</div>`;
+ const out=zeitenInfo()+form+pausForm+bar+overC+`<div class="card"><h3>Kommende Wochen</h3>${weeks||'<p class="mut">Nichts geplant.</p>'}</div>`+gestC;if(ui.plIn){ui.plIn=0;return out}$('#main').innerHTML=out;plMode()}
 
 /* Gespräche */
 function gsEnd(g){const [h,m]=g.time.split(':').map(Number),t=h*60+m+g.min,d=Math.min(t,1439);return pad(Math.floor(d/60))+':'+pad(d%60)}
@@ -1165,7 +1245,7 @@ function vGespraeche(){const G=R.gs,e=ui.gedit?G.list.find(x=>x.id===ui.gedit):n
  const bar=`<div class="bar" id="g_sub">${GS_SUB.map(s=>`<button class="${sub===s[0]?'b':'g'}" onclick="ui.gedit=null;ui.gsub='${s[0]}';render()">${s[1]}${ST[s[0]]?' ('+cnt(s[0])+')':''}</button>`).join('')}${visChk()}</div>`;
  const due=gsDue(),banner=due?`<div class="card" style="border-color:var(--bad)"><b style="color:var(--bad)">${due} Gespräch${due===1?'':'e'} auf der Warteliste zur Wiedervorlage fällig.</b> Bitte einen Termin setzen oder die Wiedervorlage verschieben.</div>`:'';
  const sd=(a,b)=>(a.date+a.time)<(b.date+b.time)?-1:1;
- const row=x=>`<tr${x.status==='geplant'&&x.date<t?' style="background:rgba(179,64,47,.08)"':''}><td>${fmtDate(x.date)}</td><td>${x.time+'–'+gsEnd(x)}</td><td>${x.min}</td><td>${mk('art',x.art)}${esc(x.art)}</td><td>${esc(x.titel)}</td><td>${esc(x.school||urDef())}</td><td>${x.status==='geplant'?gsWvIcon(x)+' ':''}${GS_ST[x.status]}${x.evId?' · im Kalender':''}${x.status==='geplant'&&x.date<t?' · <b style="color:var(--bad)">vorbei, bitte klären</b>':''}</td><td>${x.status==='geplant'?`<button class="b" onclick="gsSet('${x.id}','gefuehrt')">Geführt</button> <button class="g" onclick="gsSet('${x.id}','ausgefallen')">Ausgefallen</button> `:''}${x.status==='geplant'||x.status==='ausgefallen'?`<button class="g" onclick="gsToWait('${x.id}')" title="Termin aufheben, Kalendereintrag entfernen">Auf die Warteliste</button> `:''}${x.status==='gefuehrt'?`<button class="b" onclick="gsFolgeManuell('${x.id}')" title="Legt dieses Thema als neuen Eintrag auf die Warteliste. Das geführte Gespräch bleibt in Arbeitszeit und Berichten erhalten.">Wiedervorlage</button> `:''}<button class="g" onclick="gsEdit('${x.id}')">Ändern</button> <button class="g" onclick="gsDel('${x.id}')">Löschen</button></td></tr>`;
+ const row=x=>`<tr${x.status==='geplant'&&x.date<t?' style="background:rgba(179,64,47,.08)"':''}><td>${fmtDate(x.date)}</td><td>${x.time+'–'+gsEnd(x)}</td><td>${x.min}</td><td>${mk('art',x.art)}${esc(x.art)}</td><td>${esc(x.titel)}</td><td>${esc(x.school||urDef())}</td><td>${x.status==='geplant'?gsWvIcon(x)+' ':''}${GS_ST[x.status]}${x.evId?' · im Kalender':''}${x.status==='geplant'&&x.date<t?' · <b style="color:var(--bad)">vorbei, bitte klären</b>':''}</td><td>${x.date&&x.time&&(x.status==='geplant'||x.status==='gefuehrt')?`<button class="g" title="Parallele Stunden aus dienstlichen Gründen ausplanen" onclick="gsAusplanen('${x.id}')">Stunden ausplanen</button> `:''}${x.status==='geplant'?`<button class="b" onclick="gsSet('${x.id}','gefuehrt')">Geführt</button> <button class="g" onclick="gsSet('${x.id}','ausgefallen')">Ausgefallen</button> `:''}${x.status==='geplant'||x.status==='ausgefallen'?`<button class="g" onclick="gsToWait('${x.id}')" title="Termin aufheben, Kalendereintrag entfernen">Auf die Warteliste</button> `:''}${x.status==='gefuehrt'?`<button class="b" onclick="gsFolgeManuell('${x.id}')" title="Legt dieses Thema als neuen Eintrag auf die Warteliste. Das geführte Gespräch bleibt in Arbeitszeit und Berichten erhalten.">Wiedervorlage</button> `:''}<button class="g" onclick="gsEdit('${x.id}')">Ändern</button> <button class="g" onclick="gsDel('${x.id}')">Löschen</button></td></tr>`;
  const hd='<tr><th>Datum</th><th>Zeit</th><th>Min.</th><th>Art</th><th>Titel</th><th>Schule</th><th>Status</th><th></th></tr>';
  const wrow=x=>{const dueX=x.wv&&x.wv<=t,iw='style="width:auto;padding:3px 5px"';return`<tr><td><input type="date" value="${x.wv}" ${iw} title="Wiedervorlage: erinnert nur, legt keinen Termin fest" onchange="gsWv('${x.id}',this.value)">${dueX?' <b style="color:var(--bad)">fällig</b>':''}</td><td>${x.min}</td><td>${mk('art',x.art)}${esc(x.art)}</td><td>${esc(x.titel)}${x.von&&R.gs.list.find(y=>y.id===x.von)?' <span class="mut">(Folge des Gesprächs vom '+fmtDate(R.gs.list.find(y=>y.id===x.von).date)+')</span>':''}</td><td>${esc(x.school||urDef())}</td><td><input type="date" id="wd_${x.id}" min="${t}" ${iw}> <input type="time" id="wt_${x.id}" value="${x.time}" ${iw}> <button class="b" onclick="gsTermin('${x.id}')">Termin setzen</button></td><td><button class="g" onclick="gsEdit('${x.id}')">Ändern</button> <button class="g" onclick="gsDel('${x.id}')">Löschen</button></td></tr>`};
  const filt=k=>{const src=G.list.filter(x=>x.status===ST[k]),ms=[...new Set(src.map(x=>(x.date||'').slice(0,7)).filter(Boolean))].sort().reverse();
@@ -1253,15 +1333,136 @@ function dlRep(kind){const p=period(),g=ui.rep==='gespraeche',Q=x=>'"'+String(x)
   else txt=`\\documentclass[11pt,a4paper]{article}\n\\usepackage[utf8]{inputenc}\\usepackage[T1]{fontenc}\\usepackage{lmodern}\\usepackage{booktabs}\\usepackage{longtable}\\usepackage[a4paper,margin=2.2cm]{geometry}\n\\IfFileExists{ngerman.ldf}{\\usepackage[ngerman]{babel}}{}\n\\begin{document}\n\\section*{Unterrichtsbericht ${T(p.label)}${ui.rsch?' – '+T(ui.rsch):''}}\nZeitraum ${fmtDate(p.a)} bis ${fmtDate(p.b)}. Gehalten: ${urFmt(r.ist)} Schulstunden, ${r.min} Minuten. Mehrarbeit ${urFmt(r.mehr)}, davon auszahlbar ${urFmt(r.pay)}.\\par\\medskip\n\\begin{tabular}{lrrrrr}\\toprule Monat & Tage & Soll & Ist & Mehrarbeit & Auszahlbar\\\\\\midrule\n${r.mo.map(m=>`${MN[+m.ym.slice(5)-1]} ${m.ym.slice(0,4)} & ${m.days} & ${urFmt(m.eff)} & ${urFmt(m.ist)} & ${urFmt(m.mehr)} & ${m.pay>0?urFmt(m.pay):''}\\\\`).join('\n')}\n\\bottomrule\\end{tabular}\n\\subsection*{Einzelnachweis}\n\\begin{longtable}{lrllp{3cm}p{3cm}}\\toprule Datum & Std. & Klasse & Fach & Inhalt & Lernzeitaufgabe\\\\\\midrule\\endhead\n${r.L.map(x=>`${x.date.slice(8)}.${x.date.slice(5,7)}.${x.date.slice(0,4)} & ${urFmt(x.n)} & ${T(x.klasse)} & ${T(x.fach)} & ${T(x.inhalt)} & ${T(x.lza)}\\\\`).join('\n')}\n\\bottomrule\\end{longtable}\n\\end{document}\n`}
  down(txt,name+(kind==='csv'?'.csv':'.tex'),'text/plain')}
 
+const WS_H={folder:'Seifferts Zeit',file:'zeit-daten.json',app:'seifferts-zeit',valid:d=>d&&typeof d==='object'&&(Array.isArray(d.abr)||Array.isArray(d.entries)),empty:()=>!R.abr.some(a=>a.entries&&a.entries.length)&&R.abr.length<=1,apply:d=>{R=normRoot(d);S=R.abr.find(a=>a.id===R.cur)||R.abr[0];save();render()}};
+/* Handy und Browser ohne Linux-App: Anmeldung bei Google, Zwischenspeichern im Gerät, Abgleich mit Drive und der ToDo-Tabelle.
+   Alles wird sofort im Gerät gespeichert (auch ohne Netz). Sobald angemeldet und online, geht der Stand nach Drive (gleiche Datei wie die Linux-App). */
+const WS={cid:'22658520266-72537b3ef6bi63gmfaavt4r5snnjv0ln.apps.googleusercontent.com',key:KEY+'_web',busy:false,msg:'',err:false,quiet:false,timer:null};
+const WD_API='https://www.googleapis.com/drive/v3',WU_API='https://www.googleapis.com/upload/drive/v3',WSH_API='https://sheets.googleapis.com/v4/spreadsheets';
+function wsGet(){try{return JSON.parse(localStorage.getItem(WS.key))||{}}catch(e){return{}}}
+function wsSet(o){try{localStorage.setItem(WS.key,JSON.stringify(Object.assign(wsGet(),o)))}catch(e){}}
+function wsTok(){const s=wsGet();return s.tok&&s.exp>Date.now()?s.tok:null}
+function wsSid(){const v=String(wsGet().ssid||localStorage.getItem('ssid')||'').trim();return /^[A-Za-z0-9_-]{10,}$/.test(v)?v:''}
+function wsStatus(){const st=wsGet(),tok=wsTok();let label;
+ if(WS.busy)label='Abgleich läuft';else if(WS.err)label='Fehler';
+ else if(tok)label='verbunden'+(st.dirty?', Änderungen offen':'');
+ else label='anmelden'+(st.dirty?' (im Gerät gespeichert, noch nicht in Drive)':'');
+ return{state:tok&&!WS.err?'ok':'login',label,last:st.last||'',msg:WS.msg}}
+function wsRefresh(){ui.drive=wsStatus();chipShow();if(ui.tab==='daten')driveCard()}
+function wsMsg(t,err){WS.msg=t||'';WS.err=!!err;wsRefresh()}
+/* Änderung: im Gerät gespeichert (macht save() selbst), jetzt als offen markieren und bald abgleichen */
+function wsDirty(){if(WS.quiet)return;wsSet({dirty:true});ui.drive=wsStatus();chipShow();clearTimeout(WS.timer);if(wsTok())WS.timer=setTimeout(wsAuto,6000)}
+function wsGis(){return new Promise((res,rej)=>{if(window.google&&google.accounts&&google.accounts.oauth2)return res();const s=document.createElement('script');s.src='https://accounts.google.com/gsi/client';s.onload=()=>res();s.onerror=()=>rej(new Error('Google ist nicht erreichbar (kein Netz?)'));document.head.appendChild(s)})}
+async function wsLogin(){
+ try{await wsGis()}catch(e){wsMsg(e.message,true);return false}
+ return new Promise(res=>{
+  try{google.accounts.oauth2.initTokenClient({client_id:wsGet().cid||WS.cid,scope:'https://www.googleapis.com/auth/drive.file https://www.googleapis.com/auth/spreadsheets',
+   callback:r=>{if(r.error||!r.access_token){wsMsg('Anmeldung fehlgeschlagen: '+(r.error||'kein Token'),true);res(false);return}
+    wsSet({tok:r.access_token,exp:Date.now()+((+r.expires_in||3300)-120)*1000});wsMsg('',false);res(true)},
+   error_callback:e=>{wsMsg('Anmeldung abgebrochen oder blockiert ('+((e&&e.type)||'')+')',true);res(false)}}).requestAccessToken({prompt:''})}
+  catch(e){wsMsg('Anmeldung nicht möglich: '+e,true);res(false)}})}
+async function wsReq(method,url,body,ctype,raw){
+ const tok=wsTok();if(!tok){const e=new Error('nicht angemeldet');e.status=401;throw e}
+ const h={Authorization:'Bearer '+tok};let b=body;
+ if(body!==undefined&&typeof body!=='string'){b=JSON.stringify(body);h['Content-Type']='application/json'}else if(ctype)h['Content-Type']=ctype;
+ let r;try{r=await fetch(url,{method,headers:h,body:b})}catch(e){const x=new Error('Keine Verbindung zu Google');x.status=0;throw x}
+ if(r.status===401){wsSet({tok:'',exp:0});const e=new Error('Anmeldung abgelaufen, bitte neu anmelden');e.status=401;throw e}
+ if(!r.ok){const e=new Error('Google antwortet mit Fehler '+r.status);e.status=r.status;throw e}
+ return raw?r.text():(r.status===204?{}:r.json())}
+const wsQ=o=>Object.keys(o).map(k=>encodeURIComponent(k)+'='+encodeURIComponent(o[k])).join('&');
+async function wsFolder(){
+ const l=(await wsReq('GET',WD_API+'/files?'+wsQ({q:"name='"+WS_H.folder+"' and mimeType='application/vnd.google-apps.folder' and trashed=false",fields:'files(id,name)',spaces:'drive',pageSize:10}))).files||[];
+ if(l.length)return l[0].id;
+ return (await wsReq('POST',WD_API+'/files?fields=id',{name:WS_H.folder,mimeType:'application/vnd.google-apps.folder'})).id}
+async function wsFind(folder){
+ const l=(await wsReq('GET',WD_API+'/files?'+wsQ({q:"name='"+WS_H.file+"' and '"+folder+"' in parents and trashed=false",fields:'files(id,modifiedTime)',spaces:'drive',pageSize:10}))).files||[];
+ return l[0]||null}
+function wsPayload(){return JSON.stringify({app:WS_H.app,format:1,saved:new Date().toISOString().slice(0,19),data:R},null,1)}
+async function wsUpload(folder,fid,text){
+ const b='wsb'+Date.now(),meta=fid?{name:WS_H.file}:{name:WS_H.file,parents:[folder]};
+ const body='--'+b+'\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n'+JSON.stringify(meta)+'\r\n--'+b+'\r\nContent-Type: application/json\r\n\r\n'+text+'\r\n--'+b+'--';
+ const ct='multipart/related; boundary='+b;
+ return fid?wsReq('PATCH',WU_API+'/files/'+fid+'?uploadType=multipart&fields=id,modifiedTime',body,ct):wsReq('POST',WU_API+'/files?uploadType=multipart&fields=id,modifiedTime',body,ct)}
+function wsParse(text){const j=JSON.parse(text),d=j&&j.data!==undefined?j.data:j;if(!WS_H.valid(d))throw new Error('Drive-Datei hat nicht das erwartete Format');return d}
+/* Gleichzeitige Änderungen auf Handy und Laptop: Listen mit id werden vereinigt, bei gleicher id gilt der Stand dieses Geräts */
+function wsMerge(rem,loc){
+ if(Array.isArray(rem)&&Array.isArray(loc)){
+  const idd=a=>a.every(x=>x&&typeof x==='object'&&!Array.isArray(x)&&x.id!==undefined);
+  if(idd(rem)&&idd(loc)){const lm=new Map(loc.map(x=>[String(x.id),x])),seen=new Set(),out=[];
+   rem.forEach(x=>{const k=String(x.id);seen.add(k);out.push(lm.has(k)?wsMerge(x,lm.get(k)):x)});loc.forEach(x=>{if(!seen.has(String(x.id)))out.push(x)});return out}
+  return loc}
+ if(rem&&loc&&typeof rem==='object'&&typeof loc==='object'&&!Array.isArray(rem)&&!Array.isArray(loc)){const o={};new Set(Object.keys(rem).concat(Object.keys(loc))).forEach(k=>{o[k]=k in loc?(k in rem?wsMerge(rem[k],loc[k]):loc[k]):rem[k]});return o}
+ return loc!==undefined?loc:rem}
+function wsTake(d){WS.quiet=true;try{WS_H.apply(d)}finally{WS.quiet=false}}
+function wsDone(text,rec,wrote){const o={last:new Date().toLocaleString('de-DE',{day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'})};
+ if(rec&&rec.modifiedTime)o.remoteMod=rec.modifiedTime;if(wrote)o.dirty=false;wsSet(o);WS.msg=text;WS.err=false}
+async function wsSync(){
+ if(WS.busy)return;if(!wsTok()){wsRefresh();return 'login'}
+ WS.busy=true;wsRefresh();
+ try{
+  const st=wsGet(),folder=await wsFolder(),rem=await wsFind(folder),empty=WS_H.empty();
+  if(!rem){if(empty)wsDone('nichts zu sichern',null,false);else{const r=await wsUpload(folder,null,wsPayload());wsDone('Stand nach Drive geschrieben',r,true)}return}
+  if(empty){wsTake(wsParse(await wsReq('GET',WD_API+'/files/'+rem.id+'?alt=media',undefined,undefined,true)));wsDone('Stand aus Drive geladen',rem,true);return}
+  if(!st.dirty&&rem.modifiedTime!==st.remoteMod){wsTake(wsParse(await wsReq('GET',WD_API+'/files/'+rem.id+'?alt=media',undefined,undefined,true)));wsDone('neueren Drive-Stand übernommen',rem,true);return}
+  if(!st.dirty&&st.remoteMod){wsDone('alles aktuell',rem,false);return}
+  if(rem.modifiedTime!==st.remoteMod){
+   const raw=await wsReq('GET',WD_API+'/files/'+rem.id+'?alt=media',undefined,undefined,true),rd=wsParse(raw);
+   const stamp=new Date().toISOString().replace(/[-:T]/g,'').slice(0,14);
+   await wsReq('POST',WD_API+'/files/'+rem.id+'/copy?fields=id',{name:WS_H.file.replace('.json','')+'-vor-ueberschreiben-'+stamp+'.json'});
+   wsTake(wsMerge(rd,R));WS.msg='Handy und Drive waren gleichzeitig geändert, beide Stände zusammengeführt (alter Drive-Stand als Kopie gesichert)'}
+  const r=await wsUpload(folder,rem.id,wsPayload());const keep=WS.msg;wsDone('Stand nach Drive geschrieben',r,true);if(keep)WS.msg=keep
+ }catch(e){WS.err=true;WS.msg=e.message||String(e)}
+ finally{WS.busy=false;wsRefresh()}}
+async function wsAuto(){if(!wsTok()||!navigator.onLine)return;await wsSync();if(wsSid())foPull()}
+async function wsConnect(){let ok=!!wsTok();if(!ok)ok=await wsLogin();if(ok){await wsSync();if(wsSid())foPull();else wsMsg((WS.msg?WS.msg+' ':'')+'Für die Sitzungen aus dem ToDo bitte unten die Tabellen-ID eintragen (oder einmal das ToDo auf diesem Gerät öffnen).',false)}}
+function wsInit(){wsRefresh();
+ setInterval(()=>{wsRefresh();if(wsTok()&&wsGet().dirty&&!WS.busy&&navigator.onLine)wsAuto()},20000);
+ document.addEventListener('visibilitychange',()=>{if(!document.hidden)wsAuto()});addEventListener('online',()=>wsAuto());
+ addEventListener('pagehide',()=>{});
+ setTimeout(wsAuto,1500);
+ try{if('serviceWorker' in navigator)navigator.serviceWorker.register('./sw.js').catch(()=>{})}catch(e){}}
+/* Sitzungen aus der ToDo-Tabelle lesen und schreiben (Blatt Fokus), gleiche Regeln wie die Linux-App */
+const wsRow=x=>{const ms=x.del?0:Math.round(+x.ms||0);return[String(x.id),x.ref||'',x.title||'',x.meta||'',(x.tags||[]).join(','),x.next?'1':'0',x.start,x.end||'',String(ms),x.mod||'']};
+async function wsFokusRead(sid){const r=await wsReq('GET',WSH_API+'/'+encodeURIComponent(sid)+'/values/'+encodeURIComponent('Fokus!A2:J'));return(r.values||[]).map(c=>c.concat(Array(Math.max(0,10-c.length)).fill('')))}
+async function wsApi(path,method,body){
+ if(path!=='fokus/pull'&&path!=='fokus/push')return{ok:false,msg:'nur in der Linux-App'};
+ const sid=wsSid();
+ if(!sid)return{ok:false,msg:'Sitzungen aus dem ToDo werden nicht gelesen: Die Tabellen-ID der ToDo-Tabelle ist nicht eingetragen (unter Einstellungen und Daten).'};
+ if(!wsTok())return{ok:false,wait:true,msg:'Sitzungen aus dem ToDo: nicht bei Google angemeldet. Oben auf den Drive-Knopf tippen.'};
+ try{
+  if(path==='fokus/pull'){const out=[];let skipped=0;
+   (await wsFokusRead(sid)).forEach(c=>{if(!c[0])return;if(!c[6]||!c[7]){skipped++;return}const ms=Math.round(parseFloat(c[8]||0));if(isNaN(ms)){skipped++;return}
+    const d={id:c[0],ref:c[1],title:c[2],meta:c[3],tags:String(c[4]).split(',').map(t=>t.trim()).filter(Boolean),next:c[5]==='1',start:c[6],end:c[7],ms,mod:c[9]||''};if(ms<=0)d.del=true;out.push(d)});
+   const rows=out.slice(-3000),live=rows.filter(x=>!x.del).map(x=>x.start);return{ok:true,rows,skipped,last:live.length?live.sort().pop():''}}
+  let vals;try{vals=await wsFokusRead(sid)}catch(e){if(e.status===400)throw new Error('Das Blatt Fokus fehlt in der ToDo-Tabelle (bitte einmal das ToDo öffnen)');throw e}
+  const have={},keys=new Set();vals.forEach((c,i)=>{if(c[0])have[c[0]]=[i+2,c[9]||''];const ms=Math.round(parseFloat(c[8]));if(ms>0)keys.add(c[6]+'|'+ms)});
+  const nw=[],upd=[];((body&&body.rows)||[]).forEach(x=>{if(!x||x.id===undefined||!x.start||!x.end)return;const sid2=String(x.id);
+   if(have[sid2]){const[rn,sm]=have[sid2];if((x.mod||'')>sm)upd.push({range:'Fokus!A'+rn+':J'+rn,values:[wsRow(x)]})}
+   else if(x.del||!keys.has(x.start+'|'+Math.round(+x.ms||0)))nw.push(wsRow(x))});
+  if(upd.length)await wsReq('POST',WSH_API+'/'+encodeURIComponent(sid)+'/values:batchUpdate',{valueInputOption:'RAW',data:upd});
+  if(nw.length)await wsReq('POST',WSH_API+'/'+encodeURIComponent(sid)+'/values/'+encodeURIComponent('Fokus!A1')+':append?valueInputOption=RAW&insertDataOption=INSERT_ROWS',{values:nw});
+  const n=nw.length+upd.length;return{ok:true,n,msg:n?n+' Sitzungen in die ToDo-Tabelle geschrieben.':'ToDo-Tabelle ist aktuell.'}
+ }catch(e){return{ok:false,msg:(path==='fokus/pull'?'Fokus aus der ToDo-Tabelle nicht gelesen: ':'Fokus nicht in die ToDo-Tabelle geschrieben: ')+(e.message||e)+(e.status===403?' – meist fehlt der Zugriff auf Tabellen: Drive-Knopf im Menü tippen und bei Google alle Häkchen setzen.':'')}}}
+function wsCard(){const el=$('#drivecard');if(!el)return;if(!ui.drive)ui.drive=wsStatus();const d=ui.drive,s=wsGet();
+ el.innerHTML=`<h2>Google Drive (Handy und Browser)</h2>
+ <p>Drive: <b>${esc(d.label)}</b>${d.last?', letzter Abgleich '+esc(d.last):''}${d.msg?'<br><span class="mut">'+esc(d.msg)+'</span>':''}</p>
+ <p class="mut">Alles wird sofort in diesem Gerät gespeichert, auch ohne Netz. Sobald du angemeldet und online bist, geht der Stand nach Drive (dieselbe Datei wie in der Linux-App). Haben Handy und Drive gleichzeitig Änderungen, werden beide zusammengeführt und der alte Drive-Stand bleibt als Kopie erhalten. Die Anmeldung gilt etwa eine Stunde; danach einmal im Menü unten auf den Drive-Knopf tippen (oder hier auf Mit Google verbinden).</p>
+ <p class="mut">ToDo-Tabelle für die Sitzungen: ${wsSid()?'eingetragen ('+(s.ssid?'von Hand':'vom ToDo auf diesem Gerät')+')':'noch nicht bekannt'}</p>
+ <button class="b" onclick="wsConnect()">Mit Google verbinden und abgleichen</button>
+ <button class="g" onclick="wsSetSheet()">ToDo-Tabelle eintragen</button>
+ <button class="g" onclick="wsSetClient()">Client-ID ändern</button>
+ <button class="g" onclick="wsSet({tok:'',exp:0});wsRefresh()">Abmelden</button>`}
+function wsSetSheet(){const c=prompt('Tabellen-ID der ToDo-Tabelle (der lange Teil der Adresse zwischen /d/ und /edit). Leer lassen für die Vorgabe vom ToDo auf diesem Gerät:');if(c!==null){wsSet({ssid:c.trim()});wsRefresh();if(wsTok())foPull()}}
+function wsSetClient(){const c=prompt('Google Client-ID (nur nötig, wenn die vorgegebene nicht passt):',wsGet().cid||WS.cid);if(c){wsSet({cid:c.trim(),tok:'',exp:0});wsRefresh()}}
+
 /* Linux-App: Drive, Sicherung, Statusanzeige */
-function api(path,method,body){return fetch(LX.base+'/api/'+path,{method:method||'GET',headers:{'Content-Type':'application/json'},body:body?JSON.stringify(body):undefined}).then(r=>r.json())}
+function api(path,method,body){if(!LX)return wsApi(path,method,body);return fetch(LX.base+'/api/'+path,{method:method||'GET',headers:{'Content-Type':'application/json'},body:body?JSON.stringify(body):undefined}).then(r=>r.json())}
 function chipShow(){const c=$('#chip');if(c&&ui.drive)c.textContent='Drive: '+ui.drive.label}
 function chipClick(){if(!ui.drive||ui.drive.state!=='ok'){driveLogin()}else{driveSync()}}
 async function pollStatus(){
  try{const st=await api('status');
   if(st.seq!==LX.seq){location.reload();return}
   ui.drive=st.drive;ui.backup=st.backup;chipShow();if(st.drive.state==='ok'&&!ui.foPulled&&!ui.foTry){ui.foTry=true;foPull();setTimeout(()=>{ui.foTry=false},20000)}if(ui.tab==='daten')driveCard()}catch(e){}}
-function driveCard(){const el=$('#drivecard');if(!el||!ui.drive)return;const d=ui.drive,b=ui.backup||{};
+function driveCard(){if(!LX){wsCard();return}const el=$('#drivecard');if(!el||!ui.drive)return;const d=ui.drive,b=ui.backup||{};
  el.innerHTML=`<h2>Google Drive und Laptop-Sicherung</h2>
  <p>Drive: <b>${esc(d.label)}</b>${d.last?', letzter Abgleich '+esc(d.last):''}${d.msg?'<br><span class="mut">'+esc(d.msg)+'</span>':''}</p>
  <p class="mut">Konflikte: Die Linux-App ist führend. Vor dem Überschreiben wird der alte Drive-Stand als Kopie in Drive gesichert. Die Anmeldung gilt etwa eine Stunde und wird nicht gespeichert.</p>
@@ -1278,12 +1479,13 @@ async function ensureSettings(){const st=await api('status');
  if(!st.drive.handoff_url){const u=prompt('Internetadresse der veröffentlichten Seifferts Zeit (GitHub Pages, ohne Anhang), z. B. https://haigo-cyber.github.io/home-haigo/zeit.html');if(!u)return false;await api('settings','POST',{handoff_url:u.trim()})}
  if(!st.drive.client_set){const c=prompt('Google Client-ID (dieselbe wie beim Depot, endet auf apps.googleusercontent.com)');if(!c)return false;await api('settings','POST',{client_id:c.trim()})}
  return true}
-async function driveLogin(){if(!await ensureSettings())return;await api('drive/login','POST');pollStatus()}
-async function driveSync(){const r=await api('drive/sync','POST');if(r.need_login){driveLogin();return}pollStatus()}
+async function driveLogin(){if(!LX){await wsConnect();return}if(!await ensureSettings())return;await api('drive/login','POST');pollStatus()}
+async function driveSync(){if(!LX){await wsConnect();return}const r=await api('drive/sync','POST');if(r.need_login){driveLogin();return}pollStatus()}
 async function setHandoff(){const u=prompt('Internetadresse der veröffentlichten Seite:',(ui.drive&&ui.drive.handoff_url)||'');if(u!==null){await api('settings','POST',{handoff_url:u.trim()});pollStatus()}}
 async function setSheet(){const c=prompt('Tabellen-ID der ToDo-Tabelle (der lange Teil der Adresse zwischen /d/ und /edit). Leer lassen zum Abschalten:');if(c!==null){await api('settings','POST',{todo_sheet_id:c.trim()});alert('Gespeichert. Danach bitte einmal neu mit Google verbinden, damit der Zugriff auf Tabellen erteilt wird.');pollStatus()}}
 async function setClient(){const c=prompt('Google Client-ID:');if(c){await api('settings','POST',{client_id:c.trim()});pollStatus()}}
 if(LX){window.print=()=>{api('pdf','POST')};pollStatus();setInterval(pollStatus,3000);setTimeout(foPull,4000);setInterval(foPull,120000)}
+else{setTimeout(wsInit,0);setInterval(()=>{if(wsTok()&&wsSid()&&!document.hidden)foPull()},120000)}
 
 ui.ay=ayOf(todayIso());
 render();

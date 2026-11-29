@@ -738,6 +738,7 @@
 .ml-row input[type=date],.ml-row input[type=number]{background:#101216;border:1px solid #30343b;color:var(--text);border-radius:6px;padding:5px 6px;font-size:13.5px;font-family:inherit}
 .ml-row input[type=number]{width:62px}
 .ml-row .ml-i{flex:1 0 100%;font-size:12px;color:var(--muted);padding-left:30px}
+.ml-row .ml-sw{width:10px;height:26px;border-radius:4px;flex:0 0 auto}
 .ml-row .ml-w{font-size:11px;color:var(--muted);display:flex;flex-direction:column;gap:1px}
 .fo-wolke{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;margin:6px 0 4px}
 .fo-kachel{position:relative;display:flex;flex-direction:column;gap:4px;min-height:74px;padding:8px 9px;border:1px solid #4a4128;border-radius:10px;background:rgba(251,191,36,.07);cursor:pointer;text-align:left;color:var(--text);font:inherit}
@@ -3651,9 +3652,10 @@ const NAV_GROUPS = {
     {k:"deadlines",label:"Deadlines",v:"deadlines"},
     {k:"docs",label:"Dokumente",v:"notes",tab:"docs"},
     {k:"gantt",label:"Gantt",v:"notes",tab:"gantt"}]},
-  grp_lists:{views:["todos","goals","habits","duties","migrate","distractions"], items:[
+  grp_lists:{views:["todos","goals","habits","duties","migrate","distractions","mlist","jlist"], items:[
     {k:"goals",label:"Ziele",v:"goals"},{k:"todos",label:"ToDos",v:"todos"},{k:"duties",label:"Pflicht",v:"duties"},
-    {k:"habits",label:"Gewohnheiten",v:"habits"},{k:"migrate",label:"Offen",v:"migrate"},{k:"distractions",label:"Ablenkungen",v:"distractions"}]},
+    {k:"habits",label:"Gewohnheiten",v:"habits"},{k:"migrate",label:"Offen",v:"migrate"},{k:"distractions",label:"Ablenkungen",v:"distractions"},
+    {k:"mlist",label:"Metaprojekte",v:"mlist"},{k:"jlist",label:"Jobs",v:"jlist"}]},
   grp_acc:{views:["settings","stats"], items:[
     {k:"settings",label:"Konto",v:"settings"},{k:"stats",label:"Statistik",v:"stats"},
     {k:"trash",label:"Papierkorb",act:"trash"},{k:"done",label:"Zuletzt abgehakt",act:"done"}]}
@@ -3765,7 +3767,7 @@ function render(){
   wsTopBarUpdate();
   $("nav").querySelectorAll("button").forEach(b=>b.classList.toggle("active",b.dataset.view===navKey(view==="notes"?"plan":view)));
   setNavH();
-  const titles={focus:"Fokus",log:"Logbuch",today:"Heute",distractions:"Ablenkungen",goals:"Tages-Ziele",habits:"Gewohnheiten",duties:"Pflichtaufgaben",todos:"ToDos",migrate:"Offene Punkte",stats:"Statistik",notes:"Struktur",kalender:"Kalender",plan:"Struktur",settings:"Konto"};
+  const titles={focus:"Fokus",log:"Logbuch",today:"Heute",distractions:"Ablenkungen",goals:"Tages-Ziele",habits:"Gewohnheiten",duties:"Pflichtaufgaben",todos:"ToDos",migrate:"Offene Punkte",stats:"Statistik",notes:"Struktur",kalender:"Kalender",plan:"Struktur",mlist:"Metaprojekte",jlist:"Jobs",settings:"Konto"};
   $("hTitle").textContent=titles[view]||"ToDo";
   $("fab").style.display="none";                                              // der Plus-Knopf ist im Blitz-Knopf aufgegangen (Mehr … im Schnellformular)
   $("fabQuick").style.display=(view==="settings")?"none":"block";
@@ -4102,6 +4104,12 @@ function render(){
       </div>`;
 
     main.innerHTML=h;
+  }
+  else if(view==="mlist"){
+    tmListMount(main);
+  }
+  else if(view==="jlist"){
+    jlMount(main);
   }
   else if(view==="notes"){
     main.innerHTML=wsViewHtml();
@@ -4747,7 +4755,7 @@ function openMdImport(){
 /* ============ TAGESSTRUKTUR (eigener Reiter, eigene Datei in Google Drive) ============ */
 /* Alles, was hier geplant wird, liegt ausschließlich in der Drive-Datei "Tagesstruktur.json".
    ToDos und Ziele werden nur GELESEN und als Kopie auf die Zeitleiste gelegt; es gibt keine Schreibzugriffe auf Aufgaben, Ziele, Logs oder Kalender. */
-const APP_VER = "v337";   // gleich dem Cache-Namen in sw.js, zur Kontrolle der laufenden Version
+const APP_VER = "v338";   // gleich dem Cache-Namen in sw.js, zur Kontrolle der laufenden Version
 try{document.addEventListener("DOMContentLoaded",()=>{const v=document.getElementById("appVer");if(v)v.textContent=APP_VER});const v0=document.getElementById("appVer");if(v0)v0.textContent=APP_VER}catch(e){}
 const TP_FILE = "Tagesstruktur.json";
 const TP_FS = [0.85,1,1.15,1.3,1.5,1.75];
@@ -6366,7 +6374,6 @@ function tmMount(m){
     if(!tm.loading) tmLoad().then(()=>{ if(view==="plan" && tp.mode==="meta") render(); });
     return;
   }
-  if(tm.list){ tmListMount(m); return; }
   tm.ppd = tm.data.settings.ppd; tm.range = tmRange();
   const prev = document.getElementById("tm_scroll"); if(prev) tm.scrollL = prev.scrollLeft;
   const R = tm.range, days = R.to-R.from+1, W = days*tm.ppd, ppd = tm.ppd, metaMap = tmMetaMap();
@@ -6399,7 +6406,7 @@ function tmMount(m){
     <div class="tp-bar">
       <button class="tp-btn" data-tm="left">‹ Zurück</button><button class="tp-btn" data-tm="today">Heute</button><button class="tp-btn" data-tm="right">Weiter ›</button>
       <span class="tp-title">Metaprojekte</span><span style="flex:1"></span>
-      ${tp.unlock?`<button class="tp-btn pri" data-tm="add">+ Block</button>`:""}<button class="tp-btn" data-tm="list" title="Alle Meta-Projekte als Liste, direkt bearbeitbar">☰ Liste</button><button class="tp-btn${tm.more?" on":""}" data-tm="more" title="Weitere Knöpfe">⋯</button>
+      ${tp.unlock?`<button class="tp-btn pri" data-tm="add">+ Block</button>`:""}<button class="tp-btn${tm.more?" on":""}" data-tm="more" title="Weitere Knöpfe">⋯</button>
     </div>
     ${tm.more?`<div class="tp-bar tp-more">${tp.unlock?`<button class="tp-btn" data-tm="term" title="Start und Deadline der Meta-Projekte in der ToDo-App bearbeiten">Start/Deadline bearbeiten</button><button class="tp-btn" data-tm="chk" title="Prüfen, ob alle Unterpunkte im Zeitraum ihres Meta-Projekts liegen">Zeitrange prüfen</button>`:""}<button class="tp-btn${(tm.hideDone||hideDoneAll())?" on":""}" data-tm="hd" title="${hideDoneAll()?"Global ausgeblendet, änderbar unter Konto":"Abgehakte Blöcke ein- oder ausblenden"}">${(tm.hideDone||hideDoneAll())?"Erledigte einblenden":"Erledigte ausblenden"}</button><button class="tp-btn${tm.showKids?" on":""}" data-tm="kids" title="Unterpunkte der Meta-Projekte unter den Balken ein- oder ausblenden">${tm.showKids?"Unterpunkte ausblenden":"Unterpunkte einblenden"}</button><button class="tp-btn${tm.hideFlags?" on":""}" data-tm="hf" title="Rote Deadline-Flaggen ein- oder ausblenden">${tm.hideFlags?"Deadlines einblenden":"Deadlines ausblenden"}</button><button class="tp-btn${tm.showSet?" on":""}" data-tm="set" title="Einstellungen">⚙ Breite</button></div>`:""}
     ${tm.showSet?`<div class="tp-set">Breite <select id="tm_ppd">${opt([8,12,16,24,36,56,75,112], ppd, v=>v+" px je Tag")}</select></div>`:""}
@@ -6423,7 +6430,6 @@ function tmMount(m){
   }
 }
 /* ---- Liste der Meta-Projekte: Titel, Erledigt, Start, Tage und Deadline direkt bearbeiten (wirkt wie im Arbeitsbereich und in „Start/Deadline bearbeiten“) ---- */
-tm.list = (function(){ try{ return localStorage.getItem("tmList")==="1"; }catch(e){ return false; } })();
 tm.lSort = (function(){ try{ return localStorage.getItem("tmLSort")||"start"; }catch(e){ return "start"; } })();
 tm.lDone = (function(){ try{ return localStorage.getItem("tmLDone")==="1"; }catch(e){ return false; } })();
 tm.lq = "";
@@ -6456,7 +6462,7 @@ function tmListInfo(h, kidSet){
 function tmListBody(){
   const el = document.getElementById("ml_body"); if(!el) return;
   const rows = tmListRows();
-  if(rows===null){ el.innerHTML = `<p class="muted center" style="padding:20px">Der Arbeitsbereich wird noch geladen …</p>`; setTimeout(()=>{ if(view==="plan" && tp.mode==="meta" && tm.list && !document.querySelector(".ml-row")) render(); }, 1500); return; }
+  if(rows===null){ el.innerHTML = `<p class="muted center" style="padding:20px">Der Arbeitsbereich wird noch geladen …</p>`; setTimeout(()=>{ if(view==="mlist" && !document.querySelector(".ml-row")) render(); }, 1500); return; }
   const kidSet = tmChildSet(tmMetaMap());
   el.innerHTML = (rows.map(h=>{
     const n = h.node, dur = n.dur>0 ? n.dur : "";
@@ -6472,16 +6478,14 @@ function tmListBody(){
   const c = document.getElementById("ml_cnt"); if(c) c.textContent = rows.length+(rows.length===1?" Meta-Projekt":" Meta-Projekte");
 }
 function tmListMount(m){
+  if(!accessToken){ m.innerHTML = '<p class="muted" style="padding:18px">Bitte zuerst anmelden.</p>'; return; }
   const sorts = [["start","nach Start"],["dl","nach Deadline"],["titel","nach Titel"],["doc","nach Dokument"]];
-  m.innerHTML = `<div class="tp">${tpModeBar()}
-    <div class="tp-bar"><span class="tp-title">Metaprojekte als Liste</span><span style="flex:1"></span><button class="tp-btn" data-tm="list" title="Zurück zur Zeitleiste">📊 Zeitleiste</button></div>
-    <div class="ml-ctl"><input type="search" id="ml_q" placeholder="Suchen (Titel oder Dokument)" value="${esc(tm.lq)}">
+  m.innerHTML = `<div class="ml-ctl"><input type="search" id="ml_q" placeholder="Metaprojekte suchen (Titel oder Dokument)" value="${esc(tm.lq)}">
       <select id="ml_sort" aria-label="Sortierung">${sorts.map(x=>`<option value="${x[0]}"${tm.lSort===x[0]?" selected":""}>${x[1]}</option>`).join("")}</select>
       <label style="display:flex;gap:6px;align-items:center;font-size:14px"><input type="checkbox" id="ml_done"${tm.lDone?" checked":""}> Erledigte zeigen</label>
       <span class="tp-note" id="ml_cnt"></span></div>
     <div id="ml_body"></div>
-    <div class="tp-note">Jede Änderung gilt sofort im Arbeitsbereich (Titel, Erledigt, Start, Tage, Deadline), auch für verknüpfte ToDos und Tages-Ziele. Liegen Unterpunkte nach einer Datumsänderung außerhalb des Zeitraums, kommt die gewohnte Rückfrage. Die Blöcke der Zeitleiste bleiben unverändert; sie lassen sich in „Start/Deadline bearbeiten“ angleichen.</div>
-  </div>`;
+    <div class="tp-note">Jede Änderung gilt sofort im Arbeitsbereich (Titel, Erledigt, Start, Tage, Deadline), auch für verknüpfte ToDos und Tages-Ziele. Liegen Unterpunkte nach einer Datumsänderung außerhalb des Zeitraums, kommt die gewohnte Rückfrage. Die Blöcke der Zeitleiste unter Struktur, Metaprojekte bleiben unverändert; sie lassen sich dort mit „Start/Deadline bearbeiten“ angleichen.</div>`;
   tmListBody();
 }
 async function tmListChange(el){
@@ -6513,6 +6517,98 @@ async function tmListChange(el){
   if((n.date||"")!==ns || (n.dl||"")!==nl || (n.dur>0?n.dur:0)!==nd){ render(); return; }   // abgelehnt (zum Beispiel Tages-Ziel ohne passendes Datum): Anzeige zurücksetzen
   if(info) info.innerHTML = tmListInfo(h, tmChildSet(tmMetaMap()));
 }
+
+/* ---- Liste der Jobs (Bausteine der Struktur, Job): Titel, Schule, Minuten, erste und letzte Stunde direkt bearbeiten ---- */
+tm.jSort = (function(){ try{ return localStorage.getItem("jlSort")||"titel"; }catch(e){ return "titel"; } })();
+tm.jq = "";
+function jlRows(){
+  if(!tp.data) return null;
+  const q = (tm.jq||"").trim().toLowerCase(), BIG = "9999-99-99";
+  const rows = tp.data.items.filter(x=>!q || (x.title||"").toLowerCase().includes(q) || (x.school||"").toLowerCase().includes(q));
+  const key = x=>tm.jSort==="school" ? (x.school||"~").toLowerCase() : tm.jSort==="start" ? ((x.rep&&x.rep.from)||BIG) : (x.title||"").toLowerCase();
+  rows.sort((a,b)=>{ const u = key(a), v = key(b); return u<v?-1:u>v?1:(a.title||"").localeCompare(b.title||"", "de"); });
+  return rows;
+}
+function jlInfo(x){
+  const r = x.rep; if(!r || !r.slots.length) return "kein Stundenplan, nur zum Ablegen im Job-Tag";
+  const wd = n=>{ const f = TP_WD.find(y=>y[0]===n); return f ? f[1] : "?"; };
+  return "Termine: "+r.slots.map(q=>wd(q.wd)+" "+tpHM(q.start)+(q.w?" ("+q.w+")":"")+", "+q.min+" Min.").join(" · ")+(r.skip.length?" · "+r.skip.length+" Ausfallzeit"+(r.skip.length===1?"":"en"):"")+(r.auto===false?" · nicht automatisch eingeplant":"");
+}
+function jlBody(){
+  const el = document.getElementById("jl_body"); if(!el) return;
+  const rows = jlRows(); if(rows===null) return;
+  const schools = [...new Set(tp.data.items.map(x=>x.school).filter(Boolean))];
+  el.innerHTML = (rows.map(x=>`<div class="ml-row" data-jid="${esc(x.id)}">
+      <span class="ml-sw" style="background:${esc(x.color||"#888")}"></span>
+      <input class="ml-t jl-t" value="${esc(x.title)}" placeholder="(ohne Titel)" aria-label="Titel">
+      <label class="ml-w">Schule<input type="text" class="jl-s" list="jl_sl" maxlength="40" value="${esc(x.school||"")}" style="width:90px"></label>
+      <label class="ml-w">Minuten<input type="number" class="jl-m" min="5" max="720" step="5" value="${x.min}"></label>
+      <label class="ml-w">Erste Stunde<input type="date" class="jl-f" value="${esc(x.rep?x.rep.from:"")}"${x.rep?"":" disabled"}></label>
+      <label class="ml-w">Letzte Stunde<input type="date" class="jl-e" value="${esc(x.rep?x.rep.to:"")}"${x.rep?"":" disabled"}></label>
+      <button class="tp-btn" data-jl="edit" data-id="${esc(x.id)}" title="Termine, Farben, Ausfallzeiten und Löschen">Bearbeiten …</button>
+      <div class="ml-i">${esc(jlInfo(x))}</div>
+    </div>`).join("") || `<p class="muted center" style="padding:20px">Keine Jobs in dieser Auswahl.</p>`)+`<datalist id="jl_sl">${schools.map(x=>`<option value="${esc(x)}">`).join("")}</datalist>`;
+  const c = document.getElementById("jl_cnt"); if(c) c.textContent = rows.length+(rows.length===1?" Job":" Jobs");
+}
+function jlMount(m){
+  if(!accessToken){ m.innerHTML = '<p class="muted" style="padding:18px">Bitte zuerst anmelden.</p>'; return; }
+  if(!tp.data){
+    if(tp.err){ m.innerHTML = `<div class="center" style="padding:30px"><p class="muted">Tagesstruktur konnte nicht geladen werden: ${esc(tp.err)}</p></div>`; return; }
+    m.innerHTML = '<p class="muted center" style="padding:30px">Lade Jobs …</p>';
+    if(!tp.loading) tpLoad().then(()=>{ if(view==="jlist") render(); });
+    return;
+  }
+  const sorts = [["titel","nach Titel"],["school","nach Schule"],["start","nach erster Stunde"]];
+  m.innerHTML = `<div class="ml-ctl"><input type="search" id="jl_q" placeholder="Jobs suchen (Titel oder Schule)" value="${esc(tm.jq)}">
+      <select id="jl_sort" aria-label="Sortierung">${sorts.map(x=>`<option value="${x[0]}"${tm.jSort===x[0]?" selected":""}>${x[1]}</option>`).join("")}</select>
+      <button class="tp-btn pri" data-jl="new">+ Neuer Job</button><span class="tp-note" id="jl_cnt"></span></div>
+    <div id="jl_body"></div>
+    <div class="tp-note">Jobs sind die Bausteine aus Struktur, Job (zum Beispiel 5a Mathe). Änderungen gelten sofort; Termine, Farben, Ausfallzeiten und Löschen stehen unter „Bearbeiten …“.</div>`;
+  jlBody();
+}
+function jlChange(el){
+  const row = el.closest(".ml-row[data-jid]"); if(!row || !tp.data) return;
+  const x = tp.data.items.find(y=>y.id===row.dataset.jid); if(!x){ toast("Job nicht mehr gefunden"); render(); return; }
+  const info = row.querySelector(".ml-i");
+  if(el.classList.contains("jl-t")){
+    const v = el.value.trim(); if(!v){ el.value = x.title; toast("Der Titel darf nicht leer sein"); return; }
+    if(v===x.title) return; x.title = v.slice(0,120); el.value = x.title;
+  }else if(el.classList.contains("jl-s")){
+    const v = el.value.trim().slice(0,40); if(v===(x.school||"")) return; x.school = v;
+  }else if(el.classList.contains("jl-m")){
+    const old = x.min, v = tpInt(el.value,5,720,old); el.value = v; if(v===old) return;
+    x.min = v; if(x.rep) x.rep.slots.forEach(q=>{ if(q.min===old) q.min = v; });
+  }else if(el.classList.contains("jl-f") || el.classList.contains("jl-e")){
+    if(!x.rep) return;
+    const f = row.querySelector(".jl-f").value, e = row.querySelector(".jl-e").value;
+    if(e && f && e<f){ toast("Das Ende liegt vor dem Beginn"); row.querySelector(".jl-f").value = x.rep.from||""; row.querySelector(".jl-e").value = x.rep.to||""; return; }
+    if(!f && x.rep.auto!==false){ toast("Die erste Stunde darf bei automatischer Planung nicht leer sein"); row.querySelector(".jl-f").value = x.rep.from||""; return; }
+    if(f===(x.rep.from||"") && e===(x.rep.to||"")) return; x.rep.from = f; x.rep.to = e;
+  }else return;
+  tpDirty(); if(info) info.textContent = jlInfo(x);
+}
+(function mlInit(){
+  main.addEventListener("input", e=>{
+    if(view==="mlist" && e.target.id==="ml_q"){ tm.lq = e.target.value; tmListBody(); }
+    else if(view==="jlist" && e.target.id==="jl_q"){ tm.jq = e.target.value; jlBody(); }
+  });
+  main.addEventListener("change", e=>{
+    const t = e.target;
+    if(view==="mlist"){
+      if(t.id==="ml_sort"){ tm.lSort = t.value; try{ localStorage.setItem("tmLSort", tm.lSort); }catch(_){ logErr("stumm", _); } tmListBody(); }
+      else if(t.id==="ml_done"){ tm.lDone = t.checked; try{ localStorage.setItem("tmLDone", tm.lDone?"1":"0"); }catch(_){ logErr("stumm", _); } tmListBody(); }
+      else if(t.closest && t.closest(".ml-row[data-mid]")) tmListChange(t);
+    }else if(view==="jlist"){
+      if(t.id==="jl_sort"){ tm.jSort = t.value; try{ localStorage.setItem("jlSort", tm.jSort); }catch(_){ logErr("stumm", _); } jlBody(); }
+      else if(t.closest && t.closest(".ml-row[data-jid]")) jlChange(t);
+    }
+  });
+  main.addEventListener("click", e=>{
+    if(view!=="jlist") return;
+    const b = e.target.closest && e.target.closest("[data-jl]"); if(!b) return;
+    if(b.dataset.jl==="edit") tpItemEdit(b.dataset.id); else if(b.dataset.jl==="new") tpItemEdit("");
+  });
+})();
 function tmPoolRender(){ const el = document.getElementById("tm_pool"); if(el) el.innerHTML = tmPoolHtml(); }
 function tmAddBlock(blk){ tm.data.blocks.push(blk); tmDirty(); }
 function tmAddFromPool(ref){
@@ -6796,7 +6892,6 @@ function tmAct(a, el){
   else if(a==="retry"){ tm.err = ""; render(); }
   else if(a==="pf"){ tm.filter = el.dataset.v; tm.q = ""; tmPoolRender(); }
   else if(a==="padd"){ tmAddFromPool(el.dataset.r); }
-  else if(a==="list"){ tm.list = !tm.list; try{ localStorage.setItem("tmList", tm.list?"1":"0"); }catch(_){ logErr("stumm", _); } render(); }
   else if(a==="term"){ tmTermView(""); }
   else if(a==="chk"){ wsCheckAllChildren(); }
   else if(a==="kids"){ tm.showKids = !tm.showKids; try{ localStorage.setItem("tmShowKids", tm.showKids?"1":"0"); }catch(_){ logErr("stumm", _); } render(); }
@@ -6948,7 +7043,7 @@ function tmClick(e){
   if(view!=="plan" || tp.mode!=="meta") return;
   if(!tp.unlock){
     const a0 = e.target.closest && e.target.closest("[data-tm]");
-    if(a0 && !a0.classList.contains("tm-km") && ["left","right","today","set","hd","hf","kids","more","retry","list"].includes(a0.dataset.tm)) tmAct(a0.dataset.tm, a0);
+    if(a0 && !a0.classList.contains("tm-km") && ["left","right","today","set","hd","hf","kids","more","retry"].includes(a0.dataset.tm)) tmAct(a0.dataset.tm, a0);
     else if(e.target.closest && e.target.closest(".tm-b,.tm-k,.tm-km,#tm_track,.tp-pool")) tpLockHint();
     return;
   }
@@ -6981,14 +7076,10 @@ function tmClick(e){
 }
 function tmInput(e){
   if(view!=="plan" || tp.mode!=="meta") return;
-  if(e.target.id==="ml_q"){ tm.lq = e.target.value; tmListBody(); return; }
   if(e.target.id==="tm_q"){ tm.q = e.target.value; tmPoolRender(); const q = document.getElementById("tm_q"); if(q){ q.focus(); try{ q.setSelectionRange(q.value.length, q.value.length); }catch(_){ logErr("stumm", _); } } }
 }
 function tmChange(e){
   if(view!=="plan" || tp.mode!=="meta") return;
-  if(e.target.id==="ml_sort"){ tm.lSort = e.target.value; try{ localStorage.setItem("tmLSort", tm.lSort); }catch(_){ logErr("stumm", _); } tmListBody(); return; }
-  if(e.target.id==="ml_done"){ tm.lDone = e.target.checked; try{ localStorage.setItem("tmLDone", tm.lDone?"1":"0"); }catch(_){ logErr("stumm", _); } tmListBody(); return; }
-  if(e.target.closest && e.target.closest(".ml-row")){ tmListChange(e.target); return; }
   if(e.target.id==="tm_ppd"){ tm.data.settings.ppd = +e.target.value; tm.scrollL = null; tmDirty(); render(); }
 }
 (function tmInit(){

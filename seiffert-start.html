@@ -137,6 +137,7 @@ label.f input,label.f select{background:var(--glass2);border:1px solid var(--lin
   <div class="db">
     <div class="row">
       <label class="f">Farbschema<select id="sScheme"></select></label>
+      <label class="f">Beim Öffnen zeigen<select id="sStart"><option value="schule">Schule</option><option value="start">Start</option></select></label>
       <label class="f">Ansicht<select id="sLook"><option value="buehne">Bühne (schräge Glaskarten)</option><option value="kacheln">Kacheln</option></select></label>
       <label class="f">Größe <span id="sSizeV"></span><input id="sSize" type="range" min="70" max="140" step="5"></label>
     </div>
@@ -156,11 +157,12 @@ label.f input,label.f select{background:var(--glass2);border:1px solid var(--lin
 <script>
 "use strict";
 const BASE = "https://haigo-cyber.github.io/home-haigo/";
+/* Die vier Schulprogramme stehen vorn in der Gruppe Schule (seit v4 öffnet die Seite dort) */
 const FRONT_APPS = [
-  {id:"themen", name:"Themengenerator", desc:"Themen für Unterrichtsmaterial erzeugen", url:BASE+"themengenerator.html", color:"#0d9488", glyph:"T", more:false},
-  {id:"mathe", name:"Seifferts Mathe-Werkzeuge", desc:"Mathe-Werkzeuge für die Tafel: Themen Schritt für Schritt erklären", url:BASE+"mathe-werkzeuge.html", color:"#2563eb", glyph:"\u2211", more:false},
-  {id:"deutsch", name:"Seifferts Deutsch-Werkzeuge", desc:"Deutsch-Werkzeuge für den Unterricht", url:BASE+"deutsch-werkzeuge.html", color:"#dc2626", glyph:"Ab", more:false},
-  {id:"mindmap", name:"Mind-Map-Tafelbild-Generator", desc:"Mindmaps und Tafelbilder erzeugen", url:BASE+"mindmap-tafelbild-generator.html", color:"#7c3aed", glyph:"M", more:false}
+  {id:"themen", name:"Themengenerator", desc:"Themen für Unterrichtsmaterial erzeugen", url:BASE+"themengenerator.html", color:"#0d9488", glyph:"T", more:false, grp:"schule"},
+  {id:"mathe", name:"Seifferts Mathe-Werkzeuge", desc:"Mathe-Werkzeuge für die Tafel: Themen Schritt für Schritt erklären", url:BASE+"mathe-werkzeuge.html", color:"#2563eb", glyph:"\u2211", more:false, grp:"schule"},
+  {id:"deutsch", name:"Seifferts Deutsch-Werkzeuge", desc:"Deutsch-Werkzeuge für den Unterricht", url:BASE+"deutsch-werkzeuge.html", color:"#dc2626", glyph:"Ab", more:false, grp:"schule"},
+  {id:"mindmap", name:"Mind-Map-Tafelbild-Generator", desc:"Mindmaps und Tafelbilder erzeugen", url:BASE+"mindmap-tafelbild-generator.html", color:"#7c3aed", glyph:"M", more:false, grp:"schule"}
 ];
 const DEFAULT_APPS = [
   ...FRONT_APPS,
@@ -186,7 +188,7 @@ let cfg = load();
 function load(){
   let c = {};
   try { c = JSON.parse(localStorage.getItem(KEY) || "{}") || {}; } catch (e) { c = {}; }
-  c = Object.assign({scheme:"dunkel", look:"buehne", size:100, more:false, group:"start", ver:1, apps:JSON.parse(JSON.stringify(DEFAULT_APPS)), last:"themen"}, c);
+  c = Object.assign({scheme:"dunkel", look:"buehne", size:100, more:false, group:"schule", startGroup:"schule", ver:1, apps:JSON.parse(JSON.stringify(DEFAULT_APPS)), last:"themen"}, c);
   if (!Array.isArray(c.apps)) c.apps = JSON.parse(JSON.stringify(DEFAULT_APPS));
   if ((c.ver || 1) < 2) {                                  // Schulprogramme einmalig ergänzen
     DEFAULT_APPS.forEach(d => { if (!c.apps.some(a => a.id === d.id)) c.apps.push(Object.assign({}, d)); });
@@ -199,6 +201,13 @@ function load(){
     const t = c.apps.find(a => a.id === "todo"); if (t) { t.more = true; t.grp = "start"; }
     c.ver = 3;
   }
+  if (c.ver < 4) {                                         // v4: Schule ist die Startgruppe, die vier Programme stehen vorn in Schule
+    const fid = FRONT_APPS.map(d => d.id);
+    fid.forEach(id => { const a = c.apps.find(x => x.id === id); if (a) { a.grp = "schule"; a.more = false; } });
+    c.apps = fid.map(id => c.apps.find(a => a.id === id)).filter(Boolean).concat(c.apps.filter(a => !fid.includes(a.id)));
+    c.ver = 4;
+  }
+  c.group = c.startGroup === "start" ? "start" : "schule";  // beim Öffnen immer die gewählte Startgruppe (Standard: Schule)
   return c;
 }
 function save(){ try { localStorage.setItem(KEY, JSON.stringify(cfg)); } catch (e) {} }
@@ -364,13 +373,14 @@ function fillRows(){
 }
 function openCfg(){
   $("#sScheme").innerHTML = SCHEMES.map(s => `<option value="${s[0]}">${s[1]}</option>`).join("");
-  $("#sScheme").value = cfg.scheme; $("#sLook").value = cfg.look; $("#sSize").value = cfg.size; $("#sSizeV").textContent = cfg.size + " %";
+  $("#sScheme").value = cfg.scheme; $("#sStart").value = cfg.startGroup === "start" ? "start" : "schule"; $("#sLook").value = cfg.look; $("#sSize").value = cfg.size; $("#sSizeV").textContent = cfg.size + " %";
   fillRows(); dlg.showModal();
 }
 $("#cfg").addEventListener("click", openCfg);
 $("#dclose").addEventListener("click", () => dlg.close()); $("#dok").addEventListener("click", () => dlg.close());
 dlg.addEventListener("close", () => { save(); render(); });
 $("#sScheme").addEventListener("change", e => { cfg.scheme = e.target.value; save(); applyLook(); });
+$("#sStart").addEventListener("change", e => { cfg.startGroup = e.target.value; save(); });
 $("#sLook").addEventListener("change", e => { cfg.look = e.target.value; save(); applyLook(); });
 $("#sSize").addEventListener("input", e => { cfg.size = +e.target.value; $("#sSizeV").textContent = cfg.size + " %"; applyLook(); });
 $("#appRows").addEventListener("input", e => {
@@ -389,7 +399,7 @@ $("#aAdd").addEventListener("click", () => {
   const id = "p" + Date.now().toString(36); cfg.apps.push({id, name:"Neu", desc:"", url:"https://", color:"#3b82f6", glyph:"+", more:false, grp:"start"}); save(); fillRows();
   const r = $("#appRows").lastElementChild; r && r.querySelector('[data-k=name]').focus();
 });
-$("#aReset").addEventListener("click", () => { if (!confirm("Liste, Farbschema und Größe auf Standard zurücksetzen?")) return; [...openIds].forEach(closeApp); cfg = Object.assign({}, load(), {scheme:"dunkel", look:"buehne", size:100, more:false, group:"start", ver:3, apps:JSON.parse(JSON.stringify(DEFAULT_APPS))}); save(); dlg.close(); });
+$("#aReset").addEventListener("click", () => { if (!confirm("Liste, Farbschema und Größe auf Standard zurücksetzen?")) return; [...openIds].forEach(closeApp); cfg = Object.assign({}, load(), {scheme:"dunkel", look:"buehne", size:100, more:false, group:"schule", startGroup:"schule", ver:4, apps:JSON.parse(JSON.stringify(DEFAULT_APPS))}); save(); dlg.close(); });
 
 render(); setTimeout(() => $("#stagebox").focus({preventScroll:true}), 50);
 const startId = new URLSearchParams(location.search).get("app"); if (startId && cfg.apps.some(a => a.id === startId)) openApp(startId);

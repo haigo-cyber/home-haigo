@@ -738,6 +738,11 @@
 .ml-row input[type=date],.ml-row input[type=number]{background:#101216;border:1px solid #30343b;color:var(--text);border-radius:6px;padding:5px 6px;font-size:13.5px;font-family:inherit}
 .ml-row input[type=number]{width:62px}
 .ml-row .ml-i{flex:1 0 100%;font-size:12px;color:var(--muted);padding-left:30px}
+.ml-row .ml-acts{display:flex;flex-wrap:wrap;gap:4px;margin-left:auto}
+.ml-row .ml-sub{flex:1 0 100%;padding:4px 0 0 30px}.ml-row .ml-sub .ml-row{margin:4px 0}
+.ml-row .ml-slot{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:4px 0}
+.ml-row .ml-slot select,.ml-row .ml-slot input[type=time],.ml-row .ml-slot input[type=text]{background:#101216;border:1px solid #30343b;color:var(--text);border-radius:6px;padding:5px 6px;font-size:13.5px;font-family:inherit;width:auto}
+.ml-row .ml-g{background:#101216;border:1px solid #30343b;color:var(--text);border-radius:6px;padding:5px 6px;font-size:13.5px;font-family:inherit}
 .ml-row .ml-sw{width:10px;height:26px;border-radius:4px;flex:0 0 auto}
 .ml-row .ml-w{font-size:11px;color:var(--muted);display:flex;flex-direction:column;gap:1px}
 .fo-wolke{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;margin:6px 0 4px}
@@ -746,6 +751,11 @@
 .fo-kt{font-size:13.5px;font-weight:600;line-height:1.25;overflow:hidden;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical}
 .fo-kf{margin-top:auto;display:flex;flex-wrap:wrap;gap:4px;align-items:center;font-size:11px;color:var(--muted)}
 .fo-kgo{position:absolute;top:5px;right:6px;font-size:11px;opacity:.7}
+.fo-goals{margin:0 0 10px;padding:0 0 8px;border-bottom:1px solid rgba(255,255,255,.1)}
+.fo-goalsh{font-size:13px;font-weight:700;padding:2px 0 6px;color:var(--text)}
+.fo-grow{display:flex;gap:6px;align-items:center;padding:5px 4px;border-radius:8px}.fo-grow.cur{background:rgba(251,191,36,.14);box-shadow:0 0 0 1px #fbbf24 inset}
+.fo-grow .fo-gt{flex:1;cursor:pointer;font-size:14px}.fo-grow.done .fo-gt{text-decoration:line-through;opacity:.6}
+.fo-gacts{display:flex;gap:4px;flex-wrap:wrap}.fo-gstart{padding:2px 10px}.fo-gnone{font-size:13px;padding:2px 4px}
 .fo-metas{margin:14px 0 6px;padding:8px 10px;border:1px solid #3a3320;border-radius:12px;background:rgba(251,191,36,.05)}
 .fo-metash{font-size:13px;font-weight:600;cursor:pointer;display:flex;justify-content:space-between;padding:2px 0 6px}
 .fo-mrow{padding:6px 0;border-top:1px solid rgba(255,255,255,.06)}.fo-mrow.cur .fo-subt{font-weight:700}
@@ -1926,6 +1936,7 @@ async function loadGTasks(){
     gMarks = new Set(); openRaw.concat(doneItems).forEach(t=>{ const m = /\[wr:([^\]|]+)\|(\d{4}-\d{2}-\d{2})\]/.exec(t.notes||""); if(m) gMarks.add(m[1]+"|"+m[2]); });
     gtasksLoadedOk=true;
     setTimeout(()=>{ try{ hashRun(); }catch(e){ logErr("stumm", e); } }, 60);
+    setTimeout(()=>{ try{ gtMetaSweepKick(); }catch(e){ logErr("stumm", e); } }, 2500);
   }catch(e){
     console.error("❌ loadGTasks Fehler:",e.message);
     gtasksLoadedOk=false;
@@ -4755,7 +4766,7 @@ function openMdImport(){
 /* ============ TAGESSTRUKTUR (eigener Reiter, eigene Datei in Google Drive) ============ */
 /* Alles, was hier geplant wird, liegt ausschließlich in der Drive-Datei "Tagesstruktur.json".
    ToDos und Ziele werden nur GELESEN und als Kopie auf die Zeitleiste gelegt; es gibt keine Schreibzugriffe auf Aufgaben, Ziele, Logs oder Kalender. */
-const APP_VER = "v338";   // gleich dem Cache-Namen in sw.js, zur Kontrolle der laufenden Version
+const APP_VER = "v342";   // gleich dem Cache-Namen in sw.js, zur Kontrolle der laufenden Version
 try{document.addEventListener("DOMContentLoaded",()=>{const v=document.getElementById("appVer");if(v)v.textContent=APP_VER});const v0=document.getElementById("appVer");if(v0)v0.textContent=APP_VER}catch(e){}
 const TP_FILE = "Tagesstruktur.json";
 const TP_FS = [0.85,1,1.15,1.3,1.5,1.75];
@@ -6459,21 +6470,47 @@ function tmListInfo(h, kidSet){
     +(sp?" · Zeitraum "+esc(wsShortDate(sp.start))+" bis "+esc(wsShortDate(sp.end))+((n.dl && sp.end>n.dl)?" (reicht über die Deadline hinaus)":""):" · kein Zeitraum")
     +(n.link?" · mit "+(n.link.kind==="goal"?"Tages-Ziel":"ToDo")+" verknüpft":"");
 }
+tm.lOpen = new Set();
+function tmListFields(n, cls){          // Start, Tage, Deadline eines Punkts (gleich bei Meta-Projekt und Unterpunkt)
+  const dur = n.dur>0 ? n.dur : "";
+  return `<label class="ml-w">Start<input type="date" class="ml-s" value="${esc(n.date||"")}"></label>
+      <label class="ml-w">Tage<input type="number" class="ml-n" min="0" max="3660" step="1" value="${dur}" placeholder="–"></label>
+      <label class="ml-w">Deadline<input type="date" class="ml-l" value="${esc(n.dl||"")}"></label>`;
+}
+function tmListKidsHtml(h){
+  let kids = []; try{ kids = wsChildItems(h.doc, h.node); }catch(e){ logErr("stumm", e); }
+  if(!kids.length) return `<div class="ml-sub"><span class="tp-note">Noch keine Unterpunkte.</span></div>`;
+  return `<div class="ml-sub">`+kids.map(c=>{ const n = c.node;
+    return `<div class="ml-row ml-kid${n.done?" done":""}" data-mid="${esc(n.id)}" style="margin-left:${Math.min(c.depth,4)*14}px">
+      <input type="checkbox" class="ml-d"${n.done?" checked":""} title="Erledigt">
+      <input class="ml-t" value="${esc(wsTitleOf(n)||"")}" placeholder="(ohne Titel)" aria-label="Titel">
+      ${tmListFields(n)}
+      <button class="tp-btn" data-ml="edit" data-id="${esc(n.id)}" title="Alle Einstellungen dieses Unterpunkts">✎</button>
+    </div>`; }).join("")+`</div>`;
+}
 function tmListBody(){
   const el = document.getElementById("ml_body"); if(!el) return;
   const rows = tmListRows();
   if(rows===null){ el.innerHTML = `<p class="muted center" style="padding:20px">Der Arbeitsbereich wird noch geladen …</p>`; setTimeout(()=>{ if(view==="mlist" && !document.querySelector(".ml-row")) render(); }, 1500); return; }
   const kidSet = tmChildSet(tmMetaMap());
   el.innerHTML = (rows.map(h=>{
-    const n = h.node, dur = n.dur>0 ? n.dur : "";
+    const n = h.node, isHead = n.type==="heading";
+    let nk = 0; try{ nk = wsChildItems(h.doc, n).length; }catch(e){ logErr("stumm", e); }
+    const open = tm.lOpen.has(n.id);
     return `<div class="ml-row${n.done?" done":""}" data-mid="${esc(n.id)}">
       <input type="checkbox" class="ml-d"${n.done?" checked":""} title="Erledigt">
       <span>${META_ICON}</span>
       <input class="ml-t" value="${esc(wsTitleOf(n)||"")}" placeholder="(ohne Titel)" aria-label="Titel">
-      <label class="ml-w">Start<input type="date" class="ml-s" value="${esc(n.date||"")}"></label>
-      <label class="ml-w">Tage<input type="number" class="ml-n" min="0" max="3660" step="1" value="${dur}" placeholder="–"></label>
-      <label class="ml-w">Deadline<input type="date" class="ml-l" value="${esc(n.dl||"")}"></label>
+      ${tmListFields(n)}
+      <label class="ml-w">Tag<input type="text" class="ml-g" maxlength="140" value="${esc(n.tag||"")}" style="width:100px"></label>
+      <div class="ml-acts">
+        <button class="tp-btn" data-ml="edit" data-id="${esc(n.id)}" title="Alle Einstellungen: Text, Tag, Typ, Kalender, Verschieben, Löschen …">✎ Bearbeiten</button>
+        <button class="tp-btn${open?" on":""}" data-ml="kids" data-id="${esc(n.id)}" title="Unterpunkte hier anzeigen und bearbeiten">${open?"▾":"▸"} Unterpunkte (${nk})</button>
+        ${isHead?"":`<button class="tp-btn" data-ml="kidnew" data-id="${esc(n.id)}" title="Neuen Unterpunkt anlegen">＋ Unterpunkt</button>`}
+        <button class="tp-btn" data-ml="cluster" data-id="${esc(n.id)}" title="Andere Meta-Projekte unter dieses hängen">🗂 Cluster</button>
+      </div>
       <div class="ml-i">${tmListInfo(h, kidSet)}</div>
+      ${open?tmListKidsHtml(h):""}
     </div>`; }).join("")) || `<p class="muted center" style="padding:20px">Keine Meta-Projekte in dieser Auswahl.</p>`;
   const c = document.getElementById("ml_cnt"); if(c) c.textContent = rows.length+(rows.length===1?" Meta-Projekt":" Meta-Projekte");
 }
@@ -6485,13 +6522,13 @@ function tmListMount(m){
       <label style="display:flex;gap:6px;align-items:center;font-size:14px"><input type="checkbox" id="ml_done"${tm.lDone?" checked":""}> Erledigte zeigen</label>
       <span class="tp-note" id="ml_cnt"></span></div>
     <div id="ml_body"></div>
-    <div class="tp-note">Jede Änderung gilt sofort im Arbeitsbereich (Titel, Erledigt, Start, Tage, Deadline), auch für verknüpfte ToDos und Tages-Ziele. Liegen Unterpunkte nach einer Datumsänderung außerhalb des Zeitraums, kommt die gewohnte Rückfrage. Die Blöcke der Zeitleiste unter Struktur, Metaprojekte bleiben unverändert; sie lassen sich dort mit „Start/Deadline bearbeiten“ angleichen.</div>`;
+    <div class="tp-note">Alles lässt sich direkt in der Zeile ändern (Titel, Erledigt, Start, Tage, Deadline, Tag), auch bei den Unterpunkten. „Bearbeiten“ öffnet alle Einstellungen des Punkts (Typ, Kalender, Verschieben, Löschen …). Änderungen gelten sofort im Arbeitsbereich und für verknüpfte ToDos und Tages-Ziele. Liegen Unterpunkte nach einer Datumsänderung außerhalb des Zeitraums, kommt die gewohnte Rückfrage. Die Blöcke der Zeitleiste unter Struktur, Metaprojekte bleiben unverändert.</div>`;
   tmListBody();
 }
 async function tmListChange(el){
-  const row = el.closest(".ml-row"); if(!row) return;
-  const h = tmListFind(row.dataset.mid); if(!h){ toast("Meta-Projekt nicht mehr gefunden"); render(); return; }
-  const n = h.node, doc = h.doc, info = row.querySelector(".ml-i");
+  const row = el.closest(".ml-row[data-mid]"); if(!row) return;
+  const h = wsFindNodeAnyDoc(row.dataset.mid); if(!h){ toast("Eintrag nicht mehr gefunden"); render(); return; }
+  const n = h.node, doc = h.doc, info = row.querySelector(":scope > .ml-i");
   if(el.classList.contains("ml-t")){
     const v = el.value.trim();
     if(!v){ el.value = wsTitleOf(n)||""; toast("Der Titel darf nicht leer sein"); return; }
@@ -6500,27 +6537,28 @@ async function tmListChange(el){
     if(n.link) wsLinkRun(()=>wsSyncItem(doc, n, !!n.link.cal));
     return;
   }
+  if(el.classList.contains("ml-g")){ const v = el.value.trim().slice(0,140); if(v===(n.tag||"")) return; n.tag = v; wsTouch(doc); return; }
   if(el.classList.contains("ml-d")){
-    const after = ()=>{ render(); };
-    if(n.type==="heading"){ await wsToggleHeadDone(doc, n); after(); return; }
-    wsGuardDone(doc, n, ()=>{ n.done = !n.done; wsTouch(doc); if(n.link) wsLinkRun(()=>wsPushDone(doc, n)); after(); }, ()=>{ el.checked = !!n.done; });
+    if(n.type==="heading"){ await wsToggleHeadDone(doc, n); render(); return; }
+    wsGuardDone(doc, n, ()=>{ n.done = !n.done; wsTouch(doc); if(n.link) wsLinkRun(()=>wsPushDone(doc, n)); render(); }, ()=>{ el.checked = !!n.done; });
     return;
   }
-  const s = row.querySelector(".ml-s").value, d = parseInt(row.querySelector(".ml-n").value,10), l = row.querySelector(".ml-l").value;
+  const g = c=>row.querySelector(":scope > "+c) || row.querySelector(":scope > .ml-w "+c);
+  const s = g(".ml-s").value, d = parseInt(g(".ml-n").value,10), l = g(".ml-l").value;
   const ns = wsIsDate(s)?s:"", nl = wsIsDate(l)?l:"", nd = (d>0 && d<=3660)?d:0;
   if(ns===(n.date||"") && nl===(n.dl||"") && nd===(n.dur>0?n.dur:0)) return;
   const r2 = await wsAskChildren(doc, n, ns, nd, nl);
   if(r2.cancel){ toast("Abgebrochen, nichts gespeichert"); render(); return; }
   if(n.type==="heading"){ n.date = ns; n.dl = nl; n.dur = nd; wsTouch(doc); }
-  else await wsApplyMenuCore(doc.id, n.id, {date:ns, dur:nd, dl:nl, meta:true, cal:!!(n.link && n.link.cal)});
+  else await wsApplyMenuCore(doc.id, n.id, {date:ns, dur:nd, dl:nl, meta:!!n.meta, cal:!!(n.link && n.link.cal)});
   await wsApplyChildUpdates(doc, r2.updates);
   if((n.date||"")!==ns || (n.dl||"")!==nl || (n.dur>0?n.dur:0)!==nd){ render(); return; }   // abgelehnt (zum Beispiel Tages-Ziel ohne passendes Datum): Anzeige zurücksetzen
-  if(info) info.innerHTML = tmListInfo(h, tmChildSet(tmMetaMap()));
+  if(info && n.meta){ const hh = tmListFind(n.id); if(hh) info.innerHTML = tmListInfo(hh, tmChildSet(tmMetaMap())); }
+  if(n.meta && tm.lOpen.has(n.id)) tmListBody();             // Unterpunkte können durch die Rückfrage verschoben worden sein
 }
-
-/* ---- Liste der Jobs (Bausteine der Struktur, Job): Titel, Schule, Minuten, erste und letzte Stunde direkt bearbeiten ---- */
+/* ---- Liste der Jobs (Bausteine der Struktur, Job): alles direkt bearbeiten, auch Termine und Ausfallzeiten ---- */
 tm.jSort = (function(){ try{ return localStorage.getItem("jlSort")||"titel"; }catch(e){ return "titel"; } })();
-tm.jq = "";
+tm.jq = ""; tm.jOpen = new Set();
 function jlRows(){
   if(!tp.data) return null;
   const q = (tm.jq||"").trim().toLowerCase(), BIG = "9999-99-99";
@@ -6534,20 +6572,42 @@ function jlInfo(x){
   const wd = n=>{ const f = TP_WD.find(y=>y[0]===n); return f ? f[1] : "?"; };
   return "Termine: "+r.slots.map(q=>wd(q.wd)+" "+tpHM(q.start)+(q.w?" ("+q.w+")":"")+", "+q.min+" Min.").join(" · ")+(r.skip.length?" · "+r.skip.length+" Ausfallzeit"+(r.skip.length===1?"":"en"):"")+(r.auto===false?" · nicht automatisch eingeplant":"");
 }
+function jlSubHtml(x){
+  const AB = !!tpSettings().ab.on;
+  if(!x.rep) return `<div class="ml-sub"><span class="tp-note">Kein Stundenplan.</span> <button class="tp-btn" data-jl="repnew" data-id="${esc(x.id)}">Stundenplan anlegen</button></div>`;
+  const r = x.rep;
+  return `<div class="ml-sub"><b style="font-size:13px">Termine</b>`
+    + r.slots.map((q,i)=>`<div class="ml-slot" data-si="${i}">
+        <select class="jl-wd">${TP_WD.map(w=>`<option value="${w[0]}"${w[0]===q.wd?" selected":""}>${w[1]}</option>`).join("")}</select>
+        <input type="time" class="jl-st" value="${tpHM(q.start)}">
+        <label class="ml-w">Minuten<input type="number" class="jl-sm" min="5" max="720" step="5" value="${q.min}"></label>
+        ${AB?`<select class="jl-sw" title="A- oder B-Woche"><option value="">jede Woche</option><option value="A"${q.w==="A"?" selected":""}>nur A</option><option value="B"${q.w==="B"?" selected":""}>nur B</option></select>`:""}
+        <button class="tp-btn" data-jl="sdel" data-id="${esc(x.id)}" data-i="${i}" title="Termin entfernen">✕</button></div>`).join("")
+    + `<button class="tp-btn" data-jl="sadd" data-id="${esc(x.id)}">＋ Termin</button>
+      <b style="font-size:13px;display:block;margin-top:8px">Ausfallzeiten (Ferien, Klassenfahrt, Feiertag)</b>`
+    + r.skip.map((k,i)=>`<div class="ml-slot"><span>${k.label?esc(k.label)+": ":""}${esc(wsShortDate(k.from))}${k.to!==k.from?" – "+esc(wsShortDate(k.to)):""}</span><button class="tp-btn" data-jl="kdel" data-id="${esc(x.id)}" data-i="${i}" title="Ausfallzeit entfernen">✕</button></div>`).join("")
+    + `<div class="ml-slot" data-add="1"><input type="date" class="jl-k1"><input type="date" class="jl-k2"><input type="text" class="jl-kl" maxlength="40" placeholder="Bezeichnung" style="width:130px"><button class="tp-btn" data-jl="kadd" data-id="${esc(x.id)}">＋ Ausfall</button></div></div>`;
+}
 function jlBody(){
   const el = document.getElementById("jl_body"); if(!el) return;
   const rows = jlRows(); if(rows===null) return;
   const schools = [...new Set(tp.data.items.map(x=>x.school).filter(Boolean))];
-  el.innerHTML = (rows.map(x=>`<div class="ml-row" data-jid="${esc(x.id)}">
+  el.innerHTML = (rows.map(x=>{ const open = tm.jOpen.has(x.id); return `<div class="ml-row" data-jid="${esc(x.id)}">
       <span class="ml-sw" style="background:${esc(x.color||"#888")}"></span>
       <input class="ml-t jl-t" value="${esc(x.title)}" placeholder="(ohne Titel)" aria-label="Titel">
       <label class="ml-w">Schule<input type="text" class="jl-s" list="jl_sl" maxlength="40" value="${esc(x.school||"")}" style="width:90px"></label>
       <label class="ml-w">Minuten<input type="number" class="jl-m" min="5" max="720" step="5" value="${x.min}"></label>
       <label class="ml-w">Erste Stunde<input type="date" class="jl-f" value="${esc(x.rep?x.rep.from:"")}"${x.rep?"":" disabled"}></label>
       <label class="ml-w">Letzte Stunde<input type="date" class="jl-e" value="${esc(x.rep?x.rep.to:"")}"${x.rep?"":" disabled"}></label>
-      <button class="tp-btn" data-jl="edit" data-id="${esc(x.id)}" title="Termine, Farben, Ausfallzeiten und Löschen">Bearbeiten …</button>
+      <label class="ml-w">Automatisch<input type="checkbox" class="jl-a"${x.rep&&x.rep.auto!==false?" checked":""}${x.rep?"":" disabled"} title="Jede Woche automatisch einplanen"></label>
+      <div class="ml-acts">
+        <button class="tp-btn${open?" on":""}" data-jl="sub" data-id="${esc(x.id)}" title="Termine und Ausfallzeiten hier bearbeiten">${open?"▾":"▸"} Termine</button>
+        <button class="tp-btn" data-jl="edit" data-id="${esc(x.id)}" title="Alle Einstellungen: Farben, Stundenraster, Termine, Ausfallzeiten">✎ Bearbeiten</button>
+        <button class="tp-btn" data-jl="del" data-id="${esc(x.id)}" title="Job löschen" style="color:#ff8a8e">Löschen</button>
+      </div>
       <div class="ml-i">${esc(jlInfo(x))}</div>
-    </div>`).join("") || `<p class="muted center" style="padding:20px">Keine Jobs in dieser Auswahl.</p>`)+`<datalist id="jl_sl">${schools.map(x=>`<option value="${esc(x)}">`).join("")}</datalist>`;
+      ${open?jlSubHtml(x):""}
+    </div>`; }).join("") || `<p class="muted center" style="padding:20px">Keine Jobs in dieser Auswahl.</p>`)+`<datalist id="jl_sl">${schools.map(x=>`<option value="${esc(x)}">`).join("")}</datalist>`;
   const c = document.getElementById("jl_cnt"); if(c) c.textContent = rows.length+(rows.length===1?" Job":" Jobs");
 }
 function jlMount(m){
@@ -6563,13 +6623,25 @@ function jlMount(m){
       <select id="jl_sort" aria-label="Sortierung">${sorts.map(x=>`<option value="${x[0]}"${tm.jSort===x[0]?" selected":""}>${x[1]}</option>`).join("")}</select>
       <button class="tp-btn pri" data-jl="new">+ Neuer Job</button><span class="tp-note" id="jl_cnt"></span></div>
     <div id="jl_body"></div>
-    <div class="tp-note">Jobs sind die Bausteine aus Struktur, Job (zum Beispiel 5a Mathe). Änderungen gelten sofort; Termine, Farben, Ausfallzeiten und Löschen stehen unter „Bearbeiten …“.</div>`;
+    <div class="tp-note">Jobs sind die Bausteine aus Struktur, Job (zum Beispiel 5a Mathe). Titel, Schule, Minuten, erste und letzte Stunde, automatische Planung, Termine und Ausfallzeiten lassen sich hier direkt ändern; „Bearbeiten“ öffnet zusätzlich Farben und Stundenraster. Änderungen gelten sofort.</div>`;
   jlBody();
 }
+function jlNextN(r, wd){ const u = new Set(r.slots.filter(q=>q.wd===wd).map(q=>q.n)); let n = 0; while(u.has(n)) n++; return n; }
+function jlSlotsEmpty(x){ if(x.rep && !x.rep.slots.length){ x.rep = null; toast("Kein Termin mehr: Der Stundenplan ist leer, der Job bleibt als Baustein"); } }
 function jlChange(el){
   const row = el.closest(".ml-row[data-jid]"); if(!row || !tp.data) return;
   const x = tp.data.items.find(y=>y.id===row.dataset.jid); if(!x){ toast("Job nicht mehr gefunden"); render(); return; }
-  const info = row.querySelector(".ml-i");
+  const info = row.querySelector(":scope > .ml-i");
+  const slotEl = el.closest(".ml-slot[data-si]");
+  if(slotEl && x.rep){
+    const q = x.rep.slots[+slotEl.dataset.si]; if(!q) return;
+    if(el.classList.contains("jl-wd")){ q.wd = +el.value; q.n = jlNextN({slots:x.rep.slots.filter(y=>y!==q)}, q.wd); }
+    else if(el.classList.contains("jl-st")){ const m = /^(\d{1,2}):(\d{2})$/.exec(el.value||""); if(!m) return; q.start = +m[1]*60+ +m[2]; }
+    else if(el.classList.contains("jl-sm")){ q.min = tpInt(el.value,5,720,q.min); el.value = q.min; }
+    else if(el.classList.contains("jl-sw")){ q.w = el.value; }
+    else return;
+    tpDirty(); if(info) info.textContent = jlInfo(x); return;
+  }
   if(el.classList.contains("jl-t")){
     const v = el.value.trim(); if(!v){ el.value = x.title; toast("Der Titel darf nicht leer sein"); return; }
     if(v===x.title) return; x.title = v.slice(0,120); el.value = x.title;
@@ -6578,14 +6650,40 @@ function jlChange(el){
   }else if(el.classList.contains("jl-m")){
     const old = x.min, v = tpInt(el.value,5,720,old); el.value = v; if(v===old) return;
     x.min = v; if(x.rep) x.rep.slots.forEach(q=>{ if(q.min===old) q.min = v; });
+  }else if(el.classList.contains("jl-a")){
+    if(!x.rep) return; x.rep.auto = el.checked; if(el.checked && !x.rep.from) x.rep.from = todayKey();
+    tpDirty(); jlBody(); return;
   }else if(el.classList.contains("jl-f") || el.classList.contains("jl-e")){
     if(!x.rep) return;
-    const f = row.querySelector(".jl-f").value, e = row.querySelector(".jl-e").value;
-    if(e && f && e<f){ toast("Das Ende liegt vor dem Beginn"); row.querySelector(".jl-f").value = x.rep.from||""; row.querySelector(".jl-e").value = x.rep.to||""; return; }
-    if(!f && x.rep.auto!==false){ toast("Die erste Stunde darf bei automatischer Planung nicht leer sein"); row.querySelector(".jl-f").value = x.rep.from||""; return; }
+    const f = row.querySelector(":scope > .ml-w .jl-f").value, e = row.querySelector(":scope > .ml-w .jl-e").value;
+    if(e && f && e<f){ toast("Das Ende liegt vor dem Beginn"); row.querySelector(":scope > .ml-w .jl-f").value = x.rep.from||""; row.querySelector(":scope > .ml-w .jl-e").value = x.rep.to||""; return; }
+    if(!f && x.rep.auto!==false){ toast("Die erste Stunde darf bei automatischer Planung nicht leer sein"); row.querySelector(":scope > .ml-w .jl-f").value = x.rep.from||""; return; }
     if(f===(x.rep.from||"") && e===(x.rep.to||"")) return; x.rep.from = f; x.rep.to = e;
   }else return;
   tpDirty(); if(info) info.textContent = jlInfo(x);
+}
+function jlAction(b){
+  const a = b.dataset.jl, x = tp.data && tp.data.items.find(y=>y.id===b.dataset.id);
+  if(a==="new"){ tpItemEdit(""); return; }
+  if(!x){ toast("Job nicht mehr gefunden"); render(); return; }
+  if(a==="edit"){ tpItemEdit(x.id); return; }
+  if(a==="sub"){ if(tm.jOpen.has(x.id)) tm.jOpen.delete(x.id); else tm.jOpen.add(x.id); jlBody(); return; }
+  if(a==="del"){
+    if(!confirm("Job „"+x.title+"“ wirklich löschen?"+(Object.keys(x.occ||{}).length ? "\n\nDieser Baustein hat gespeicherte Wocheneinträge (Themen, Lernzeitaufgaben, Dateien), sie gehen mit verloren." : ""))) return;
+    const i = tp.data.items.findIndex(y=>y.id===x.id); if(i>=0){ tp.deleted.add(x.id); tp.data.items.splice(i,1); tm.jOpen.delete(x.id); tpDirty(); jlBody(); toast("Job gelöscht"); }
+    return;
+  }
+  if(a==="repnew"){ x.rep = {slots:[{wd:1,start:480,min:x.min,n:0,w:""}], from:todayKey(), to:"", skip:[], auto:true}; tpDirty(); jlBody(); return; }
+  if(!x.rep) return;
+  if(a==="sadd"){ const l = x.rep.slots[x.rep.slots.length-1], wd = l?l.wd:1; x.rep.slots.push({wd, start:l?l.start:480, min:x.min, n:jlNextN(x.rep, wd), w:l&&l.w?(l.w==="A"?"B":"A"):""}); tpDirty(); jlBody(); return; }
+  if(a==="sdel"){ x.rep.slots.splice(+b.dataset.i,1); jlSlotsEmpty(x); tpDirty(); jlBody(); return; }
+  if(a==="kdel"){ x.rep.skip.splice(+b.dataset.i,1); tpDirty(); jlBody(); return; }
+  if(a==="kadd"){
+    const box = b.closest("[data-add]"), f = box.querySelector(".jl-k1").value, e = box.querySelector(".jl-k2").value || f, l = box.querySelector(".jl-kl").value.trim().slice(0,40);
+    if(!/^\d{4}-\d{2}-\d{2}$/.test(f)){ toast("Bitte ein Startdatum wählen"); return; }
+    if(e<f){ toast("Das Ende liegt vor dem Start"); return; }
+    x.rep.skip.push({from:f, to:e, label:l}); tpDirty(); jlBody();
+  }
 }
 (function mlInit(){
   main.addEventListener("input", e=>{
@@ -6604,9 +6702,15 @@ function jlChange(el){
     }
   });
   main.addEventListener("click", e=>{
-    if(view!=="jlist") return;
-    const b = e.target.closest && e.target.closest("[data-jl]"); if(!b) return;
-    if(b.dataset.jl==="edit") tpItemEdit(b.dataset.id); else if(b.dataset.jl==="new") tpItemEdit("");
+    const b = e.target.closest && e.target.closest("[data-jl],[data-ml]"); if(!b) return;
+    if(view==="jlist" && b.dataset.jl){ jlAction(b); return; }
+    if(view==="mlist" && b.dataset.ml){
+      const a = b.dataset.ml, id = b.dataset.id;
+      if(a==="edit") wsEditNode(id);
+      else if(a==="kids"){ if(tm.lOpen.has(id)) tm.lOpen.delete(id); else tm.lOpen.add(id); tmListBody(); }
+      else if(a==="kidnew"){ const h = wsFindNodeAnyDoc(id); if(h){ tm.lOpen.add(id); wsKidNew(h.doc.id, id); } }
+      else if(a==="cluster") wsClusterOpen(id);
+    }
   });
 })();
 function tmPoolRender(){ const el = document.getElementById("tm_pool"); if(el) el.innerHTML = tmPoolHtml(); }
@@ -9184,6 +9288,7 @@ function wsTouch(doc){
   doc.updatedAt = new Date().toISOString();
   wsDirty.set(doc.id, ++wsRev);
   wsScheduleSave();
+  try{ gtMetaSweepKick(); }catch(e){ logErr("stumm", e); }
 }
 function wsSetStatus(txt){ document.querySelectorAll(".ws-status").forEach(el=>{ el.textContent = txt; }); }
 
@@ -14355,11 +14460,43 @@ function foMetaAll(){
   });
   return tops.concat(extra).sort((a,b)=>{ if(!a.sk && !b.sk) return 0; if(!a.sk) return 1; if(!b.sk) return -1; return a.sk<b.sk?-1:a.sk>b.sk?1:0; });
 }
+/* alle Metaprojekt-Titel im Arbeitsbereich, auch die erledigten (seit v342) */
+function wsMetaTitleSets(){
+  const open = new Set(), done = new Set();
+  wsDocs.forEach(doc=>{
+    const live = !doc.arch;       // offen zählt nur in lebenden Dokumenten, erledigt auch im Archiv
+    wsAllNodes(doc).forEach(n=>{ if(n.meta){ if(n.done) done.add(wsTitleOf(n)); else if(live) open.add(wsTitleOf(n)); } });
+    doc.blocks.forEach(b=>{ if(b.type==="heading" && b.meta){ if(b.done) done.add(wsTitleOf(b)); else if(live) open.add(wsTitleOf(b)); } });
+  });
+  return {open, done};
+}
+/* seit v342: Ist ein Metaprojekt im ToDo erledigt, wird seine Google-Aufgabe (Marker [Metaprojekt]) in Google Tasks gelöscht.
+   Vorher blieb sie offen, erschien als "Metaprojekt ohne Dokument" und wurde mit Übernehmen wieder ins ToDo geschrieben. */
+let _gmsBusy = false, _gmsTimer = null;
+function gtMetaSweepKick(){ clearTimeout(_gmsTimer); _gmsTimer = setTimeout(()=>{ gtMetaSweep().catch(e=>logErr("stumm", e)); }, 1500); }
+function gtMetaVictims(){
+  if(!(typeof wsLoaded!=="undefined" && wsLoaded) || !gtasksLoadedOk) return [];
+  const {open, done} = wsMetaTitleSets();
+  return allGTasks.filter(t=>t.status!=="completed" && isMetaTask(t) && !isGoalTask(t)).filter(t=>{ const c = hashStrip(t.title)||t.title; return done.has(c) && !open.has(c); });
+}
+async function gtMetaSweep(){
+  if(_gmsBusy || !accessToken || !defaultGTaskListId) return 0;
+  const v = gtMetaVictims(); if(!v.length) return 0;
+  _gmsBusy = true; let gone = 0;
+  try{
+    for(const t of v){
+      try{ await api(`${GTASKS}/lists/${encodeURIComponent(defaultGTaskListId)}/tasks/${encodeURIComponent(t.id)}`, {method:"DELETE"}); gone++; }
+      catch(e){ if(/404|410/.test(e.message||"")) gone++; else logErr("Erledigtes Metaprojekt in Google Tasks löschen", e); }
+    }
+    if(gone){ await loadGTasks(); if(typeof wsRenderIfSafe==="function") wsRenderIfSafe(); render(); }
+  } finally { _gmsBusy = false; }
+  return gone;
+}
 /* Google-Aufgaben mit Marker [Metaprojekt], zu denen es im Arbeitsbereich keinen Punkt gibt */
 function foMetaOrphans(){
   try{
     if(!(typeof wsLoaded!=="undefined" && wsLoaded)) return [];
-    const titles = new Set(wsMetaNodes().map(h=>wsTitleOf(h.node)));
+    const mts = wsMetaTitleSets(), titles = new Set([...mts.open, ...mts.done]);
     return allGTasks.filter(t=>t.status!=="completed" && isMetaTask(t) && !isGoalTask(t) && !titles.has(hashStrip(t.title)||t.title));
   }catch(e){ logErr("stumm", e); return []; }
 }
@@ -14425,8 +14562,24 @@ function foKidsHtml(h, cur, items){
     + (rest.length>shown.length ? `<div class="fo-more">… und ${rest.length-shown.length} weitere</div>` : "")
     + `<div style="margin-top:6px"><button class="fo-btn" data-fo="metaadd" data-mid="${esc(h.node.id)}">＋ ToDo / Tagesziel verknüpfen</button></div></div>`;
 }
+/* seit v340: die heutigen Tagesziele stehen im Fokus ganz oben im Kasten, noch vor den Metaprojekten: abhaken, antippen (wird "Jetzt dran"), ▶ startet die Zeit */
+function foGoalsHtml(items, cur){
+  const goals = items.filter(x=>x.group==="goal" && !x.sub);
+  const open = goals.filter(x=>!x.done), done = goals.filter(x=>x.done);
+  const row = x=>{
+    const id = x.ref.slice(5), isCur = !!cur && cur.ref===x.ref;
+    const ck = x.done ? `<span class="fo-subck" data-guncheck="${esc(id)}" title="Wieder öffnen">✓</span>` : `<span class="fo-subck" data-gtask="${esc(id)}" title="Als erledigt abhaken">○</span>`;
+    const run = foTimer && foTimer.ref===x.ref && foTimer.run;
+    return `<div class="fo-grow${x.done?" done":""}${isCur?" cur":""}">${ck}<span class="fo-subt fo-gt" data-fo="pick" data-k="${esc(x.ref)}" title="Als Nächstes im Fokus anzeigen">${esc(x.title)}${x.metaTitle?` <span class="muted">· ${META_ICON} ${esc(String(x.metaTitle).slice(0,32))}</span>`:""}</span>${x.done?"":`<button class="fo-btn fo-gstart" data-fo="metago" data-k="${esc(x.ref)}" title="Fokus auf dieses Tagesziel starten">${run?"⏱":"▶"}</button>`}<span class="fo-gacts"><button class="mini" data-fo="edit" data-k="${esc(x.ref)}" title="Alles bearbeiten: Typ, Metaprojekt, Hierarchie, Termine …">✎</button><button class="mini" data-gedit="${esc(id)}" title="Titel und Datum bearbeiten">Bearb.</button><button class="mini" data-gcal="${esc(id)}" title="In Google Kalender eintragen">📅</button><button class="mini" data-gdel="${esc(id)}" title="Tagesziel löschen">🗑</button></span></div>`;
+  };
+  const head = `<div class="fo-goalsh"><span>🎯 Tagesziele heute (${open.length} offen${done.length?", "+done.length+" erledigt":""})</span></div>`;
+  const body = goals.length ? open.concat(done).map(row).join("") : `<div class="muted fo-gnone">Für heute ist noch kein Tagesziel gesetzt.</div>`;
+  return `<div class="fo-goals">${head}${body}</div>`;
+}
 function foMetaListHtml(items, cur){
-  const tops = foMetaAll(), orph = foMetaOrphans(); if(!tops.length && !orph.length) return "";
+  const tops = foMetaAll(), orph = foMetaOrphans();
+  const goalsHtml = foGoalsHtml(items, cur);
+  if(!tops.length && !orph.length) return goalsHtml ? `<div class="fo-metas">${goalsHtml}</div>` : "";
   const have = new Set(items.map(x=>x.ref)), today = parseDate(todayKey());
   const mref = x=>(x.nested?"sub:":"meta:")+x.h.node.id;
   const wolke = foWolke !== false;
@@ -14440,7 +14593,7 @@ function foMetaListHtml(items, cur){
       + L.open.slice(0,3).map(c=>foKidRowHtml(h, c, have, cur?cur.ref:"", 22)).join("")
       + (L.open.length>3 ? `<div class="fo-more">… und ${L.open.length-3} weitere</div>` : "") + `</div>`;
   }).join("");
-  return `<div class="fo-metas"><div class="fo-metash" data-fo="metaopen"><span>${META_ICON} Metaprojekte (${tops.length})</span><span class="muted"><span data-fo="wolketoggle" title="Zwischen Wolke und Liste wechseln" style="margin-right:10px">${wolke?"▦ Wolke":"☰ Liste"}</span>${foMetaOpen?"▾":"▸"}</span></div>${kacheln}${rows}${orph.length?`<div class="fo-more" style="color:#fbbf24">⚠ ${orph.length} Google-Aufgabe${orph.length===1?"":"n"} mit Marker [Metaprojekt] ${orph.length===1?"hat":"haben"} keinen Punkt im Arbeitsbereich: ${esc(orph.slice(0,3).map(t=>hashStrip(t.title)||t.title).join(", "))}${orph.length>3?" …":""} <button class="fo-btn" data-gtadopt="1">Übernehmen</button></div>`:""}</div>`;
+  return `<div class="fo-metas">${goalsHtml}<div class="fo-metash" data-fo="metaopen"><span>${META_ICON} Metaprojekte (${tops.length})</span><span class="muted"><span data-fo="wolketoggle" title="Zwischen Wolke und Liste wechseln" style="margin-right:10px">${wolke?"▦ Wolke":"☰ Liste"}</span>${foMetaOpen?"▾":"▸"}</span></div>${kacheln}${rows}${orph.length?`<div class="fo-more" style="color:#fbbf24">⚠ ${orph.length} Google-Aufgabe${orph.length===1?"":"n"} mit Marker [Metaprojekt] ${orph.length===1?"hat":"haben"} keinen Punkt im Arbeitsbereich: ${esc(orph.slice(0,3).map(t=>hashStrip(t.title)||t.title).join(", "))}${orph.length>3?" …":""} <button class="fo-btn" data-gtadopt="1">Übernehmen</button></div>`:""}</div>`;
 }
 /* das Metaprojekt, unter dem ein Punkt liegt (Elternpunkt oder Überschrift), sonst null */
 function foMetaAbove(doc, nid){

@@ -180,7 +180,9 @@ const SCHOOL_APPS = [
   {id:"latex", name:"LaTeX-Schnelleditor", desc:"LaTeX-Vorlagen für Arbeitsblätter und Klassenarbeiten schnell bearbeiten", url:BASE+"latex-schnelleditor.html", color:"#475569", glyph:"Tx", more:false, grp:"schule"},
   {id:"zuschnitt", name:"Seifferts Zuschnitt", desc:"PDF und Bilder zuschneiden und beschriften", url:BASE+"seiffert-zuschnitt.html", color:"#0f766e", glyph:"\u2702", more:false, grp:"schule"},
   {id:"haushalt", name:"Haushalt-Umfrage", desc:"Umfrage zum Haushalt", url:BASE+"haushalt-umfrage.html", color:"#b45309", glyph:"H", more:false, grp:"schule"},
-  {id:"visual", name:"Projektvisualizer", desc:"Projekte visualisieren", url:BASE+"index-projektvisualizer.html", color:"#1d4ed8", glyph:"P", more:false, grp:"schule"}
+  {id:"visual", name:"Projektvisualizer", desc:"Projekte visualisieren", url:BASE+"index-projektvisualizer.html", color:"#1d4ed8", glyph:"P", more:false, grp:"schule"},
+  {id:"bglmat", name:"BG-L-Mat", desc:"Materialordner in Google Drive (öffnet in einem eigenen Tab)", url:"https://kurzlinks.de/BG-L-Mat", color:"#15803d", glyph:"\u25a4", more:false, grp:"schule", ext:true},
+  {id:"kl7cpk", name:"Ordner 7cPK", desc:"Ordner in Google Drive (öffnet in einem eigenen Tab)", url:"https://kurzelinks.de/7cPK", color:"#b45309", glyph:"\u25a4", more:false, grp:"schule", ext:true}
 ];
 DEFAULT_APPS.push(...SCHOOL_APPS);
 const SCHEMES = [["dunkel","Dunkel, kräftig (Standard)"],["tiefschwarz","Tiefschwarz"],["ozean","Ozean"],["glut","Glut"],["wald","Wald"],["violett","Violett"],["neon","Neon"],["hell","Hell"]];
@@ -217,6 +219,16 @@ function load(){
       if (a) { a.grp = "schule"; a.more = false; } else if (d) c.apps.push(Object.assign({}, d));
     });
     c.ver = 5;
+  }
+  if (c.ver < 6) {                                         // v6: Link BG-L-Mat (Google Drive) in die Gruppe Schule
+    const d = SCHOOL_APPS.find(x => x.id === "bglmat"), a = c.apps.find(x => x.id === "bglmat");
+    if (a) { a.grp = "schule"; a.more = false; a.ext = true; } else if (d) c.apps.push(Object.assign({}, d));
+    c.ver = 6;
+  }
+  if (c.ver < 7) {                                         // v7: Link 7cPK (Google Drive) in die Gruppe Schule
+    const d = SCHOOL_APPS.find(x => x.id === "kl7cpk"), a = c.apps.find(x => x.id === "kl7cpk");
+    if (a) { a.grp = "schule"; a.more = false; a.ext = true; } else if (d) c.apps.push(Object.assign({}, d));
+    c.ver = 7;
   }
   c.group = c.startGroup === "start" ? "start" : "schule";  // beim Öffnen immer die gewählte Startgruppe (Standard: Schule)
   return c;
@@ -286,8 +298,11 @@ function go(step){ const n = visible().length; if (!n) return; sel = (sel + step
 function announce(){ const l = visible()[sel]; if (l) $("#live").textContent = l.name + ". " + l.desc; }
 
 /* ---------- Programme öffnen ---------- */
+/* Google Drive und Kurzlinks lassen sich nicht in einen Rahmen laden: Sie öffnen in einem eigenen Tab */
+function isExt(a){ return !!a.ext || /^https?:\/\/(kurzlinks\.de|kurzelinks\.de|drive\.google\.com|docs\.google\.com)\//i.test(a.url || ""); }
 function openApp(id){
   const a = cfg.apps.find(x => x.id === id); if (!a) return;
+  if (isExt(a)) { window.open(a.url, "_blank", "noopener"); return; }
   document.documentElement.dataset.mode = "app";
   if (!frames.has(id)) {
     const f = document.createElement("iframe");
@@ -410,7 +425,7 @@ $("#aAdd").addEventListener("click", () => {
   const id = "p" + Date.now().toString(36); cfg.apps.push({id, name:"Neu", desc:"", url:"https://", color:"#3b82f6", glyph:"+", more:false, grp:"start"}); save(); fillRows();
   const r = $("#appRows").lastElementChild; r && r.querySelector('[data-k=name]').focus();
 });
-$("#aReset").addEventListener("click", () => { if (!confirm("Liste, Farbschema und Größe auf Standard zurücksetzen?")) return; [...openIds].forEach(closeApp); cfg = Object.assign({}, load(), {scheme:"dunkel", look:"buehne", size:100, more:false, group:"schule", startGroup:"schule", ver:5, apps:JSON.parse(JSON.stringify(DEFAULT_APPS))}); save(); dlg.close(); });
+$("#aReset").addEventListener("click", () => { if (!confirm("Liste, Farbschema und Größe auf Standard zurücksetzen?")) return; [...openIds].forEach(closeApp); cfg = Object.assign({}, load(), {scheme:"dunkel", look:"buehne", size:100, more:false, group:"schule", startGroup:"schule", ver:7, apps:JSON.parse(JSON.stringify(DEFAULT_APPS))}); save(); dlg.close(); });
 
 render(); setTimeout(() => $("#stagebox").focus({preventScroll:true}), 50);
 const startId = new URLSearchParams(location.search).get("app"); if (startId && cfg.apps.some(a => a.id === startId)) openApp(startId);

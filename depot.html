@@ -20,6 +20,7 @@
   v1.9  Mehrere Depots (Auswahl oben, Musterdepots, Kopieren), Sicherung und Drive umfassen alle Depots
   v1.5  Vorschaudiagramm auf der Uebersicht: Depotwert, Netto-Rendite und vorhandene Kursdaten
   v1.4  Reiter Konto: Einzahlungen, Auszahlungen, Ertraege; Kaeufe und Verkaeufe buchen automatisch gegen das Konto; Gesamtvermoegen und Gesamtergebnis
+  v1.12.1 Uebersicht: Gewinn/Verlust je Stueck (Spalte, Handykarte, Sortierung, Kennzahl fuer eigene Diagramme)
   v1.12.0 Eigene Diagramme: Kennzahlen im Zeitverlauf frei kombinierbar (Stueckzahl, Kurs, Wert, Einstand, Ergebnis, Depotwert ...), zwei Achsen, Prozentvergleich; Reiter Diagramme ohne Einstellungsleisten, diese stehen im Reiter Einstellungen
   v1.11.1 Verlaufsdiagramme im Seitenverhaeltnis von TradingView (Breitbild), Hoehe einstellbar
   v1.11.0 Daten einfuegen: Excel (.xlsx) und LibreOffice (.ods) lesen, kopierte Zellen einfuegen, Datei auf das Fenster ziehen; Kurse oder Transaktionen werden an den Ueberschriften erkannt
@@ -223,7 +224,7 @@ pre{background:var(--surface2);border:1px solid var(--line);border-radius:8px;pa
 /* ======================================================================
    Seifferts Depot v1.0
    ====================================================================== */
-const VERSION = '1.12.0';
+const VERSION = '1.12.1';
 const LS_KEY = 'seifferts_depot_v1';
 const PALETTE = ['var(--s1)','var(--s2)','var(--s3)','var(--s4)','var(--s5)','var(--s6)','var(--s7)','var(--s8)'];
 
@@ -242,6 +243,8 @@ const fPct0 = new Intl.NumberFormat('de-DE', {minimumFractionDigits:1, maximumFr
 const eur  = v => isFinite(v) ? fEur.format(v) : '–';
 const eurS = v => isFinite(v) ? fEurS.format(v) : '–';
 const price = v => isFinite(v) ? fPrice.format(v) + ' €' : '–';
+const fPriceS = new Intl.NumberFormat('de-DE', {minimumFractionDigits:2, maximumFractionDigits:2, signDisplay:'exceptZero'});
+const priceS = v => isFinite(v) ? fPriceS.format(v) + ' €' : '–';
 const qty  = v => isFinite(v) ? fQty.format(v) : '–';
 const pctS = r => isFinite(r) ? fPct.format(r * 100) + ' %' : '–';
 const pctP = r => isFinite(r) ? fPct0.format(r * 100) + ' %' : '–';
@@ -339,6 +342,7 @@ const MEAS = {
   cost:{n:'Eingesetztes Kapital (Einstand)', k:'Einstand', u:'e', pos:1, t:'step'},
   avg:{n:'Ø-Einstiegspreis', k:'Ø-Einstieg', u:'e', pos:1, t:'step'},
   gv:{n:'Gewinn/Verlust in Euro (mit realisiertem)', k:'G/V', u:'e', pos:1, t:'line'},
+  gvst:{n:'Gewinn/Verlust je Stück', k:'G/V je Stück', u:'e', pos:1, t:'line'},
   gvp:{n:'Gewinn/Verlust in Prozent (offener Bestand)', k:'G/V %', u:'p', pos:1, t:'line'},
   dvalue:{n:'Depotwert gesamt', k:'Depotwert', u:'e', t:'line'},
   dcost:{n:'Eingesetztes Kapital gesamt', k:'Eingesetzt', u:'e', t:'step'},
@@ -681,7 +685,7 @@ function computeRows(){
     const gv = open && last ? value - c.cost : 0;
     const age = last && last.src === 'kurs' ? daysBetween(last.date, todayISO()) : null;
     return Object.assign({pos:p, open, price:pr, priceDate:last ? last.date : null, priceSrc:last ? last.src : null,
-      value, gv, gvPct:open && c.cost > 0 ? gv / c.cost : NaN, stale:age !== null && age > 7}, c);
+      value, gv, gvPct:open && c.cost > 0 ? gv / c.cost : NaN, gvSt:open && last ? gv / c.qty : NaN, stale:age !== null && age > 7}, c);
   });
   const openRows = rows.filter(r => r.open && isFinite(r.value));
   const tot = {
@@ -900,7 +904,7 @@ function viewCashOnly(){
 }
 const COLS = [
   ['name','Position','l'], ['qty','Stück'], ['avg','Ø Einstieg'], ['price','Kurs'], ['cost','Einstand'],
-  ['value','Wert'], ['gv','G/V €'], ['gvPct','G/V %'], ['share','Anteil']
+  ['value','Wert'], ['gvSt','G/V je Stück'], ['gv','G/V €'], ['gvPct','G/V %'], ['share','Anteil']
 ];
 function sortRows(rows){
   const {key, dir} = ui.sort;
@@ -943,32 +947,32 @@ function viewOverview(){
   seg.kennzahlen = h; h = '';
   h += perfCard();
   seg.rendite = h; h = '';
-  const SORTS = [['value','Wert'],['gvPct','Gewinn/Verlust %'],['gv','Gewinn/Verlust €'],['share','Anteil'],['name','Name'],['cost','Einstand']];
+  const SORTS = [['value','Wert'],['gvPct','Gewinn/Verlust %'],['gv','Gewinn/Verlust €'],['gvSt','Gewinn/Verlust je Stück'],['share','Anteil'],['name','Name'],['cost','Einstand']];
   h += `<label class="sortm">Sortieren nach<select id="sortSel">${SORTS.map(([k, l]) => `<option value="${k}"${ui.sort.key === k ? ' selected' : ''}>${l}${k === 'name' ? ' (A–Z)' : ' (absteigend)'}</option>`).join('')}</select></label>`;
   h += `<div class="cards-m">${shown.length ? shown.map(r => `<div class="pcard${r.errors.length ? ' err' : ''}"><div class="ph"><div><strong>${esc(r.pos.name)}</strong>${r.pos.sym ? `<span class="sub">${esc(r.pos.sym)}${r.open ? '' : ' · geschlossen'}</span>` : (r.open ? '' : '<span class="sub">geschlossen</span>')}<span class="sub">${r.pos.url ? linkHTML(r.pos) : addLinkHTML(r.pos)}</span></div>
       ${r.open ? `<div class="pg ${signCls(r.gv)}">${pctS(r.gvPct)}<small>${eurS(r.gv)}</small></div>` : ''}</div>
       ${r.open ? `<dl class="pgrid"><div><dt>Stück</dt><dd>${qty(r.qty)}</dd></div><div><dt>Ø Einstieg</dt><dd>${price(r.avg)}</dd></div>
       <div><dt>Kurs</dt><dd>${isFinite(r.price) ? price(r.price) : '–'}${r.priceSrc === 'trade' ? '<br><small>(Transaktionspreis)</small>' : r.priceDate ? `<br><small>${fd(r.priceDate)}${r.stale ? ' (veraltet)' : ''}</small>` : ''}</dd></div>
-      <div><dt>Einstand</dt><dd>${eur(r.cost)}</dd></div><div><dt>Wert</dt><dd>${eur(r.value)}</dd></div><div><dt>Anteil</dt><dd>${pctP(r.share)}</dd></div></dl>` : ''}${r.errors.length ? '<p class="msg" style="margin:6px 0 0">Ein Verkauf übersteigt den Bestand (siehe Käufe).</p>' : ''}</div>`).join('') : '<p class="hint">Keine offenen Positionen.</p>'}</div>`;
+      <div><dt>Einstand</dt><dd>${eur(r.cost)}</dd></div><div><dt>Wert</dt><dd>${eur(r.value)}</dd></div><div><dt>Anteil</dt><dd>${pctP(r.share)}</dd></div><div><dt>G/V je Stück</dt><dd class="${signCls(r.gvSt)}">${priceS(r.gvSt)}</dd></div></dl>` : ''}${r.errors.length ? '<p class="msg" style="margin:6px 0 0">Ein Verkauf übersteigt den Bestand (siehe Käufe).</p>' : ''}</div>`).join('') : '<p class="hint">Keine offenen Positionen.</p>'}</div>`;
   h += `<div class="tablewrap tbl-d"><table class="sticky1"><thead><tr>${COLS.map(([k, l, al]) => {
     const act = ui.sort.key === k;
     return `<th${al === 'l' ? ' style="text-align:left"' : ''} aria-sort="${act ? (ui.sort.dir > 0 ? 'ascending' : 'descending') : 'none'}"><button data-act="sort" data-key="${k}">${l}${act ? (ui.sort.dir > 0 ? ' ▲' : ' ▼') : ''}</button></th>`;
   }).join('')}</tr></thead><tbody>`;
-  if (!shown.length) h += `<tr><td colspan="9" style="text-align:left">Keine offenen Positionen.</td></tr>`;
+  if (!shown.length) h += `<tr><td colspan="10" style="text-align:left">Keine offenen Positionen.</td></tr>`;
   shown.forEach(r => {
     const kursNote = r.priceSrc === 'trade' ? '<small>(Transaktionspreis)</small>' : r.priceDate ? `<small>${fd(r.priceDate)}${r.stale ? ' (veraltet)' : ''}</small>` : '';
     h += `<tr${r.errors.length ? ' class="err"' : ''}><td>${esc(r.pos.name)}${r.pos.sym ? `<small>${esc(r.pos.sym)}</small>` : ''}<small>${r.pos.url ? linkHTML(r.pos) : addLinkHTML(r.pos)}</small>${r.open ? '' : '<small>geschlossen</small>'}</td>
       <td>${r.open ? qty(r.qty) : '0'}</td><td>${r.open ? price(r.avg) : '–'}</td><td>${isFinite(r.price) ? price(r.price) : '–'}${kursNote}</td>
       <td>${r.open ? eur(r.cost) : '–'}</td><td>${r.open ? eur(r.value) : '–'}</td>
-      <td class="${signCls(r.gv)}">${r.open ? eurS(r.gv) : '–'}</td><td class="${signCls(r.gv)}">${r.open ? pctS(r.gvPct) : '–'}</td><td>${r.open ? pctP(r.share) : '–'}</td></tr>`;
+      <td class="${signCls(r.gvSt)}" title="Kurs minus Ø Einstieg: ${r.open ? priceS(r.price - r.avg) : '–'} (ohne Gebühren)">${r.open ? priceS(r.gvSt) : '–'}</td><td class="${signCls(r.gv)}">${r.open ? eurS(r.gv) : '–'}</td><td class="${signCls(r.gv)}">${r.open ? pctS(r.gvPct) : '–'}</td><td>${r.open ? pctP(r.share) : '–'}</td></tr>`;
   });
   h += `</tbody>`;
-  if (shown.length > 1 || tot.openCount) h += `<tfoot><tr><td>Gesamt</td><td></td><td></td><td></td><td>${eur(tot.cost)}</td><td>${eur(tot.value)}</td><td class="${signCls(tot.gv)}">${eurS(tot.gv)}</td><td class="${signCls(tot.gv)}">${pctS(tot.gvPct)}</td><td>${tot.value > 0 ? '100,0 %' : '–'}</td></tr></tfoot>`;
+  if (shown.length > 1 || tot.openCount) h += `<tfoot><tr><td>Gesamt</td><td></td><td></td><td></td><td>${eur(tot.cost)}</td><td>${eur(tot.value)}</td><td></td><td class="${signCls(tot.gv)}">${eurS(tot.gv)}</td><td class="${signCls(tot.gv)}">${pctS(tot.gvPct)}</td><td>${tot.value > 0 ? '100,0 %' : '–'}</td></tr></tfoot>`;
   h += `</table></div>`;
   if (closedCount) h += `<div class="checkrow" style="margin-top:12px"><input type="checkbox" id="showClosed"${ui.showClosed ? ' checked' : ''}><label for="showClosed" style="margin:0">Geschlossene Positionen anzeigen (${closedCount})</label></div>`;
   seg.positionen = h; h = '';
   h += methodCompare(rows);
-  h += `<p class="hint">Ø Einstieg ist der Einstiegspreis je Stück ohne Gebühren, Einstand der eingesetzte Betrag inklusive Gebühren (bei Netto-Einstand abzüglich der Verkaufserlöse). Beides richtet sich nach der gewählten Berechnungsmethode. Der angesetzte Kurs ist der jeweils neueste erfasste Kurs.</p>`;
+  h += `<p class="hint">Ø Einstieg ist der Einstiegspreis je Stück ohne Gebühren, Einstand der eingesetzte Betrag inklusive Gebühren (bei Netto-Einstand abzüglich der Verkaufserlöse). G/V je Stück ist der offene Gewinn oder Verlust geteilt durch die Stückzahl, also wie viel Euro ein einzelnes Stück im Plus oder Minus ist, Kaufgebühren eingerechnet; mal Stückzahl ergibt das G/V €. Ohne Gebühren (Kurs minus Ø Einstieg) steht es im Hinweis, wenn du mit der Maus auf den Wert zeigst. Beides richtet sich nach der gewählten Berechnungsmethode. Der angesetzte Kurs ist der jeweils neueste erfasste Kurs.</p>`;
   seg.vergleich = h;
   const Lv = curLayout();
   return seg.head + Lv.ov.filter(id => !Lv.ovHide.includes(id)).map(id => seg[id] || '').join('');
@@ -2299,6 +2303,7 @@ function customData(def){
             case 'cost': return st.cost;
             case 'avg': return open && isFinite(st.avg) ? st.avg : null;
             case 'gv': return val == null ? null : val - st.cost + st.realized;
+            case 'gvst': return open && val != null ? (val - st.cost) / st.qty : null;
             default: return open && st.cost > 0 && val != null ? (val - st.cost) / st.cost * 100 : null;
           }
         });

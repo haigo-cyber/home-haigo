@@ -108,6 +108,7 @@ label.f input,label.f select{background:var(--glass2);border:1px solid var(--lin
   <div class="seg" role="group" aria-label="Gruppe">
     <button class="btn" id="gStart" aria-pressed="true">Start</button>
     <button class="btn" id="gSchule" aria-pressed="false">Schule</button>
+    <button class="btn" id="gGesch" aria-pressed="false" title="Geschützter Bereich, Passwort nötig">&#128274; Geschützt</button>
   </div>
   <div class="sp"></div>
   <button class="btn" id="more" aria-pressed="false" title="Weitere Programme ein- und ausblenden" aria-label="Weitere Programme anzeigen">&#8943;</button>
@@ -132,6 +133,14 @@ label.f input,label.f select{background:var(--glass2);border:1px solid var(--lin
 </main>
 <div class="sr" id="live" aria-live="polite"></div>
 
+<dialog id="pwd" aria-labelledby="pwdt" style="width:min(380px,92vw)">
+  <form method="dialog" id="pwdf" style="padding:20px;display:grid;gap:12px">
+    <b id="pwdt">Geschützter Bereich</b>
+    <label class="f">Passwort<input id="pwdin" type="password" autocomplete="off" aria-describedby="pwderr"></label>
+    <div id="pwderr" class="note" role="alert" style="min-height:1.3em;color:#f87171"></div>
+    <div style="display:flex;gap:8px;justify-content:flex-end"><button class="btn" type="button" id="pwdno">Abbrechen</button><button class="btn" type="submit" id="pwdok">Öffnen</button></div>
+  </form>
+</dialog>
 <dialog id="dlg" aria-labelledby="dlgt">
   <div class="dh"><b id="dlgt">Einstellungen</b><button class="btn" id="dclose" aria-label="Schließen">&#10005;</button></div>
   <div class="db">
@@ -143,7 +152,7 @@ label.f input,label.f select{background:var(--glass2);border:1px solid var(--lin
     </div>
     <div>
       <b>Programme</b>
-      <p class="note">Haupt steht auf der Bühne, Mehr erscheint erst nach den drei Punkten, Schule hinter dem Knopf Schule. Die Adresse darf auch eine andere Seite sein.</p>
+      <p class="note">Haupt steht auf der Bühne, Mehr erscheint erst nach den drei Punkten, Schule hinter dem Knopf Schule, Geschützt hinter dem Knopf Geschützt (Passwort nötig, nur Blickschutz; Einträge dort sind in dieser Liste erst nach dem Entsperren zu sehen). Die Adresse darf auch eine andere Seite sein.</p>
       <div id="appRows" style="display:grid;gap:6px;margin-top:8px"></div>
       <div style="margin-top:8px"><button class="btn" id="aAdd">+ Programm hinzufügen</button></div>
     </div>
@@ -181,8 +190,8 @@ const SCHOOL_APPS = [
   {id:"zuschnitt", name:"Seifferts Zuschnitt", desc:"PDF und Bilder zuschneiden und beschriften", url:BASE+"seiffert-zuschnitt.html", color:"#0f766e", glyph:"\u2702", more:false, grp:"schule"},
   {id:"haushalt", name:"Haushalt-Umfrage", desc:"Umfrage zum Haushalt", url:BASE+"haushalt-umfrage.html", color:"#b45309", glyph:"H", more:false, grp:"schule"},
   {id:"visual", name:"Projektvisualizer", desc:"Projekte visualisieren", url:BASE+"index-projektvisualizer.html", color:"#1d4ed8", glyph:"P", more:false, grp:"schule"},
-  {id:"bglmat", name:"BG-L-Mat", desc:"Materialordner in Google Drive (öffnet in einem eigenen Tab)", url:"https://kurzlinks.de/BG-L-Mat", color:"#15803d", glyph:"\u25a4", more:false, grp:"schule", ext:true},
-  {id:"kl7cpk", name:"Ordner 7cPK", desc:"Ordner in Google Drive (öffnet in einem eigenen Tab)", url:"https://kurzelinks.de/7cPK", color:"#b45309", glyph:"\u25a4", more:false, grp:"schule", ext:true}
+  {id:"bglmat", name:"BG-L-Mat", desc:"Materialordner in Google Drive (öffnet in einem eigenen Tab)", url:"https://kurzlinks.de/BG-L-Mat", color:"#15803d", glyph:"\u25a4", more:false, grp:"gesch", ext:true},
+  {id:"kl7cpk", name:"Ordner 7cPK", desc:"Ordner in Google Drive (öffnet in einem eigenen Tab)", url:"https://kurzelinks.de/7cPK", color:"#b45309", glyph:"\u25a4", more:false, grp:"gesch", ext:true}
 ];
 DEFAULT_APPS.push(...SCHOOL_APPS);
 const SCHEMES = [["dunkel","Dunkel, kräftig (Standard)"],["tiefschwarz","Tiefschwarz"],["ozean","Ozean"],["glut","Glut"],["wald","Wald"],["violett","Violett"],["neon","Neon"],["hell","Hell"]];
@@ -230,6 +239,10 @@ function load(){
     if (a) { a.grp = "schule"; a.more = false; a.ext = true; } else if (d) c.apps.push(Object.assign({}, d));
     c.ver = 7;
   }
+  if (c.ver < 8) {                                         // v8: Links von kurzlinks.de und kurzelinks.de in den geschützten Bereich
+    c.apps.forEach(a => { if (/^https?:\/\/(kurzlinks|kurzelinks)\.de\//i.test(a.url || "")) { a.grp = "gesch"; a.more = false; a.ext = true; } });
+    c.ver = 8;
+  }
   c.group = c.startGroup === "start" ? "start" : "schule";  // beim Öffnen immer die gewählte Startgruppe (Standard: Schule)
   return c;
 }
@@ -238,18 +251,23 @@ function save(){ try { localStorage.setItem(KEY, JSON.stringify(cfg)); } catch (
 let sel = 0, q = "", openIds = [], cur = null;
 const frames = new Map();                         // id -> iframe
 
+/* Geschützter Bereich: nur Blickschutz. Das Passwort steht im Quelltext, ein Sperrbild gegen neugierige Augen. */
+const GESCH_PW = "schule";
+let unlocked = false;
+const sichtbar = a => a.grp !== "gesch" || unlocked;
 function visible(){
   const t = q.trim().toLowerCase();
-  if (t) return cfg.apps.filter(a => (a.name + " " + a.desc).toLowerCase().includes(t));
+  if (t) return cfg.apps.filter(a => sichtbar(a) && (a.name + " " + a.desc).toLowerCase().includes(t));
+  if (cfg.group === "gesch") return unlocked ? cfg.apps.filter(a => a.grp === "gesch") : [];
   if (cfg.group === "schule") return cfg.apps.filter(a => a.grp === "schule");
-  return cfg.apps.filter(a => a.grp !== "schule" && (cfg.more || !a.more));
+  return cfg.apps.filter(a => a.grp !== "schule" && a.grp !== "gesch" && (cfg.more || !a.more));
 }
 function applyLook(){
   const r = document.documentElement;
   r.dataset.scheme = cfg.scheme; r.dataset.look = cfg.look; r.style.setProperty("--u", (cfg.size / 100).toString());
   $("#more").setAttribute("aria-pressed", String(!!cfg.more));
-  $("#more").style.display = cfg.group === "schule" ? "none" : "";
-  $("#gStart").setAttribute("aria-pressed", String(cfg.group !== "schule")); $("#gSchule").setAttribute("aria-pressed", String(cfg.group === "schule"));
+  $("#more").style.display = cfg.group === "schule" || cfg.group === "gesch" ? "none" : "";
+  $("#gStart").setAttribute("aria-pressed", String(cfg.group !== "schule" && cfg.group !== "gesch")); $("#gSchule").setAttribute("aria-pressed", String(cfg.group === "schule")); $("#gGesch").setAttribute("aria-pressed", String(cfg.group === "gesch"));
   $("#more").setAttribute("aria-label", cfg.more ? "Weitere Programme ausblenden" : "Weitere Programme anzeigen");
   const tc = getComputedStyle(r).getPropertyValue("--bg").trim(); document.querySelector('meta[name=theme-color]').content = tc || "#0b0d12";
 }
@@ -302,6 +320,7 @@ function announce(){ const l = visible()[sel]; if (l) $("#live").textContent = l
 function isExt(a){ return !!a.ext || /^https?:\/\/(kurzlinks\.de|kurzelinks\.de|drive\.google\.com|docs\.google\.com)\//i.test(a.url || ""); }
 function openApp(id){
   const a = cfg.apps.find(x => x.id === id); if (!a) return;
+  if (!sichtbar(a)) return;
   if (isExt(a)) { window.open(a.url, "_blank", "noopener"); return; }
   document.documentElement.dataset.mode = "app";
   if (!frames.has(id)) {
@@ -376,9 +395,22 @@ document.addEventListener("keydown", e => {
 });
 $("#q").addEventListener("input", () => { q = $("#q").value; sel = 0; render(); });
 $("#more").addEventListener("click", () => { cfg.more = !cfg.more; save(); sel = Math.min(sel, visible().length - 1); render(); announce(); });
-function setGroup(g){ cfg.group = g; save(); sel = 0; q = ""; $("#q").value = ""; if (document.documentElement.dataset.mode === "app") home(); else render(); announce(); $("#stagebox").focus({preventScroll:true}); }
+function sperren(){ unlocked = false; [...openIds].filter(id => { const a = cfg.apps.find(x => x.id === id); return a && a.grp === "gesch"; }).forEach(closeApp); }
+function askPw(done){
+  const d = $("#pwd"); $("#pwdin").value = ""; $("#pwderr").textContent = "";
+  const ok = e => { e.preventDefault(); if ($("#pwdin").value.trim().toLowerCase() === GESCH_PW) { cleanup(); d.close(); unlocked = true; done(); } else { $("#pwderr").textContent = "Falsches Passwort."; $("#pwdin").value = ""; $("#pwdin").focus(); } };
+  const no = () => { cleanup(); d.close(); $("#stagebox").focus({preventScroll:true}); };
+  const cleanup = () => { $("#pwdf").removeEventListener("submit", ok); $("#pwdno").removeEventListener("click", no); d.removeEventListener("cancel", no); };
+  $("#pwdf").addEventListener("submit", ok); $("#pwdno").addEventListener("click", no); d.addEventListener("cancel", no);
+  d.showModal(); $("#pwdin").focus();
+}
+function setGroup(g){
+  if (g === "gesch" && !unlocked) { askPw(() => setGroup("gesch")); return; }
+  if (g !== "gesch" && unlocked) sperren();
+  cfg.group = g; save(); sel = 0; q = ""; $("#q").value = ""; if (document.documentElement.dataset.mode === "app") home(); else render(); announce(); $("#stagebox").focus({preventScroll:true}); }
 $("#gStart").addEventListener("click", () => setGroup("start"));
 $("#gSchule").addEventListener("click", () => setGroup("schule"));
+$("#gGesch").addEventListener("click", () => setGroup("gesch"));
 $("#back").addEventListener("click", home);
 $("#reload").addEventListener("click", () => { const f = frames.get(cur); if (f) { delete f.dataset.ready; show(cur); f.src = f.src; } });
 $("#ext").addEventListener("click", () => { const a = cfg.apps.find(x => x.id === cur); if (a) window.open(a.url, "_blank", "noopener"); });
@@ -388,11 +420,11 @@ new ResizeObserver(layout).observe($("#stagebox"));
 /* ---------- Einstellungen ---------- */
 const dlg = $("#dlg");
 function fillRows(){
-  $("#appRows").innerHTML = cfg.apps.map((a, i) => `<div class="ar" data-i="${i}">
+  $("#appRows").innerHTML = cfg.apps.map((a, i) => !sichtbar(a) ? "" : `<div class="ar" data-i="${i}">
     <input type="color" data-k="color" value="${esc(/^#[0-9a-f]{6}$/i.test(a.color) ? a.color : "#2f6fe0")}" aria-label="Farbe ${esc(a.name)}">
     <input data-k="name" value="${esc(a.name)}" aria-label="Name" placeholder="Name">
     <input data-k="url" value="${esc(a.url)}" aria-label="Adresse" placeholder="https://…">
-    <select data-k="grp" aria-label="Gruppe"><option value="haupt"${!a.more && a.grp !== "schule" ? " selected" : ""}>Haupt</option><option value="mehr"${a.more && a.grp !== "schule" ? " selected" : ""}>Mehr</option><option value="schule"${a.grp === "schule" ? " selected" : ""}>Schule</option></select>
+    <select data-k="grp" aria-label="Gruppe"><option value="haupt"${!a.more && a.grp !== "schule" && a.grp !== "gesch" ? " selected" : ""}>Haupt</option><option value="mehr"${a.more && a.grp !== "schule" && a.grp !== "gesch" ? " selected" : ""}>Mehr</option><option value="schule"${a.grp === "schule" ? " selected" : ""}>Schule</option><option value="gesch"${a.grp === "gesch" ? " selected" : ""}>Geschützt</option></select>
     <input data-k="glyph" value="${esc(a.glyph)}" maxlength="2" aria-label="Zeichen" placeholder="Aa">
     <span class="acts"><button class="btn" data-a="up" aria-label="Nach oben">&uarr;</button><button class="btn" data-a="dn" aria-label="Nach unten">&darr;</button><button class="btn" data-a="del" aria-label="Entfernen">&#10005;</button></span>
   </div>`).join("");
@@ -411,7 +443,7 @@ $("#sLook").addEventListener("change", e => { cfg.look = e.target.value; save();
 $("#sSize").addEventListener("input", e => { cfg.size = +e.target.value; $("#sSizeV").textContent = cfg.size + " %"; applyLook(); });
 $("#appRows").addEventListener("input", e => {
   const row = e.target.closest(".ar"), k = e.target.dataset.k; if (!row || !k) return; const a = cfg.apps[+row.dataset.i];
-  if (k === "grp") { const v = e.target.value; a.grp = v === "schule" ? "schule" : "start"; a.more = v === "mehr"; } else a[k] = e.target.value;
+  if (k === "grp") { const v = e.target.value; a.grp = v === "schule" ? "schule" : v === "gesch" ? "gesch" : "start"; a.more = v === "mehr"; } else a[k] = e.target.value;
   save();
 });
 $("#appRows").addEventListener("click", e => {
@@ -425,7 +457,7 @@ $("#aAdd").addEventListener("click", () => {
   const id = "p" + Date.now().toString(36); cfg.apps.push({id, name:"Neu", desc:"", url:"https://", color:"#3b82f6", glyph:"+", more:false, grp:"start"}); save(); fillRows();
   const r = $("#appRows").lastElementChild; r && r.querySelector('[data-k=name]').focus();
 });
-$("#aReset").addEventListener("click", () => { if (!confirm("Liste, Farbschema und Größe auf Standard zurücksetzen?")) return; [...openIds].forEach(closeApp); cfg = Object.assign({}, load(), {scheme:"dunkel", look:"buehne", size:100, more:false, group:"schule", startGroup:"schule", ver:7, apps:JSON.parse(JSON.stringify(DEFAULT_APPS))}); save(); dlg.close(); });
+$("#aReset").addEventListener("click", () => { if (!confirm("Liste, Farbschema und Größe auf Standard zurücksetzen?")) return; [...openIds].forEach(closeApp); cfg = Object.assign({}, load(), {scheme:"dunkel", look:"buehne", size:100, more:false, group:"schule", startGroup:"schule", ver:8, apps:JSON.parse(JSON.stringify(DEFAULT_APPS))}); save(); dlg.close(); });
 
 render(); setTimeout(() => $("#stagebox").focus({preventScroll:true}), 50);
 const startId = new URLSearchParams(location.search).get("app"); if (startId && cfg.apps.some(a => a.id === startId)) openApp(startId);

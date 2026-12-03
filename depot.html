@@ -20,6 +20,8 @@
   v1.9  Mehrere Depots (Auswahl oben, Musterdepots, Kopieren), Sicherung und Drive umfassen alle Depots
   v1.5  Vorschaudiagramm auf der Uebersicht: Depotwert, Netto-Rendite und vorhandene Kursdaten
   v1.4  Reiter Konto: Einzahlungen, Auszahlungen, Ertraege; Kaeufe und Verkaeufe buchen automatisch gegen das Konto; Gesamtvermoegen und Gesamtergebnis
+  v1.14.0 Kursalarme im Kurschart des Basiswerts (Linie und Marke im Chart, Pruefung bei jedem neuen Kurs mit Hoch und Tief, Hinweis in der Uebersicht, Meldung des Systems in der Linux-App)
+  v1.13.0 Kurschart des Basiswerts (nur eingelesene Kurse, ohne Kaeufe), eigene Werteachse, Reihenfolge wie die anderen Diagramme
   v1.12.1 Uebersicht: Gewinn/Verlust je Stueck (Spalte, Handykarte, Sortierung, Kennzahl fuer eigene Diagramme)
   v1.12.0 Eigene Diagramme: Kennzahlen im Zeitverlauf frei kombinierbar (Stueckzahl, Kurs, Wert, Einstand, Ergebnis, Depotwert ...), zwei Achsen, Prozentvergleich; Reiter Diagramme ohne Einstellungsleisten, diese stehen im Reiter Einstellungen
   v1.11.1 Verlaufsdiagramme im Seitenverhaeltnis von TradingView (Breitbild), Hoehe einstellbar
@@ -146,6 +148,10 @@ summary{cursor:pointer;color:var(--text2);padding:6px 0;min-height:32px}
 .chk{display:flex;align-items:center;gap:0;font-size:.92rem;color:var(--text);margin-bottom:8px}
 body.dropping::after{content:'Datei hier ablegen: CSV, Excel (.xlsx) oder LibreOffice (.ods)';position:fixed;inset:10px;z-index:90;display:flex;align-items:center;justify-content:center;border:3px dashed var(--accent);border-radius:16px;background:var(--surface);color:var(--text);font-size:1.2rem;font-weight:600;pointer-events:none}
 .chk input{flex:none}
+.alform{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:0 10px;align-items:end}
+.alform .primary{margin-bottom:10px}
+.alarmnote{border-left:4px solid #9c27b0}
+.alarmnote li{margin:3px 0}
 .vsrow{border:1px solid var(--line);border-radius:8px;margin:0 0 8px;padding:4px 10px 0;display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:0 12px}
 .vsrow legend{font-size:.85rem;color:var(--text2);padding:0 4px}
 .maRow{display:grid;grid-template-columns:minmax(170px,1.2fr) 1fr 90px;gap:8px;align-items:center;margin-bottom:6px}
@@ -224,7 +230,7 @@ pre{background:var(--surface2);border:1px solid var(--line);border-radius:8px;pa
 /* ======================================================================
    Seifferts Depot v1.0
    ====================================================================== */
-const VERSION = '1.12.1';
+const VERSION = '1.14.0';
 const LS_KEY = 'seifferts_depot_v1';
 const PALETTE = ['var(--s1)','var(--s2)','var(--s3)','var(--s4)','var(--s5)','var(--s6)','var(--s7)','var(--s8)'];
 
@@ -303,7 +309,7 @@ const CH_BG = {theme:'Wie Farbschema', tvdark:'TradingView dunkel', tvlight:'Tra
 const CH_GRID = {both:'Horizontal und vertikal', h:'Nur horizontal', v:'Nur vertikal', none:'Kein Raster'};
 const CH_AXIS = {index:'Handelstage', time:'Kalenderzeit'};
 const CH_MODE = {abs:'Preis', pct:'Prozent (ab erster sichtbarer Kerze)'};
-const CH_VS = [['detail', 'Verlauf einer Position'], ['depot', 'Depotwert (auch Vorschau)'], ['konto', 'Gesamtvermögen']];
+const CH_VS = [['pure', 'Kurschart (pur)'], ['detail', 'Verlauf einer Position'], ['depot', 'Depotwert (auch Vorschau)'], ['konto', 'Gesamtvermögen']];
 const CH_DEFAULT = {type:'line', interval:'day', style:'flat', range:'all', from:null, to:null, axis:'time', height:'tv', bg:'theme', grid:'both', mode:'abs', log:false,
   up:TV.up, down:TV.down, vs:{}, cross:true, last:true, hl:true, legend:true,
   ma1:{on:false, k:'sma', n:20}, ma2:{on:false, k:'ema', n:50}, bb:false};
@@ -325,7 +331,7 @@ function cleanChart(o){
 }
 /* ---------- Aufbau: Reihenfolge und Sichtbarkeit (meta.layout) ---------- */
 const LAY_OV = [['vorschau', 'Vorschau-Diagramm'], ['methode', 'Berechnungsmethode'], ['kennzahlen', 'Kennzahlen'], ['rendite', 'Rendite'], ['positionen', 'Positionen (Tabelle)'], ['vergleich', 'Vergleich der Methoden']];
-const LAY_CH = [['detail', 'Verlauf einer Position'], ['qty', 'Stückzahlen je Position'], ['dots', 'Einstiegspreise der Käufe'], ['val', 'Eingesetztes Kapital und aktueller Wert'], ['donut', 'Gewichtung'], ['depot', 'Depotwert im Zeitverlauf'], ['ttwror', 'Wertentwicklung (TTWROR)'], ['konto', 'Gesamtvermögen im Zeitverlauf (nur mit Konto)']];
+const LAY_CH = [['pure', 'Kurschart des Basiswerts (pur)'], ['detail', 'Verlauf einer Position'], ['qty', 'Stückzahlen je Position'], ['dots', 'Einstiegspreise der Käufe'], ['val', 'Eingesetztes Kapital und aktueller Wert'], ['donut', 'Gewichtung'], ['depot', 'Depotwert im Zeitverlauf'], ['ttwror', 'Wertentwicklung (TTWROR)'], ['konto', 'Gesamtvermögen im Zeitverlauf (nur mit Konto)']];
 const TAB_NAMES = {uebersicht:'Übersicht', diagramme:'Diagramme', kurse:'Kurse', kaeufe:'Käufe', konto:'Konto', daten:'Daten', einstellungen:'Einstellungen'};
 function cleanOrder(arr, known){
   const out = [];
@@ -366,10 +372,21 @@ function cleanCustom(arr){
   });
   return out;
 }
+/* ---------- Kursalarme (meta.alerts) ----------
+   {id, pos, v, dir:'up'|'down', note, on, since, hit:{d, p}|null, ack} — since = letzter Kurstag beim Setzen, gepruefte Kurse liegen danach */
+function cleanAlerts(arr){
+  if (!Array.isArray(arr)) return [];
+  const ok = d => /^\d{4}-\d{2}-\d{2}$/.test(String(d || ''));
+  return arr.slice(0, 200).filter(a => a && typeof a === 'object' && typeof a.pos === 'string' && isFinite(+a.v) && +a.v > 0).map(a => ({
+    id:String(a.id || uid()).slice(0, 40), pos:a.pos.slice(0, 60), v:+(+a.v).toFixed(6), dir:a.dir === 'down' ? 'down' : 'up',
+    note:String(a.note || '').slice(0, 120), on:a.on !== false, since:ok(a.since) ? a.since : '',
+    hit:a.hit && ok(a.hit.d) && isFinite(+a.hit.p) ? {d:a.hit.d, p:+a.hit.p} : null, ack:!!a.ack}));
+}
 function cleanLayout(o, custom){
   o = o && typeof o === 'object' ? o : {};
   const cu = (custom || CU_DEFAULT).map(c => 'u_' + c.id), base = LAY_CH.map(x => x[0]);
-  const ov = LAY_OV.map(x => x[0]), ch = [base[0]].concat(cu, base.slice(1)), tabs = Object.keys(TAB_NAMES);
+  const ov = LAY_OV.map(x => x[0]), ch = base.slice(0, 2).concat(cu, base.slice(2)), tabs = Object.keys(TAB_NAMES);
+  if (Array.isArray(o.ch) && !o.ch.includes('pure')) { const k = o.ch.indexOf('detail'); o = Object.assign({}, o, {ch:k < 0 ? ['pure'].concat(o.ch) : o.ch.slice(0, k).concat(['pure'], o.ch.slice(k))}); }
   return {ov:cleanOrder(o.ov, ov), ovHide:cleanHide(o.ovHide, ov), ch:cleanOrder(o.ch, ch), chHide:cleanHide(o.chHide, ch), tabs:cleanOrder(o.tabs, tabs), start:tabs.includes(o.start) ? o.start : ''};
 }
 function normalizeState(o){
@@ -412,6 +429,7 @@ function normalizeState(o){
   if (o.meta && ['day', 'week', 'month'].includes(o.meta.candleGrid)) s.meta.candleGrid = o.meta.candleGrid;
   if (o.meta && o.meta.chart) { const cch = cleanChart(o.meta.chart); if (cch) s.meta.chart = cch; }
   if (o.meta && Array.isArray(o.meta.custom)) s.meta.custom = cleanCustom(o.meta.custom);
+  if (o.meta && Array.isArray(o.meta.alerts)) s.meta.alerts = cleanAlerts(o.meta.alerts);
   if (o.meta && o.meta.layout) s.meta.layout = cleanLayout(o.meta.layout, s.meta.custom);
   if (o.meta && ['all', 'ytd', '1y', '6m', '3m', '1m'].includes(o.meta.perfPeriod)) s.meta.perfPeriod = o.meta.perfPeriod;
   return s;
@@ -465,7 +483,7 @@ function saveState(opts){
   persist([activeId]);
   if (!(opts && opts.noSync)) driveTouch();
 }
-function resetUiForDepot(){ Object.assign(ui, {txEdit:null, cashEdit:null, txFilter:'', detailPos:'', lastDate:null, lastCashDate:null, openHist:null, view:{}}); cache = {}; }
+function resetUiForDepot(){ Object.assign(ui, {txEdit:null, cashEdit:null, txFilter:'', detailPos:'', purePos:'', lastDate:null, lastCashDate:null, openHist:null, view:{}}); cache = {}; }
 /* Ersetzt den kompletten Bestand. Der bisherige Stand bleibt als Notkopie im Browser (Reiter Daten).
    Ein einzelner Stand ersetzt nur das aktive Depot, ein Objekt mit mehreren Depots ersetzt alle. */
 function replaceState(ns, opts){
@@ -831,7 +849,7 @@ function ttwrorChart(w, series){
 }
 
 /* ---------- UI-Helfer ---------- */
-const ui = {tab:'uebersicht', sort:{key:'value', dir:-1}, showClosed:false, txEdit:null, txFilter:'', detailPos:'', lastDate:null, openHist:null, view:{}};
+const ui = {tab:'uebersicht', sort:{key:'value', dir:-1}, showClosed:false, txEdit:null, txFilter:'', detailPos:'', purePos:'', lastDate:null, openHist:null, view:{}};
 let toastT;
 function toast(msg, ms = 2600){
   const t = $('#toast'); t.textContent = msg; t.style.display = 'block';
@@ -875,7 +893,43 @@ function go(tab){
   if (location.hash !== '#' + tab) { try { history.replaceState(null, '', '#' + tab); } catch (e) {} }
   render(); window.scrollTo(0, 0);
 }
+const alertsOf = pid => (state.meta.alerts || []).filter(a => !pid || a.pos === pid);
+const lastPriceOf = pid => { const a = state.prices[pid] || []; let m = null; a.forEach(e => { if (!m || e.date > m.date) m = e; }); return m; };
+const alertText = a => `${(posById(a.pos) || {name:'?'}).name} ${a.dir === 'up' ? 'steigt auf' : 'fällt auf'} ${price(a.v)}`;
+/* Prueft alle scharfen Alarme gegen die Kurse nach dem Setzen; Hoch und Tief zaehlen mit, wenn vorhanden */
+function checkAlerts(){
+  const hits = [];
+  (state.meta.alerts || []).forEach(a => {
+    if (!a.on || a.hit || !posById(a.pos)) return;
+    const arr = (state.prices[a.pos] || []).filter(e => e.date > a.since).sort((x, y) => x.date < y.date ? -1 : 1);
+    for (const e of arr) {
+      const x = a.dir === 'up' ? (e.h != null ? Math.max(e.h, e.price) : e.price) : (e.l != null ? Math.min(e.l, e.price) : e.price);
+      if (a.dir === 'up' ? x >= a.v - 1e-9 : x <= a.v + 1e-9) { a.hit = {d:e.date, p:e.price}; a.ack = false; hits.push(a); break; }
+    }
+  });
+  if (hits.length) {
+    saveState();
+    const msg = hits.map(a => `${alertText(a)} (${fd(a.hit.d)}, Schluss ${price(a.hit.p)})${a.note ? ' – ' + a.note : ''}`);
+    setTimeout(() => toast('Kursalarm: ' + msg.join(' · '), 9000), 50);
+    try { window.dispatchEvent(new CustomEvent('depot-kursalarm', {detail:msg})); } catch (e) {}
+  }
+  return hits;
+}
+function alertNote(){
+  const open = (state.meta.alerts || []).filter(a => a.hit && !a.ack && posById(a.pos));
+  if (!open.length) return '';
+  return `<div class="note alarmnote"><strong>Kursalarm${open.length > 1 ? 'e' : ''} ausgelöst</strong><ul style="margin:4px 0 6px;padding-left:20px">${open.map(a => `<li>${esc(alertText(a))}: am ${fd(a.hit.d)} erreicht, Schluss ${price(a.hit.p)}${a.note ? ` <em>(${esc(a.note)})</em>` : ''}
+    <button class="btn sm" data-act="alack" data-id="${esc(a.id)}">Gesehen</button> <button class="btn sm" data-act="alrearm" data-id="${esc(a.id)}">Wieder scharf stellen</button></li>`).join('')}</ul><a href="#diagramme" data-act="alshow" data-pos="${esc(open[0].pos)}">Im Kurschart ansehen</a></div>`;
+}
+function addAlert(pid, v, dir, note){
+  const lp = lastPriceOf(pid);
+  if (!(v > 0)) return 'Bitte einen Preis größer als null eingeben.';
+  if (dir !== 'up' && dir !== 'down') dir = lp && v < lp.price ? 'down' : 'up';
+  state.meta.alerts = cleanAlerts((state.meta.alerts || []).concat([{id:uid(), pos:pid, v, dir, note, on:true, since:lp ? lp.date : '', hit:null}]));
+  saveState(); return '';
+}
 function render(){
+  checkAlerts();
   { const nv0 = $('#nav'); if (nv0) curLayout().tabs.forEach(t => { const b0 = nv0.querySelector('[data-tab="' + t + '"]'); if (b0) nv0.appendChild(b0); }); }
   document.querySelectorAll('#nav button').forEach(b => b.setAttribute('aria-selected', b.dataset.tab === ui.tab ? 'true' : 'false'));
   { const nv = $('#nav'), sel = nv && nv.querySelector('[aria-selected="true"]'); if (sel) nv.scrollLeft = Math.max(0, sel.offsetLeft - (nv.clientWidth - sel.offsetWidth) / 2); }
@@ -928,6 +982,7 @@ function viewOverview(){
   if (tot.fallback) h += `<div class="note">${tot.fallback} Position${tot.fallback > 1 ? 'en haben' : ' hat'} noch keinen eigenen Kurs. Dort wird der letzte Transaktionspreis angesetzt (Gewinn/Verlust bleibt deshalb bei etwa null). <a href="#kurse" data-act="goto" data-tab="kurse">Kurse erfassen</a></div>`;
   if (tot.stale) h += `<div class="note">${tot.stale} Kurs${tot.stale > 1 ? 'e sind' : ' ist'} älter als 7 Tage und in der Tabelle als veraltet markiert.</div>`;
   h += cashNote();
+  h += alertNote();
   const seg = {head:h}; h = '';
   h += `<section class="card" id="prevcard"><h2>Vorschau</h2>
     ${chartToolbar(true)}
@@ -1623,6 +1678,11 @@ function viewCharts(){
         <label>Position<select id="detailSel">${detailOpts}</select></label><div class="btns" style="margin:-2px 0 8px"><button type="button" class="btn sm" data-act="chfirst">Ab erstem Kauf anzeigen</button></div><p class="hint" id="detailLink" style="margin:-4px 0 8px"></p>
         <div class="legend">${candle ? candleLegend() : '<span><i class="sw line" style="background:var(--s1)"></i>Kurs</span>'}<span><i class="sw dash" style="border-color:var(--s2)"></i>Ø-Einstiegspreis</span><span><i class="sw dot" style="background:var(--s2)"></i>Kauf (Größe = Stück)</span><span>▽ Verkauf</span></div>
         <div class="chart" id="c-detail"></div><details><summary>Werte als Tabelle</summary><div id="c-detail-t"></div></details></section>`;
+  const withK = state.positions.filter(p => (state.prices[p.id] || []).length);
+  if (!withK.find(p => p.id === ui.purePos)) ui.purePos = (withK.find(p => p.id === ui.detailPos) || withK[0] || {}).id || '';
+  blocks.pure = `<section class="card"><h2>Kurschart des Basiswerts</h2><p class="hint" style="margin-top:0">Nur der Kursverlauf aus den eingelesenen Kursen, ohne Käufe, Verkäufe und Einstiegspreis.</p>
+        ${withK.length ? `<label>Wertpapier<select id="pureSel">${withK.map(p => `<option value="${p.id}"${p.id === ui.purePos ? ' selected' : ''}>${esc(p.name)}${p.sym ? ' (' + esc(p.sym) + ')' : ''}</option>`).join('')}</select></label>` : ''}
+        <div class="chart" id="c-pure"></div><div id="alarmbox">${withK.length ? alarmBox(ui.purePos) : ''}</div><details><summary>Werte als Tabelle</summary><div id="c-pure-t"></div></details></section>`;
   blocks.depot = card('c-depot', 'Depotwert im Zeitverlauf', 'Wert aus Stückzahl mal letztem bekannten Kurs, dazu das eingesetzte Kapital. Je öfter du Kurse erfasst, desto genauer die Linie.',
         `<div class="legend">${candle ? candleLegend() : '<span><i class="sw line" style="background:var(--s1)"></i>Depotwert</span>'}<span><i class="sw line" style="background:var(--s2)"></i>Eingesetzt (Einstand)</span></div>`);
   blocks.ttwror = card('c-ttwror', 'Wertentwicklung (TTWROR)', 'Kumulierte zeitgewichtete Rendite seit Beginn des gewählten Zeitraums, bereinigt um Ein- und Auszahlungen. Erklärung in der Übersicht unter Rendite.', perfSelHTML());
@@ -1822,6 +1882,8 @@ function pricePlot(o){
   if (bb) for (let i = i0; i <= i1; i++) if (bb.u[i] != null) vals.push(bb.u[i], bb.l[i]);
   const ta = tm(cs[i0].d0), tb = tm(cs[i1].d1);
   (o.extras || []).forEach(e => { if (e.t >= ta - 864e5 && e.t <= tb + 864e5) vals.push(e.v); });
+  { const fin = vals.filter(isFinite); if (fin.length && o.levels) { const a = Math.min.apply(null, fin), b = Math.max.apply(null, fin), sp = (b - a) || Math.abs(b) * 0.1 || 1;
+    const mg = Math.max(sp * 0.6, Math.abs(b) * 0.1); o.levels.forEach(l => { if (l.v >= a - mg && l.v <= b + mg) vals.push(l.v); }); } }   /* nahe Alarme passen mit ins Bild */
   vals = vals.filter(isFinite).map(tf);
   if (!vals.length) vals = [0, 1];
   let lo = Math.min.apply(null, vals), hi = Math.max.apply(null, vals);
@@ -1934,7 +1996,14 @@ function pricePlot(o){
       if (!near(yl2, yLast) && !near(yl2, yh2)) front += axTag(X0, RA, yl2, vfmt(tf(vl)), '#142e61');
     }
   }
-  return {defs:defs.join(''), back, body, front, lay, Y, Yd, inv, vfmt, disp, ind, isC, i0, i1, n:cs.length, pct, tf};
+  /* Kursalarme: gestrichelte Linie mit Marke an der Preisachse; ausserhalb des Bildes eine Marke am Rand */
+  (o.levels || []).forEach(l => {
+    const y = Y(l.v), outTop = y < T, outBot = y > T + H, yy = outTop ? T + 9 : outBot ? T + H - 9 : y;
+    if (!outTop && !outBot) body += `<line x1="${L}" x2="${X0}" y1="${y}" y2="${y}" style="stroke:${l.col};stroke-width:1.2;stroke-dasharray:6 4"/>`;
+    front += axTag(X0, RA, yy, (outTop ? '▲ ' : outBot ? '▼ ' : '') + vfmt(tf(l.v)), l.col);
+    if (l.label && !outTop && !outBot) front += `<text x="${L + 6}" y="${r1(y - 4)}" style="fill:${l.col};font-size:11px;paint-order:stroke;stroke:var(--surface);stroke-width:3px">${esc(l.label)}</text>`;
+  });
+  return {defs:defs.join(''), back, body, front, lay, Y, Yd, inv, vfmt, disp, ind, isC, i0, i1, n:cs.length, pct, tf, base};
 }
 /* Legende ueber dem Chart (wie in TradingView): Name, Intervall, E/H/T/S und Veraenderung der gerade gezeigten Kerze */
 function chartLegend(P, cc, name, extraFn){
@@ -2237,6 +2306,42 @@ function drawDetail(light){
       .sort((a, b) => a.d < b.d ? 1 : a.d > b.d ? -1 : 0).map(o => o.c)) : '');
 }
 chartRedraw['c-detail'] = () => drawDetail(true);
+function pureChart(w, posId){
+  const cid = 'c-pure', cc = curChart(), pos = posById(posId), arr = (state.prices[posId] || []).slice();
+  if (!pos || !arr.length) return null;
+  const src = arr.map(m => ({d:m.date, c:m.price, o:m.o, h:m.h, l:m.l})).sort(byDate), cs = makeCandles(src, cc.interval);
+  const L = 8, T = 10, B = 28, pw = Math.max(80, w - L - 62), H = plotH(cc, pw, 260), h = T + H + B;
+  const levels = alertsOf(posId).filter(a => a.on || a.hit).map(a => ({v:a.v, col:a.hit ? '#9c27b0' : '#f57c00', label:(a.hit ? 'Alarm ausgelöst ' : 'Alarm ') + (a.dir === 'up' ? '≥ ' : '≤ ') + fmtDec(a.v, 2) + (a.note ? ' · ' + a.note : '')}));
+  const o = {cid, cc, cs, w, L, pw, T, H, vBottom:T + H, axisY:h - 8, extras:[], vkey:'pure', dots:true, levels};
+  const P = pricePlot(o), legend = chartLegend(P, cc, pos.name + (pos.sym ? ' (' + pos.sym + ')' : ''));
+  regChart(cid, o, P, legend, cc);
+  const inner = `<defs>${P.defs}</defs>${P.back}<g clip-path="url(#${cid}-cp)">${P.body}</g>${P.front}<g class="xh" style="pointer-events:none"></g>`;
+  return {svg:legendBox(cid, legend, P) + svgWrap(w, h, inner, 'Kurschart ' + pos.name), arr};
+}
+function alarmBox(pid){
+  const list = alertsOf(pid), lp = lastPriceOf(pid), pos = posById(pid);
+  if (!pos) return '';
+  const st = a => a.hit ? `<span style="color:#9c27b0">ausgelöst am ${fd(a.hit.d)} (Schluss ${price(a.hit.p)})</span>` : a.on ? '<span style="color:#f57c00">scharf</span>' : '<span class="hint">aus</span>';
+  return `<div class="alarms"><h3 style="font-size:1rem;margin:10px 0 4px">Kursalarme für ${esc(pos.name)}</h3>
+    ${list.length ? `<ul class="laylist">${list.map(a => `<li><span style="flex:1">${a.dir === 'up' ? 'Steigt auf oder über' : 'Fällt auf oder unter'} <b>${price(a.v)}</b>${a.note ? ' · ' + esc(a.note) : ''}${lp && !a.hit ? ` <span class="hint">(${a.dir === 'up' ? 'noch ' + priceS(a.v - lp.price).replace('+', '') : 'noch ' + priceS(lp.price - a.v).replace('+', '')} entfernt, ${pctS(a.v / lp.price - 1)})</span>` : ''} · ${st(a)}</span>
+      ${a.hit ? `<button class="btn sm" data-act="alrearm" data-id="${esc(a.id)}">Wieder scharf</button>` : `<button class="btn sm" data-act="altoggle" data-id="${esc(a.id)}">${a.on ? 'Ausschalten' : 'Einschalten'}</button>`}
+      <button class="btn sm" data-act="aldel" data-id="${esc(a.id)}" aria-label="Alarm bei ${price(a.v)} löschen">Löschen</button></li>`).join('')}</ul>` : '<p class="hint" style="margin:0 0 6px">Noch kein Alarm für dieses Wertpapier.</p>'}
+    <div class="alform"><label>Alarm bei Kurs (Euro)<input type="text" inputmode="decimal" id="alv" placeholder="${lp ? fmtDec(lp.price, 2) : 'zum Beispiel 100,00'}"></label>
+      <label>Richtung<select id="aldir"><option value="auto">automatisch (vom letzten Kurs aus)</option><option value="up">steigt auf oder über</option><option value="down">fällt auf oder unter</option></select></label>
+      <label>Notiz (optional)<input type="text" id="alnote" maxlength="120" placeholder="zum Beispiel Nachkauf prüfen"></label>
+      <button class="primary" data-act="aladd" data-pos="${esc(pid)}">Alarm setzen</button></div>
+    <p class="msg" id="almsg" role="status"></p>
+    <p class="hint" style="margin:2px 0 0">Tipp: Mit gedrückter Umschalttaste in den Kurschart klicken übernimmt den Preis an dieser Stelle. Geprüft wird bei jedem neuen Kurs (eingelesen, eingetippt oder abgerufen), mit Hoch und Tief des Tages, wenn vorhanden. Ein ausgelöster Alarm erscheint oben in der Übersicht${typeof window.__LX !== 'undefined' ? ' und als Meldung des Systems' : ''}.</p></div>`;
+}
+function drawPure(light){
+  const el = $('#c-pure'); if (!el) return;
+  chartHost(el, curChart());
+  const pc = pureChart(chartW(el), ui.purePos);
+  el.innerHTML = pc ? pc.svg : '<p class="hint">Noch keine Kurse eingelesen. Kurse erfasst du im Reiter Kurse (auch per CSV, Excel oder Abruf aus dem Internet).</p>';
+  if (light) return;
+  setTbl('c-pure-t', () => pc ? tableHTML(['Datum', 'Schluss', 'Eröffnung', 'Hoch', 'Tief'], pc.arr.slice().sort((a, b) => a.date < b.date ? 1 : -1).map(m => [fd(m.date), price(m.price), m.o ? price(m.o) : '–', m.h ? price(m.h) : '–', m.l ? price(m.l) : '–'])) : '');
+}
+chartRedraw['c-pure'] = () => drawPure(true);
 chartRedraw['c-prev'] = () => drawPreview(true);
 chartRedraw['c-depot'] = () => drawDepot('c-depot', false, true);
 chartRedraw['c-konto'] = () => drawDepot('c-konto', true, true);
@@ -2265,6 +2370,7 @@ function drawCharts(){
   put('c-donut', dn ? dn.html : '<p class="hint">Noch keine Kurse oder Werte.</p>', dn ? tableHTML(['Position', 'Wert', 'Anteil'], dn.items.map(i => [esc(i.name), eur(i.value), pctP(i.value / dn.total)])) : '');
 
   drawDetail();
+  drawPure();
 
   drawDepot('c-depot');
   const P = perfAll(), tc = P && P.total.ok ? ttwrorChart(W('c-ttwror'), P.total.series) : null;
@@ -2613,6 +2719,11 @@ document.addEventListener('pointermove', e => {
 });
 document.addEventListener('pointerdown', e => {
   const cp = chartPoint(e);
+  if (cp && e.shiftKey && cp.id === 'c-pure' && cp.y >= cp.reg.T && cp.y <= cp.reg.T + cp.reg.H) {
+    const P = cp.reg.P; let v = P.inv(cp.y); if (P.pct) v = P.base * (1 + v / 100);
+    const f = $('#alv'); if (f) { f.value = fmtDec(v, v < 10 ? 3 : 2); f.focus(); }
+    e.preventDefault(); return;
+  }
   if (cp) crossAt(cp);
   if (cp && cp.x >= cp.reg.L && cp.x <= cp.reg.L + cp.reg.pw && (e.pointerType !== 'mouse' || e.button === 0) && e.isPrimary !== false) chDrag = {id:cp.id, x0:e.clientX, k:cp.k, i0:cp.reg.P.i0, i1:cp.reg.P.i1, shift:0};
 });
@@ -2639,6 +2750,18 @@ document.addEventListener('click', async e => {
   if (b.tagName === 'A') e.preventDefault();
   switch (act) {
     case 'goto': go(b.dataset.tab); break;
+    case 'aladd': {
+      const v = parseNum(($('#alv') || {}).value), dir = ($('#aldir') || {}).value, note = (($('#alnote') || {}).value || '').trim();
+      const err = addAlert(b.dataset.pos, v, dir, note);
+      if (err) { const m = $('#almsg'); if (m) m.textContent = err; break; }
+      toast('Kursalarm gesetzt: ' + alertText(state.meta.alerts[state.meta.alerts.length - 1]));
+      rerenderKeep(); break;
+    }
+    case 'aldel': state.meta.alerts = alertsOf().filter(a => a.id !== b.dataset.id); saveState(); rerenderKeep(); break;
+    case 'altoggle': { const a = alertsOf().find(x => x.id === b.dataset.id); if (a) { a.on = !a.on; if (a.on) { const lp = lastPriceOf(a.pos); a.since = lp ? lp.date : ''; } saveState(); rerenderKeep(); } break; }
+    case 'alrearm': { const a = alertsOf().find(x => x.id === b.dataset.id); if (a) { const lp = lastPriceOf(a.pos); Object.assign(a, {hit:null, ack:false, on:true, since:lp ? lp.date : ''}); saveState(); rerenderKeep(); } break; }
+    case 'alack': { const a = alertsOf().find(x => x.id === b.dataset.id); if (a) { a.ack = true; saveState(); rerenderKeep(); } break; }
+    case 'alshow': ui.purePos = b.dataset.pos; go('diagramme'); setTimeout(() => { const c = $('#c-pure'); if (c) c.scrollIntoView({block:'center'}); }, 30); break;
     case 'chrange': setChart({range:b.dataset.v, from:null, to:null}); break;
     case 'chdates0': setChart({from:null, to:null}); break;
     case 'chfirst': { const ds = (ui.detailPos ? txsOf(ui.detailPos) : state.txs).map(t => t.date).sort(); if (ds.length) setChart({from:ds[0], to:null}); break; }
@@ -2770,6 +2893,7 @@ document.addEventListener('change', e => {
   else if (t.id === 'sortSel') { ui.sort = {key:t.value, dir:t.value === 'name' ? 1 : -1}; render(); }
   else if (t.id === 'txFilter') { ui.txFilter = t.value; const y = window.scrollY; render(); window.scrollTo(0, y); }
   else if (t.id === 'detailSel') { ui.detailPos = t.value; drawDetail(); }
+  else if (t.id === 'pureSel') { ui.purePos = t.value; delete ui.view['c-pure']; drawPure(); const ab = $('#alarmbox'); if (ab) ab.innerHTML = alarmBox(ui.purePos); }
   else if (t.id === 'f-type') updateTxSum();
   else if (t.id === 'jsonfile' && t.files[0]) { importJSON(t.files[0]); t.value = ''; }
   else if (t.id === 'csvfile' && t.files[0]) { importCSV(t.files[0]); t.value = ''; }

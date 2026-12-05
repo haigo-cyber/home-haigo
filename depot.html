@@ -20,6 +20,7 @@
   v1.9  Mehrere Depots (Auswahl oben, Musterdepots, Kopieren), Sicherung und Drive umfassen alle Depots
   v1.5  Vorschaudiagramm auf der Uebersicht: Depotwert, Netto-Rendite und vorhandene Kursdaten
   v1.4  Reiter Konto: Einzahlungen, Auszahlungen, Ertraege; Kaeufe und Verkaeufe buchen automatisch gegen das Konto; Gesamtvermoegen und Gesamtergebnis
+  v1.15.0 Punkt-Darstellungen im Chart: nur Wochenschlusskurs (hellblau), nur Monatsschlusskurs (orange) oder beides kombiniert, aus den Tageskursen gebildet
   v1.14.0 Kursalarme im Kurschart des Basiswerts (Linie und Marke im Chart, Pruefung bei jedem neuen Kurs mit Hoch und Tief, Hinweis in der Uebersicht, Meldung des Systems in der Linux-App)
   v1.13.0 Kurschart des Basiswerts (nur eingelesene Kurse, ohne Kaeufe), eigene Werteachse, Reihenfolge wie die anderen Diagramme
   v1.12.1 Uebersicht: Gewinn/Verlust je Stueck (Spalte, Handykarte, Sortierung, Kennzahl fuer eigene Diagramme)
@@ -230,7 +231,7 @@ pre{background:var(--surface2);border:1px solid var(--line);border-radius:8px;pa
 /* ======================================================================
    Seifferts Depot v1.0
    ====================================================================== */
-const VERSION = '1.14.0';
+const VERSION = '1.15.0';
 const LS_KEY = 'seifferts_depot_v1';
 const PALETTE = ['var(--s1)','var(--s2)','var(--s3)','var(--s4)','var(--s5)','var(--s6)','var(--s7)','var(--s8)'];
 
@@ -300,7 +301,7 @@ const hasData = s => isWS(s) ? (s.depots.length > 1 || s.depots.some(d => hasDat
 /* ---------- Chart-Einstellungen (Stil wie TradingView) ----------
    Gespeichert unter meta.chart, beim Laden streng geprueft (cleanChart). */
 const TV = {up:'#089981', down:'#f23645'};
-const CH_TYPES = {candle:'Kerzen', hollow:'Hohle Kerzen', ha:'Heikin-Ashi', bars:'Balken (OHLC)', line:'Linie', linedots:'Linie mit Punkten', area:'Fläche', step:'Treppenlinie'};
+const CH_TYPES = {candle:'Kerzen', hollow:'Hohle Kerzen', ha:'Heikin-Ashi', bars:'Balken (OHLC)', line:'Linie', linedots:'Linie mit Punkten', area:'Fläche', step:'Treppenlinie', wdots:'Punkte: Wochenschlusskurs', mdots:'Punkte: Monatsschlusskurs', wmdots:'Punkte: Wochen- und Monatsschluss'};
 const CH_INT = {day:'Tag', week:'Woche', month:'Monat', quarter:'Quartal', year:'Jahr'};
 const CH_STYLE = {flat:'Flach (TradingView)', '3d':'3D-Körper', metal:'Metallisch (Zylinder)'};
 const CH_RANGE = {'1m':'1M', '3m':'3M', '6m':'6M', ytd:'YTD', '1y':'1J', '5y':'5J', all:'Alle'};
@@ -1720,6 +1721,9 @@ const tdate = t => new Date(t).toLocaleDateString('de-DE', {day:'2-digit', month
 function timeTicks(t0, t1, n){ const a = []; for (let i = 0; i <= n; i++) a.push(t0 + (t1 - t0) * i / n); return a; }
 
 /* --- Preis-Charts im Stil von TradingView: Kerzen, Balken, Linien; 3D und metallisch; Zeitrahmen, Intervall, Werteachse --- */
+/* Punkt-Darstellungen: nur der letzte Kurs jeder Woche (hellblau) und/oder jedes Monats (orange), aus den Tageskursen gebildet */
+const DOT_T = {wdots:{w:1}, mdots:{m:1}, wmdots:{w:1, m:1}}, DOT_W = '#6cb4f5', DOT_M = '#f28c1e';
+const chInt = cc => DOT_T[cc.type] ? 'day' : cc.interval;
 const isCandleType = t => t === 'candle' || t === 'hollow' || t === 'ha' || t === 'bars';
 function curChart(){
   const m = state.meta;
@@ -1872,12 +1876,13 @@ function pricePlot(o){
   const win = viewWindow(cid, cs, cc), i0 = win.i0, i1 = win.i1;
   const lay = makeLayout(cs, i0, i1, L, pw, cc.axis), isC = isCandleType(cc.type), hide = !!o.hideSeries;
   const disp = cc.type === 'ha' ? haCandles(cs) : cs, vis = disp.slice(i0, i1 + 1);
+  const dotT = DOT_T[cc.type] || null, dotF = dotT ? cs.map((c, i) => { const n = cs[i + 1]; return {w:!n || bucketKey(c.d1, 'week') !== bucketKey(n.d1, 'week'), m:!n || bucketKey(c.d1, 'month') !== bucketKey(n.d1, 'month')}; }) : null;
   const closes = cs.map(c => c.c), ind = [];
   [cc.ma1, cc.ma2].forEach((m, k) => { if (m.on && !hide) ind.push({name:(m.k === 'ema' ? 'EMA ' : 'SMA ') + m.n, col:k ? '#ff6d00' : '#2962ff', arr:m.k === 'ema' ? emaArr(closes, m.n) : smaArr(closes, m.n)}); });
   const bb = cc.bb && !hide ? bbArr(closes, 20, 2) : null;
   const base = vis.length ? vis[0].c : 1, pct = cc.mode === 'pct' && base > 0, tf = pct ? v => (v / base - 1) * 100 : v => v;
   let vals = [];
-  if (!hide) vis.forEach(c => { if (isC) vals.push(c.h, c.l); else vals.push(c.c); });
+  if (!hide) vis.forEach((c, k) => { if (isC) vals.push(c.h, c.l); else if (dotF) { const f = dotF[i0 + k]; if ((dotT.w && f.w) || (dotT.m && f.m)) vals.push(c.c); } else vals.push(c.c); });
   ind.forEach(s => { for (let i = i0; i <= i1; i++) if (s.arr[i] != null) vals.push(s.arr[i]); });
   if (bb) for (let i = i0; i <= i1; i++) if (bb.u[i] != null) vals.push(bb.u[i], bb.l[i]);
   const ta = tm(cs[i0].d0), tb = tm(cs[i1].d1);
@@ -1962,6 +1967,12 @@ function pricePlot(o){
           if (hollow) body += `<path d="M${x0},${yt}V${yb}A${rx},${ry} 0 0 0 ${x1},${yb}V${yt}" style="fill:none;stroke:${col};stroke-width:1"/>`;
         }
       }
+    } else if (dotF) {
+      for (let i = i0; i <= i1; i++) {
+        const f = dotF[i], x = r1(lay.xi(i)), y = Y(disp[i].c);
+        if (dotT.w && f.w) body += `<circle cx="${x}" cy="${y}" r="3.4" style="fill:${DOT_W};stroke:var(--surface);stroke-width:1.2" data-tip="${esc('Wochenschluss ' + fd(disp[i].d1) + '\n' + fmtDec(disp[i].c, 2))}"/>`;
+        if (dotT.m && f.m) body += `<circle cx="${x}" cy="${y}" r="${dotT.w ? 4.6 : 3.8}" style="fill:${DOT_M};stroke:var(--surface);stroke-width:1.2" data-tip="${esc('Monatsschluss ' + fd(disp[i].d1) + '\n' + fmtDec(disp[i].c, 2))}"/>`;
+      }
     } else {
       const pts = []; for (let i = i0; i <= i1; i++) pts.push([r1(lay.xi(i)), Y(disp[i].c)]);
       const d = cc.type === 'step' ? pts.map((p, k) => k ? `H${p[0]}V${p[1]}` : `M${p[0]},${p[1]}`).join('') : pts.map((p, k) => (k ? 'L' : 'M') + p[0] + ',' + p[1]).join('');
@@ -1988,7 +1999,7 @@ function pricePlot(o){
       body += `<line x1="${r1(lay.xi(i1))}" x2="${X0}" y1="${yLast}" y2="${yLast}" style="stroke:${colL};stroke-width:1;stroke-dasharray:2 3;opacity:.85"/>`;
       front += axTag(X0, RA, yLast, vfmt(tf(lc.c)), colL);
     }
-    if (cc.hl && vis.length > 1) {
+    if (cc.hl && vis.length > 1 && !dotF) {
       let hi2 = 0, lo2 = 0; vis.forEach((c, k) => { if ((isC ? c.h : c.c) > (isC ? vis[hi2].h : vis[hi2].c)) hi2 = k; if ((isC ? c.l : c.c) < (isC ? vis[lo2].l : vis[lo2].c)) lo2 = k; });
       const vh = isC ? vis[hi2].h : vis[hi2].c, vl = isC ? vis[lo2].l : vis[lo2].c, yh2 = Y(vh), yl2 = Y(vl);
       const near = (a, b) => b !== null && Math.abs(a - b) < 19;
@@ -2135,7 +2146,7 @@ function detailChart(w, posId){
   if (!txs.length && !manual.length) return null;
   const steps = avgTimeline(txs), hide = !manual.length;
   const src = (hide ? txs.map(t => ({d:t.date, c:t.price})) : manual.map(m => ({d:m.date, c:m.price, o:m.o, h:m.h, l:m.l}))).sort(byDate);
-  const cs = makeCandles(src, cc.interval);
+  const cs = makeCandles(src, chInt(cc));
   const L = 8, T = 10, GAP = 34, B = 28, pw = Math.max(80, w - L - 62), H1 = plotH(cc, pw, 190, 0.8), H2 = Math.max(80, Math.round(H1 * 0.24)), h = T + H1 + GAP + H2 + B, y2Top = T + H1 + GAP;
   const extras = txs.map(t => ({t:tm(t.date), v:t.price})).concat(steps.filter(s => s.qty > 0).map(s => ({t:tm(s.date), v:s.avg})));
   const o = {cid, cc, cs, w, L, pw, T, H:H1, vBottom:y2Top + H2, axisY:h - 8, extras, hideSeries:hide, dots:true, vkey:'detail'};
@@ -2199,7 +2210,7 @@ function depotChart(w, K, cid){
   cid = cid || (K ? 'c-konto' : 'c-depot');
   const pts = depotSeries(K), L1 = K ? 'Gesamtvermögen' : 'Depotwert', L2 = K ? 'Netto eingezahlt' : 'Eingesetzt', LE = K ? 'Ergebnis' : 'Gewinn/Verlust';
   if (pts.length < 2) return null;
-  const cc = curChart(), cs = makeCandles(pts.map(p => ({d:p.d, c:p.v, src:p})), cc.interval);
+  const cc = curChart(), cs = makeCandles(pts.map(p => ({d:p.d, c:p.v, src:p})), chInt(cc));
   const L = 8, T = 16, B = 28, pw = Math.max(80, w - L - 62), H = plotH(cc, pw, 230), h = T + H + B;
   const o = {cid, cc, cs, w, L, pw, T, H, vBottom:T + H, axisY:h - 8, extras:pts.map(p => ({t:tm(p.d), v:p.c})), vkey:K ? 'konto' : 'depot'};
   const P = pricePlot(o), X = P.lay.xt;
@@ -2233,7 +2244,7 @@ function previewData(){
 }
 function previewChart(w, pts){
   if (pts.length < 2) return null;
-  const cid = 'c-prev', cc = curChart(), cs = makeCandles(pts.map(p => ({d:p.d, c:p.v, src:p})), cc.interval);
+  const cid = 'c-prev', cc = curChart(), cs = makeCandles(pts.map(p => ({d:p.d, c:p.v, src:p})), chInt(cc));
   const L = 8, T = 6, GAP = 30, RUG = 12, B = 22, pw = Math.max(80, w - L - 62), H1 = plotH(cc, pw, 112, 0.78), H2 = Math.max(54, Math.round(H1 * 0.2));
   const T2 = T + H1 + GAP, TR = T2 + H2 + 8, h = TR + RUG + B;
   const o = {cid, cc, cs, w, L, pw, T, H:H1, vBottom:TR + RUG, axisY:h - 5, extras:[], lineFill:true, vkey:'depot'};
@@ -2309,7 +2320,7 @@ chartRedraw['c-detail'] = () => drawDetail(true);
 function pureChart(w, posId){
   const cid = 'c-pure', cc = curChart(), pos = posById(posId), arr = (state.prices[posId] || []).slice();
   if (!pos || !arr.length) return null;
-  const src = arr.map(m => ({d:m.date, c:m.price, o:m.o, h:m.h, l:m.l})).sort(byDate), cs = makeCandles(src, cc.interval);
+  const src = arr.map(m => ({d:m.date, c:m.price, o:m.o, h:m.h, l:m.l})).sort(byDate), cs = makeCandles(src, chInt(cc));
   const L = 8, T = 10, B = 28, pw = Math.max(80, w - L - 62), H = plotH(cc, pw, 260), h = T + H + B;
   const levels = alertsOf(posId).filter(a => a.on || a.hit).map(a => ({v:a.v, col:a.hit ? '#9c27b0' : '#f57c00', label:(a.hit ? 'Alarm ausgelöst ' : 'Alarm ') + (a.dir === 'up' ? '≥ ' : '≤ ') + fmtDec(a.v, 2) + (a.note ? ' · ' + a.note : '')}));
   const o = {cid, cc, cs, w, L, pw, T, H, vBottom:T + H, axisY:h - 8, extras:[], vkey:'pure', dots:true, levels};
@@ -2570,6 +2581,7 @@ function chartToolbar(inner){
   const sel = (k, map, label) => `<label>${label}<select data-cs="${k}">${Object.keys(map).map(v => `<option value="${v}"${v === c[k] ? ' selected' : ''}>${esc(map[v])}</option>`).join('')}</select></label>`;
   const cust = !!(c.from || c.to), rng = Object.keys(CH_RANGE).map(k => `<button type="button" class="rbtn${!cust && c.range === k ? ' on' : ''}" data-act="chrange" data-v="${k}" aria-pressed="${!cust && c.range === k}">${CH_RANGE[k]}</button>`).join('');
   return `<div class="${inner ? '' : 'card '}chtool"><div class="chrow">${sel('type', CH_TYPES, 'Darstellung')}${sel('interval', CH_INT, 'Kerzenlänge / Intervall')}${isCandleType(c.type) && c.type !== 'bars' ? sel('style', CH_STYLE, 'Kerzenstil') : ''}</div>
+    ${DOT_T[c.type] ? `<p class="hint" style="margin:6px 0 0">${DOT_T[c.type].w ? `<i class="sw" style="background:${DOT_W}"></i> Wochenschluss ` : ''}${DOT_T[c.type].m ? `<i class="sw" style="background:${DOT_M}"></i> Monatsschluss ` : ''}(letzter erfasster Kurs der Woche beziehungsweise des Monats; das Intervall wird dabei nicht gebraucht)</p>` : ''}
     <div class="chrow2"><span class="rng" role="group" aria-label="Zeitrahmen">${rng}</span><a href="#einstellungen" data-act="goto" data-tab="einstellungen" class="linkadd">Alle Chart-Einstellungen</a></div>
     <div class="chdates">${dateFields(c)}</div>
     <p class="hint" style="margin:6px 0 0">Ziehen verschiebt, Strg + Mausrad zoomt, Doppelklick setzt zurück.</p></div>`;

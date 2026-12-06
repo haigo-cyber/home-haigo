@@ -20,6 +20,12 @@
   v1.9  Mehrere Depots (Auswahl oben, Musterdepots, Kopieren), Sicherung und Drive umfassen alle Depots
   v1.5  Vorschaudiagramm auf der Uebersicht: Depotwert, Netto-Rendite und vorhandene Kursdaten
   v1.4  Reiter Konto: Einzahlungen, Auszahlungen, Ertraege; Kaeufe und Verkaeufe buchen automatisch gegen das Konto; Gesamtvermoegen und Gesamtergebnis
+  v1.31.0 Alarm nach dem Monatsschlusskurs eines Monats: Unterschreitung um frei waehlbare Prozent (zum Beispiel 2) oder der Schlusskurs selbst, mit Vorschau der Schwelle
+  v1.30.0 Klick auf einen Punkt (Order-Maske) wird auch bei leichtem Zittern der Maus als Klick erkannt; Doppelklick auf einen Punkt setzt den Chart nicht zurueck
+  v1.29.0 SMA: Warnhinweis bei lueckenhaften Kursen; die App holt jetzt automatisch genug Vorlauf (330 Tage) fuer SMA 200d
+  v1.28.0 Charts wie bei TradingView: Mausrad zoomt, Ziehen verschiebt waagerecht und senkrecht, freie Preisskala, Platz rechts, Pinch, Knoepfe A / log / %
+  v1.26.0 Aktueller Kurs immer in der Mitte der Hoehe (Kurschart und Verlauf der Position, abschaltbar)
+  v1.25.0 Achsen ziehen: an der Preisachse die Hoehe strecken/stauchen, an der Zeitachse den Zeitraum zoomen; Doppelklick auf die Achse setzt zurueck
   v1.24.0 Order-Maske neu: Guthaben, Bestand und Stand nach der Order immer sichtbar, Kauf/Verkauf als Schalter, Schnellwahl Viertel/Haelfte/Maximal, Warnung bei zu wenig Guthaben oder Bestand mit Einzahlen-Knopf
   v1.23.2 Neues Musterdepot aus der Order-Maske mit Startguthaben (Einzahlung)
   v1.23.1 Order-Maske zeigt das Guthaben auf dem Konto des gewaehlten Depots, auch am Orderdatum und nach der Order
@@ -156,6 +162,9 @@ summary{cursor:pointer;color:var(--text2);padding:6px 0;min-height:32px}
 .chnav button{min-width:30px;height:30px;border:0;background:transparent;color:var(--text);font:inherit;font-size:1.1rem;line-height:1;border-radius:6px;cursor:pointer;padding:0 6px}
 .chnav button:hover,.chnav button:focus-visible{background:var(--surface2)}
 .chnav button:active{background:var(--line)}
+@media (max-width:560px){.chnav{left:3px;right:3px;transform:none;width:fit-content;max-width:calc(100% - 6px);margin:0 auto;flex-wrap:wrap;justify-content:center}.chnav button{min-width:22px;height:28px;padding:0 2px;font-size:.95rem}}
+.chnav button.on{background:var(--surface2);color:var(--accent,#2962ff);font-weight:700}
+.chnav button[data-n=auto],.chnav button[data-n=log],.chnav button[data-n=pct]{font-size:.85rem}
 .chnav .sep{width:1px;background:var(--line);margin:4px 3px}
 .chart:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:8px}
 details.setpanel{margin-top:10px;border:1px solid var(--line);border-radius:10px;padding:2px 12px 8px;background:var(--surface2)}
@@ -176,6 +185,8 @@ body.dropping::after{content:'Datei hier ablegen: CSV, Excel (.xlsx) oder LibreO
 .chk input{flex:none}
 .alform{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:0 10px;align-items:end}
 .alform .primary{margin-bottom:10px}
+@media (min-width:860px){#alformm .alform{grid-template-columns:190px minmax(280px,2fr) 90px minmax(150px,1fr) auto}}
+#alformm select{width:100%}
 .alarmnote{border-left:4px solid #9c27b0}
 .alarmnote li{margin:3px 0}
 .vsrow{border:1px solid var(--line);border-radius:8px;margin:0 0 8px;padding:4px 10px 0;display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:0 12px}
@@ -258,7 +269,7 @@ pre{background:var(--surface2);border:1px solid var(--line);border-radius:8px;pa
 /* ======================================================================
    Seifferts Depot v1.0
    ====================================================================== */
-const VERSION = '1.24.0';
+const VERSION = '1.31.0';
 const LS_KEY = 'seifferts_depot_v1';
 const PALETTE = ['var(--s1)','var(--s2)','var(--s3)','var(--s4)','var(--s5)','var(--s6)','var(--s7)','var(--s8)'];
 
@@ -340,7 +351,7 @@ const CH_MODE = {abs:'Preis', pct:'Prozent (ab erster sichtbarer Kerze)'};
 const MA_UNITS = {c:'Kerzen (wie Intervall)', d:'Tage', w:'Wochen', m:'Monate'};
 const CH_VS = [['pure', 'Kurschart (pur)'], ['detail', 'Verlauf einer Position'], ['depot', 'Depotwert (auch Vorschau)'], ['konto', 'Gesamtvermögen']];
 const CH_DEFAULT = {type:'line', interval:'day', style:'flat', range:'all', from:null, to:null, axis:'time', height:'tv', bg:'theme', grid:'both', mode:'abs', log:false,
-  up:TV.up, down:TV.down, vs:{}, cross:true, last:true, hl:true, legend:true, dot:3.4, ringW:true, ringM:true, base:true,
+  up:TV.up, down:TV.down, vs:{}, cross:true, last:true, hl:true, legend:true, dot:3.4, ringW:true, ringM:true, base:true, center:true, wheel:true,
   ma1:{on:false, k:'sma', n:20, u:'c'}, ma2:{on:false, k:'ema', n:50, u:'c'}, bb:false};
 function cleanChart(o){
   if (!o || typeof o !== 'object') return null;
@@ -356,7 +367,7 @@ function cleanChart(o){
   return {type:pick(o.type, CH_TYPES, CH_DEFAULT.type), interval:pick(o.interval, CH_INT, CH_DEFAULT.interval), style:pick(o.style, CH_STYLE, 'flat'),
     range:pick(o.range, CH_RANGE, 'all'), from:dfrom, to:dto, axis:pick(o.axis, CH_AXIS, 'time'), height:pick(o.height, CH_HEIGHT, 'tv'), bg:pick(o.bg, CH_BG, 'theme'), grid:pick(o.grid, CH_GRID, 'both'),
     mode:o.mode === 'pct' ? 'pct' : 'abs', log:!!o.log, up:col(o.up, TV.up), down:col(o.down, TV.down), vs,
-    cross:o.cross !== false, last:o.last !== false, hl:o.hl !== false, legend:o.legend !== false, dot:(() => { const d = Math.round(Number(String(o.dot).replace(',', '.')) * 10) / 10; return d >= 1.5 && d <= 12 ? d : 3.4; })(), ringW:o.ringW !== false, ringM:o.ringM !== false, base:o.base !== false, ma1:ma(o.ma1, 'sma', 20), ma2:ma(o.ma2, 'ema', 50), bb:!!o.bb};
+    cross:o.cross !== false, last:o.last !== false, hl:o.hl !== false, legend:o.legend !== false, dot:(() => { const d = Math.round(Number(String(o.dot).replace(',', '.')) * 10) / 10; return d >= 1.5 && d <= 12 ? d : 3.4; })(), ringW:o.ringW !== false, ringM:o.ringM !== false, base:o.base !== false, center:o.center !== false, wheel:o.wheel !== false, ma1:ma(o.ma1, 'sma', 20), ma2:ma(o.ma2, 'ema', 50), bb:!!o.bb};
 }
 /* ---------- Aufbau: Reihenfolge und Sichtbarkeit (meta.layout) ---------- */
 const LAY_OV = [['vorschau', 'Vorschau-Diagramm'], ['methode', 'Berechnungsmethode'], ['kennzahlen', 'Kennzahlen'], ['rendite', 'Rendite'], ['positionen', 'Positionen (Tabelle)'], ['vergleich', 'Vergleich der Methoden']];
@@ -402,14 +413,16 @@ function cleanCustom(arr){
   return out;
 }
 /* ---------- Kursalarme (meta.alerts) ----------
-   {id, pos, v, dir:'up'|'down', note, on, since, hit:{d, p}|null, ack} — since = letzter Kurstag beim Setzen, gepruefte Kurse liegen danach */
+   {id, pos, v, dir:'up'|'down', note, on, since, hit:{d, p}|null, ack, ref:{m:'JJJJ-MM', pct, c}|null} — since = letzter Kurstag beim Setzen, gepruefte Kurse liegen danach;
+   ref = Alarm nach dem Monatsschlusskurs c des Monats m, pct = Abstand nach unten in Prozent (v = c minus pct Prozent) */
 function cleanAlerts(arr){
   if (!Array.isArray(arr)) return [];
   const ok = d => /^\d{4}-\d{2}-\d{2}$/.test(String(d || ''));
   return arr.slice(0, 200).filter(a => a && typeof a === 'object' && typeof a.pos === 'string' && isFinite(+a.v) && +a.v > 0).map(a => ({
     id:String(a.id || uid()).slice(0, 40), pos:a.pos.slice(0, 60), v:+(+a.v).toFixed(6), dir:a.dir === 'down' ? 'down' : 'up',
     note:String(a.note || '').slice(0, 120), on:a.on !== false, since:ok(a.since) ? a.since : '',
-    hit:a.hit && ok(a.hit.d) && isFinite(+a.hit.p) ? {d:a.hit.d, p:+a.hit.p} : null, ack:!!a.ack}));
+    hit:a.hit && ok(a.hit.d) && isFinite(+a.hit.p) ? {d:a.hit.d, p:+a.hit.p} : null, ack:!!a.ack,
+    ref:a.ref && /^\d{4}-(0[1-9]|1[0-2])$/.test(String(a.ref.m || '')) && isFinite(+a.ref.c) && +a.ref.c > 0 ? {m:a.ref.m, pct:Math.min(99, Math.max(0, +(+a.ref.pct || 0).toFixed(2))), c:+(+a.ref.c).toFixed(6)} : null}));
 }
 function cleanLayout(o, custom){
   o = o && typeof o === 'object' ? o : {};
@@ -924,7 +937,37 @@ function go(tab){
 }
 const alertsOf = pid => (state.meta.alerts || []).filter(a => !pid || a.pos === pid);
 const lastPriceOf = pid => { const a = state.prices[pid] || []; let m = null; a.forEach(e => { if (!m || e.date > m.date) m = e; }); return m; };
-const alertText = a => `${(posById(a.pos) || {name:'?'}).name} ${a.dir === 'up' ? 'steigt auf' : 'fällt auf'} ${price(a.v)}`;
+const MONATE = ['Januar', 'Februar', 'März', 'April', 'Mai', 'Juni', 'Juli', 'August', 'September', 'Oktober', 'November', 'Dezember'];
+const monLabel = m => MONATE[+m.slice(5, 7) - 1] + ' ' + m.slice(0, 4);
+/* Monatsschlusskurs: letzter erfasster Kurs des Monats (wie bei den Monatspunkten im Chart) */
+function monthClose(pid, m){ let best = null; (state.prices[pid] || []).forEach(e => { if (e.date.slice(0, 7) === m && isFinite(e.price) && (!best || e.date > best.date)) best = e; }); return best; }
+function monthDone(pid, m){ const n = new Date(), cur = n.getFullYear() + '-' + String(n.getMonth() + 1).padStart(2, '0'); return cur > m || (state.prices[pid] || []).some(e => e.date.slice(0, 7) > m); }
+const pctTxt = p => String(+(+p).toFixed(2)).replace('.', ',');
+const alertRef = a => a.ref ? `Monatsschluss ${monLabel(a.ref.m)} ${price(a.ref.c)}${a.ref.pct ? ' minus ' + pctTxt(a.ref.pct) + ' %' : ''}` : '';
+const alertText = a => `${(posById(a.pos) || {name:'?'}).name} ${a.dir === 'up' ? 'steigt auf' : 'fällt auf'} ${price(a.v)}${a.ref ? ' (' + alertRef(a) + ')' : ''}`;
+/* Alarmschwelle aus einem Monatsschlusskurs: mode under = Unterschreitung um pct Prozent, down0 = Schlusskurs selbst (fällt), up0 = Schlusskurs selbst (steigt) */
+function monthPlan(pid, m, mode, pct){
+  if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(String(m || ''))) return {err:'Bitte einen Monat wählen.'};
+  const mc = monthClose(pid, m);
+  if (!mc) return {err:`Für ${monLabel(m)} liegen keine Kurse vor. Kurse holst du im Reiter Kurse, ältere auch unter „Ältere Kurse nachladen“.`};
+  if (!monthDone(pid, m)) return {err:`${monLabel(m)} ist noch nicht abgeschlossen, der Monatsschlusskurs steht erst am Monatsende fest (bisher ${price(mc.price)} am ${fd(mc.date)}).`};
+  const p = mode === 'under' ? pct : 0;
+  if (mode === 'under' && !(p > 0 && p < 100)) return {err:'Bitte einen Prozentwert zwischen 0 und 100 eingeben, zum Beispiel 2.'};
+  const dir = mode === 'up0' ? 'up' : 'down', v = mc.price * (1 - p / 100);
+  return {mc, p, dir, v:+v.toFixed(mc.price >= 10 ? 2 : 4)};   /* auf Cent gerundet */
+}
+function monthPreview(pid, m, mode, pct){
+  const pl = monthPlan(pid, m, mode, pct); if (pl.err) return pl.err;
+  const lp = lastPriceOf(pid);
+  return `Monatsschlusskurs ${monLabel(m)} (${fd(pl.mc.date)}): ${price(pl.mc.price)}. Alarm, wenn der Kurs ${pl.dir === 'up' ? 'auf oder über' : 'auf oder unter'} <b>${price(pl.v)}</b> ${pl.dir === 'up' ? 'steigt' : 'fällt'}${lp ? `. Letzter Kurs ${price(lp.price)}, bis zur Schwelle ${pctS(pl.v / lp.price - 1)}` : ''}.`;
+}
+function addMonthAlert(pid, m, mode, pct, note){
+  const pl = monthPlan(pid, m, mode, pct); if (pl.err) return {err:pl.err};
+  const lp = lastPriceOf(pid);
+  state.meta.alerts = cleanAlerts((state.meta.alerts || []).concat([{id:uid(), pos:pid, v:pl.v, dir:pl.dir, note, on:true, since:lp ? lp.date : '', hit:null, ref:{m, pct:pl.p, c:pl.mc.price}}]));
+  saveState();
+  return {err:'', warn:lp && (pl.dir === 'down' ? lp.price <= pl.v : lp.price >= pl.v) ? `Der letzte Kurs (${price(lp.price)}) liegt schon jenseits der Schwelle. Ausgelöst wird der Alarm erst von einem neuen Kurs.` : ''};
+}
 /* Prueft alle scharfen Alarme gegen die Kurse nach dem Setzen; Hoch und Tief zaehlen mit, wenn vorhanden */
 function checkAlerts(){
   const hits = [];
@@ -1749,7 +1792,7 @@ function viewCharts(){
   curCustom().forEach(c => { blocks['u_' + c.id] = customCard(c); });
   const Ly = curLayout(), shown = Ly.ch.filter(id => !Ly.chHide.includes(id) && blocks[id]);
   return (shown.length ? shown.map(id => blocks[id]).join('') : '<div class="card"><p>Alle Diagramme sind ausgeblendet. Unter Einstellungen kannst du sie wieder einblenden.</p></div>')
-    + '<p class="hint" style="text-align:center">Ziehen oder die Pfeile im Diagramm verschieben, Strg + Mausrad zoomt, Umschalt + Mausrad wandert, Doppelklick setzt zurück. <a href="#einstellungen" data-act="goto" data-tab="einstellungen" class="linkadd">Darstellung, Zeitrahmen, eigene Diagramme und Reihenfolge einstellen</a></p>';
+    + '<p class="hint" style="text-align:center">Wie bei TradingView: Mausrad zoomt die Zeit, auf der Preisachse (rechts) die Höhe. Im Diagramm ziehen verschiebt, auch nach oben und unten. Preisachse oder Zeitachse ziehen skaliert. Zwei Finger zoomen. A = Preisachse automatisch, Doppelklick setzt zurück. <a href="#einstellungen" data-act="goto" data-tab="einstellungen" class="linkadd">Darstellung, Zeitrahmen, eigene Diagramme und Reihenfolge einstellen</a></p>';
 }
 
 /* --- Helfer --- */
@@ -1851,6 +1894,14 @@ function haCandles(cs){
 }
 /* Gleitender Durchschnitt in frei waehlbarer Einheit: aus den Schlusskursen je Tag, Woche oder Monat (letzter Kurs des Zeitraums, der laufende Zeitraum zaehlt mit) */
 function maLabel(m){ return (m.k === 'ema' ? 'EMA ' : 'SMA ') + m.n + (m.u === 'c' || !m.u ? '' : m.u); }
+/* Prüfung für SMA mit Tages- oder Kerzenwerten: stehen die letzten n Kurse lückenlos (nur Handelstage) in den Daten? */
+function maGapNote(m, cc, cs, src, i1){
+  if (!src || !src.length || !cs[i1] || !(m.u === 'd' || ((!m.u || m.u === 'c') && cc.interval === 'day'))) return '';
+  const n = m.n, last = cs[i1].d1; let idx = src.length - 1; while (idx >= 0 && src[idx].d > last) idx--;
+  if (idx < n - 1) return '';
+  const span = Math.round((tm(src[idx].d) - tm(src[idx - n + 1].d)) / 864e5);
+  return span > n * 1.7 ? `Hinweis: die letzten ${n} Kurse reichen über ${span} Tage, es fehlen Tageskurse. Der Durchschnitt weicht dann von Yahoo ab (Reiter Kurse, Ältere Kurse nachladen).` : '';
+}
 function maArr(m, cs, src){
   const closes = cs.map(c => c.c);
   if (!m.u || m.u === 'c' || !src || !src.length) return m.k === 'ema' ? emaArr(closes, m.n) : smaArr(closes, m.n);
@@ -1904,9 +1955,11 @@ function rangeCut(last, r){
   else if (r === '1y') d.setUTCFullYear(d.getUTCFullYear() - 1); else if (r === '5y') d.setUTCFullYear(d.getUTCFullYear() - 5);
   return d.toISOString().slice(0, 10);
 }
+/* freie Plätze rechts vom letzten Kurs (nur Platz, keine Daten) */
+const defExt = span => Math.max(2, Math.round(span * 0.07));
 function viewWindow(cid, cs, cc){
-  const n = cs.length; let i0 = 0, i1 = n - 1; const v = ui.view[cid];
-  if (v) { i0 = v.i0; i1 = v.i1; }
+  const n = cs.length; let i0 = 0, i1 = n - 1, ext = 0; const v = ui.view[cid];
+  if (v) { i0 = v.i0; i1 = v.i1; ext = v.ext || 0; }
   else if (cc.from || cc.to) {
     if (cc.from) { const k = cs.findIndex(c => c.d1 >= cc.from); i0 = k < 0 ? n - 1 : k; }
     if (cc.to) { let k = -1; cs.forEach((c, j) => { if (c.d0 <= cc.to) k = j; }); i1 = k < 0 ? 0 : k; }
@@ -1918,13 +1971,14 @@ function viewWindow(cid, cs, cc){
   const minSpan = !v && (cc.from || cc.to) ? 0 : Math.min(n - 1, 4);
   i1 = Math.max(0, Math.min(n - 1, i1)); i0 = Math.max(0, Math.min(i0, i1 - minSpan));
   if (i1 - i0 < minSpan) i1 = Math.min(n - 1, i0 + minSpan);
-  return {i0, i1};
+  if (!v && !cc.from && !cc.to) ext = defExt(i1 - i0 + 1);   /* wie bei TradingView: etwas freier Platz rechts vom neuesten Kurs */
+  return {i0, i1, ext};
 }
 /* Abbildung Kerze/Datum -> x. 'index': jede Kerze gleich breit (Handelstage), 'time': maßstabsgetreue Kalenderzeit */
-function makeLayout(cs, i0, i1, L, pw, mode){
+function makeLayout(cs, i0, i1, L, pw, mode, ext){
   const n = i1 - i0 + 1, times = cs.map(c => tm(c.d1)), clampI = i => Math.max(i0, Math.min(i1, i));
   if (mode === 'index') {
-    const sw = pw / Math.max(1, n), avg = cs.length > 1 ? (times[times.length - 1] - times[0]) / (cs.length - 1) || 864e5 : 864e5;
+    const sw = pw / Math.max(1, n + (ext || 0)), avg = cs.length > 1 ? (times[times.length - 1] - times[0]) / (cs.length - 1) || 864e5 : 864e5;
     const xi = i => L + (i - i0 + 0.5) * sw;
     const fidx = t => {
       const last = times.length - 1;
@@ -1934,16 +1988,16 @@ function makeLayout(cs, i0, i1, L, pw, mode){
       while (hi - lo > 1) { const m = (lo + hi) >> 1; if (times[m] <= t) lo = m; else hi = m; }
       return lo + (t - times[lo]) / (times[hi] - times[lo]);
     };
-    return {xi, xt:t => L + (fidx(t) - i0 + 0.5) * sw, bw:Math.max(1.5, Math.min(40, sw * 0.72)), nearest:px => clampI(Math.round((px - L) / sw - 0.5 + i0)),
+    return {pxPer:sw, xi, xt:t => L + (fidx(t) - i0 + 0.5) * sw, bw:Math.max(1.5, Math.min(40, sw * 0.72)), nearest:px => clampI(Math.round((px - L) / sw - 0.5 + i0)),
       ticks:k => { const o = []; for (let j = 0; j <= k; j++) { const i = Math.round(i0 + (i1 - i0) * j / k); if (!o.length || o[o.length - 1].i !== i) o.push({i, x:xi(i), t:times[i]}); } return o; }};
   }
   let gap = Infinity;
   for (let i = i0 + 1; i <= i1; i++) gap = Math.min(gap, times[i] - times[i - 1]);
-  const ta = times[i0], span = Math.max(times[i1] - ta, 864e5), inner = pw - 24;
+  const ta = times[i0], real = Math.max(times[i1] - ta, 864e5), span = real + (ext || 0) * (i1 > i0 ? (times[i1] - ta) / (i1 - i0) : 864e5), inner = pw - 24;
   const bw = isFinite(gap) ? Math.max(1.5, Math.min(40, gap / span * inner * 0.72)) : 14, pad = bw / 2 + 5;
   const xt = t => i1 === i0 ? L + pw / 2 : L + pad + (t - ta) / span * (pw - 2 * pad);
-  return {xi:i => xt(times[i]), xt, bw, nearest:px => { let b = i0, bd = Infinity; for (let i = i0; i <= i1; i++) { const d = Math.abs(xt(times[i]) - px); if (d < bd) { bd = d; b = i; } } return b; },
-    ticks:k => { const o = []; for (let j = 0; j <= k; j++) { const t = ta + span * j / k; o.push({x:xt(t), t}); } return i1 === i0 ? [{x:xt(ta), t:ta}] : o; }};
+  return {pxPer:i1 > i0 ? (xt(times[i1]) - xt(times[i0])) / (i1 - i0) : 10, xi:i => xt(times[i]), xt, bw, nearest:px => { let b = i0, bd = Infinity; for (let i = i0; i <= i1; i++) { const d = Math.abs(xt(times[i]) - px); if (d < bd) { bd = d; b = i; } } return b; },
+    ticks:k => { const o = []; for (let j = 0; j <= k; j++) { const t = ta + real * j / k; o.push({x:xt(t), t}); } return i1 === i0 ? [{x:xt(ta), t:ta}] : o; }};
 }
 const lgrad3 = (id, c) => `<linearGradient id="${id}" x1="0" x2="1" y1="0" y2="0"><stop offset="0" stop-color="${shade(c, 1.3)}"/><stop offset=".5" stop-color="${c}"/><stop offset="1" stop-color="${shade(c, .72)}"/></linearGradient>`;
 const lgradM = (id, c) => `<linearGradient id="${id}" x1="0" x2="1" y1="0" y2="0"><stop offset="0" stop-color="${shade(c, .48)}"/><stop offset=".14" stop-color="${shade(c, 1.08)}"/><stop offset=".3" stop-color="${shade(c, 1.78)}"/><stop offset=".46" stop-color="${shade(c, 1.2)}"/><stop offset=".74" stop-color="${shade(c, .76)}"/><stop offset="1" stop-color="${shade(c, .4)}"/></linearGradient>`;
@@ -1952,7 +2006,7 @@ const axTag = (x, w, y, txt, fill) => `<rect x="${x}" y="${r1(y - 9)}" width="${
 function pricePlot(o){
   const cc = o.cc, cs = o.cs, cid = o.cid, L = o.L, pw = o.pw, T = o.T, H = o.H, RA = o.w - L - pw;
   const win = viewWindow(cid, cs, cc), i0 = win.i0, i1 = win.i1;
-  const lay = makeLayout(cs, i0, i1, L, pw, cc.axis), isC = isCandleType(cc.type), hide = !!o.hideSeries;
+  const lay = makeLayout(cs, i0, i1, L, pw, cc.axis, win.ext), isC = isCandleType(cc.type), hide = !!o.hideSeries;
   const disp = cc.type === 'ha' ? haCandles(cs) : cs, vis = disp.slice(i0, i1 + 1);
   const dotT = DOT_T[cc.type] || null;
   let dotF = null;
@@ -1961,7 +2015,7 @@ function pricePlot(o){
     dotF = cs.map((c, i) => { const n = cs[i + 1], o = {w:!n || bucketKey(c.d1, 'week') !== bucketKey(n.d1, 'week'), m:!n || bucketKey(c.d1, 'month') !== bucketKey(n.d1, 'month'), pw:lw, pm:lm}; if (o.w) lw = c.c; if (o.m) lm = c.c; return o; });
   }
   const closes = cs.map(c => c.c), ind = [];
-  [cc.ma1, cc.ma2].forEach((m, k) => { if (m.on && !hide) ind.push({name:maLabel(m), col:k ? '#ff6d00' : '#2962ff', arr:maArr(m, cs, o.src)}); });
+  [cc.ma1, cc.ma2].forEach((m, k) => { if (m.on && !hide) ind.push({name:maLabel(m), col:k ? '#ff6d00' : '#2962ff', arr:maArr(m, cs, o.src), note:maGapNote(m, cc, cs, o.src, i1)}); });
   if (o.baseSer && o.baseSer.length && cc.base !== false) {   /* Basiswert (Index) als zweite Linie, auf den Kurs der ersten sichtbaren Kerze normiert */
     const bs = o.baseSer, raw = []; let k = 0, last = null;
     cs.forEach((c, i) => { while (k < bs.length && bs[k].date <= c.d1) { last = bs[k].price; k++; } raw[i] = last; });
@@ -1971,7 +2025,7 @@ function pricePlot(o){
   const bb = cc.bb && !hide ? bbArr(closes, 20, 2) : null;
   const indTip = i => {   /* Kurs und Werte der angezeigten Indikatoren an dieser Kerze */
     const c = disp[i].c; let t = '';
-    ind.forEach(m => { const v = m.arr[i]; if (v == null) return; const rv = m.raw ? m.raw[i] : v; t += `\n${m.name}: ${fmtDec(rv, 2)}` + (m.raw ? '' : ` (Abstand des Kurses: ${pctS(c / v - 1)})`); });
+    ind.forEach(m => { const v = m.arr[i]; if (v == null) return; const rv = m.raw ? m.raw[i] : v; t += `\n${m.name}: ${fmtDec(rv, 2)}` + (m.raw ? '' : ` (Abstand des Kurses: ${pctS(c / v - 1)})`) + (m.note ? '\n' + m.note : ''); });
     if (bb && bb.u[i] != null) t += `\nBollinger oben ${fmtDec(bb.u[i], 2)}, Mitte ${fmtDec((bb.u[i] + bb.l[i]) / 2, 2)}, unten ${fmtDec(bb.l[i], 2)}`;
     return t;
   };
@@ -1995,7 +2049,16 @@ function pricePlot(o){
   /* eigene Grenzen nur, wenn sie zu den sichtbaren Werten passen (sonst bliebe das Diagramm leer) */
   const V = (cc.vs && cc.vs[o.vkey]) || {}, dlo = Math.min.apply(null, vals), dhi = Math.max.apply(null, vals);
   const mlo = V.min != null ? V.min : lo, mhi = V.max != null ? V.max : hi;
-  if (mlo < mhi && mlo <= dhi && mhi >= dlo && !(logOK && mlo <= 0)) { lo = mlo; hi = mhi; }
+  let manual = false;
+  if (mlo < mhi && mlo <= dhi && mhi >= dlo && !(logOK && mlo <= 0)) { lo = mlo; hi = mhi; manual = V.min != null || V.max != null; }
+  /* automatische Skala im Kurschart: der aktuelle Kurs liegt in der Mitte der Höhe, alle sichtbaren Werte bleiben im Bild; eine selbst gezogene Skala bleibt unverändert */
+  if (cc.center !== false && o.posId && disp[i1] && !manual) {
+    const cur0 = tf(disp[i1].c);
+    if (isFinite(cur0) && (!logOK || cur0 > 0)) {
+      if (logOK) { const r = Math.max(hi / cur0, cur0 / lo); lo = cur0 / r; hi = cur0 * r; }
+      else { const m = Math.max(hi - cur0, cur0 - lo); lo = cur0 - m; hi = cur0 + m; }
+    }
+  }
   let ticks = [], step = 0;
   if (logOK) ticks = logTicks(lo, hi);
   if (!ticks.length) {
@@ -2118,7 +2181,7 @@ function pricePlot(o){
     front += axTag(X0, RA, yy, (outTop ? '▲ ' : outBot ? '▼ ' : '') + vfmt(tf(l.v)), l.col);
     if (l.label && !outTop && !outBot) front += `<text x="${L + 6}" y="${r1(y - 4)}" style="fill:${l.col};font-size:11px;paint-order:stroke;stroke:var(--surface);stroke-width:3px">${esc(l.label)}</text>`;
   });
-  return {defs:defs.join(''), back, body, front, lay, Y, Yd, inv, vfmt, disp, ind, isC, i0, i1, n:cs.length, pct, tf, base};
+  return {defs:defs.join(''), back, body, front, lay, Y, Yd, inv, vfmt, disp, ind, isC, i0, i1, ext:win.ext, slots:i1 - i0 + 1 + win.ext, n:cs.length, pct, tf, base, yr:{lo, hi, log:logOK}};
 }
 /* Legende ueber dem Chart (wie in TradingView): Name, Intervall, E/H/T/S und Veraenderung der gerade gezeigten Kerze */
 function chartLegend(P, cc, name, extraFn){
@@ -2138,7 +2201,7 @@ function chartLegend(P, cc, name, extraFn){
   };
 }
 const chartReg = {}, chartRedraw = {};
-function regChart(cid, o, P, legend, cc){ chartReg[cid] = {w:o.w, L:o.L, pw:o.pw, T:o.T, H:o.H, vb:o.vBottom, axisY:o.axisY, P, legend, cc}; }
+function regChart(cid, o, P, legend, cc){ chartReg[cid] = {w:o.w, L:o.L, pw:o.pw, T:o.T, H:o.H, vb:o.vBottom, axisY:o.axisY, vkey:o.vkey, P, legend, cc}; }
 const legendBox = (cid, legend, P) => `<div class="tvlg" id="${cid}-lg">${legend(P.i1)}</div>`;
 function chartHost(el, cc){ el.className = 'chart' + (cc.bg === 'tvdark' ? ' tvdark' : cc.bg === 'tvlight' ? ' tvlight' : ''); }
 /* Hoehe des Kursfeldes aus der Breite: wie bei TradingView etwa Breitbild, nie hoeher als das Fenster */
@@ -2433,27 +2496,35 @@ function pureChart(w, posId){
   if (!pos || !arr.length) return null;
   const src = arr.map(m => ({d:m.date, c:m.price, o:m.o, h:m.h, l:m.l})).sort(byDate), cs = makeCandles(src, chInt(cc));
   const L = 8, T = 10, B = 28, pw = Math.max(80, w - L - 62), H = plotH(cc, pw, 260), h = T + H + B;
-  const levels = alertsOf(posId).filter(a => a.on || a.hit).map(a => ({v:a.v, col:a.hit ? '#9c27b0' : '#f57c00', label:(a.hit ? 'Alarm ausgelöst ' : 'Alarm ') + (a.dir === 'up' ? '≥ ' : '≤ ') + fmtDec(a.v, 2) + (a.note ? ' · ' + a.note : '')}));
+  const levels = alertsOf(posId).filter(a => a.on || a.hit).map(a => ({v:a.v, col:a.hit ? '#9c27b0' : '#f57c00', label:(a.hit ? 'Alarm ausgelöst ' : 'Alarm ') + (a.dir === 'up' ? '≥ ' : '≤ ') + fmtDec(a.v, 2) + (a.ref ? ' · ' + alertRef(a) : '') + (a.note ? ' · ' + a.note : '')}));
   const o = {cid, cc, cs, w, L, pw, T, H, vBottom:T + H, axisY:h - 8, extras:[], vkey:'pure', dots:true, levels, src, posId, baseSer:onlyBase ? null : state.prices[posId + '#b'], baseName:pos.base || ''};
   const P = pricePlot(o), legend = chartLegend(P, cc, onlyBase ? 'Basiswert ' + (pos.base || '') + ' (von ' + pos.name + ')' : pos.name + (pos.sym ? ' (' + pos.sym + ')' : ''));
   regChart(cid, o, P, legend, cc);
   const inner = `<defs>${P.defs}</defs>${P.back}<g clip-path="url(#${cid}-cp)">${P.body}</g>${P.front}<g class="xh" style="pointer-events:none"></g>`;
   return {svg:legendBox(cid, legend, P) + svgWrap(w, h, inner, 'Kurschart ' + pos.name), arr};
 }
+function prevMonth(){ const n = new Date(); n.setDate(1); n.setMonth(n.getMonth() - 1); return n.getFullYear() + '-' + String(n.getMonth() + 1).padStart(2, '0'); }
 function alarmBox(pid){
   const list = alertsOf(pid), lp = lastPriceOf(pid), pos = posById(pid);
   if (!pos) return '';
   const st = a => a.hit ? `<span style="color:#9c27b0">ausgelöst am ${fd(a.hit.d)} (Schluss ${price(a.hit.p)})</span>` : a.on ? '<span style="color:#f57c00">scharf</span>' : '<span class="hint">aus</span>';
   return `<div class="alarms"><h3 style="font-size:1rem;margin:10px 0 4px">Kursalarme für ${esc(pos.name)}</h3>
-    ${list.length ? `<ul class="laylist">${list.map(a => `<li><span style="flex:1">${a.dir === 'up' ? 'Steigt auf oder über' : 'Fällt auf oder unter'} <b>${price(a.v)}</b>${a.note ? ' · ' + esc(a.note) : ''}${lp && !a.hit ? ` <span class="hint">(${a.dir === 'up' ? 'noch ' + priceS(a.v - lp.price).replace('+', '') : 'noch ' + priceS(lp.price - a.v).replace('+', '')} entfernt, ${pctS(a.v / lp.price - 1)})</span>` : ''} · ${st(a)}</span>
+    ${list.length ? `<ul class="laylist">${list.map(a => `<li><span style="flex:1">${a.dir === 'up' ? 'Steigt auf oder über' : 'Fällt auf oder unter'} <b>${price(a.v)}</b>${a.ref ? ` <span class="hint">(${esc(alertRef(a))})</span>` : ''}${a.note ? ' · ' + esc(a.note) : ''}${lp && !a.hit ? ` <span class="hint">(${a.dir === 'up' ? 'noch ' + priceS(a.v - lp.price).replace('+', '') : 'noch ' + priceS(lp.price - a.v).replace('+', '')} entfernt, ${pctS(a.v / lp.price - 1)})</span>` : ''} · ${st(a)}</span>
       ${a.hit ? `<button class="btn sm" data-act="alrearm" data-id="${esc(a.id)}">Wieder scharf</button>` : `<button class="btn sm" data-act="altoggle" data-id="${esc(a.id)}">${a.on ? 'Ausschalten' : 'Einschalten'}</button>`}
       <button class="btn sm" data-act="aldel" data-id="${esc(a.id)}" aria-label="Alarm bei ${price(a.v)} löschen">Löschen</button></li>`).join('')}</ul>` : '<p class="hint" style="margin:0 0 6px">Noch kein Alarm für dieses Wertpapier.</p>'}
     <div class="alform"><label>Alarm bei Kurs (Euro)<input type="text" inputmode="decimal" id="alv" placeholder="${lp ? fmtDec(lp.price, 2) : 'zum Beispiel 100,00'}"></label>
       <label>Richtung<select id="aldir"><option value="auto">automatisch (vom letzten Kurs aus)</option><option value="up">steigt auf oder über</option><option value="down">fällt auf oder unter</option></select></label>
       <label>Notiz (optional)<input type="text" id="alnote" maxlength="120" placeholder="zum Beispiel Nachkauf prüfen"></label>
       <button class="primary" data-act="aladd" data-pos="${esc(pid)}">Alarm setzen</button></div>
+    <div id="alformm"><h4 style="font-size:.95rem;margin:12px 0 2px">Alarm nach dem Monatsschlusskurs</h4>
+      <div class="alform"><label>Monat<input type="month" id="alm" value="${prevMonth()}"></label>
+        <label>Alarm, wenn der Kurs<select id="almode"><option value="under">den Monatsschlusskurs um … % unterschreitet</option><option value="down0">auf oder unter den Monatsschlusskurs fällt</option><option value="up0">auf oder über den Monatsschlusskurs steigt</option></select></label>
+        <label>Prozent<input type="text" inputmode="decimal" id="alpct" value="2"></label>
+        <label>Notiz (optional)<input type="text" id="alnotem" maxlength="120" placeholder="zum Beispiel Stop-Loss"></label>
+        <button class="primary" data-act="alamadd" data-pos="${esc(pid)}">Monatsalarm setzen</button></div>
+      <p class="hint" id="alprev" style="margin:4px 0 0">${monthPreview(pid, prevMonth(), 'under', 2)}</p></div>
     <p class="msg" id="almsg" role="status"></p>
-    <p class="hint" style="margin:2px 0 0">Tipp: Mit gedrückter Umschalttaste in den Kurschart klicken übernimmt den Preis an dieser Stelle. Geprüft wird bei jedem neuen Kurs (eingelesen, eingetippt oder abgerufen), mit Hoch und Tief des Tages, wenn vorhanden. Ein ausgelöster Alarm erscheint oben in der Übersicht${typeof window.__LX !== 'undefined' ? ' und als Meldung des Systems' : ''}.</p></div>`;
+    <p class="hint" style="margin:2px 0 0">Tipp: Mit gedrückter Umschalttaste in den Kurschart klicken übernimmt den Preis an dieser Stelle. Geprüft wird bei jedem neuen Kurs (eingelesen, eingetippt oder abgerufen), mit Hoch und Tief des Tages, wenn vorhanden. Beim Monatsalarm gilt der letzte erfasste Kurs des gewählten Monats als Monatsschlusskurs; der Monat muss abgeschlossen sein. Ein ausgelöster Alarm erscheint oben in der Übersicht${typeof window.__LX !== 'undefined' ? ' und als Meldung des Systems' : ''}.</p></div>`;
 }
 function drawPure(light){
   const el = $('#c-pure'); if (!el) return;
@@ -2571,7 +2642,7 @@ function customChart(w, def, cid){
   });
   const left = ser.filter(s => s.ax === 'l'), right = ser.filter(s => s.ax !== 'l');
   const L = left.length ? 64 : 8, R = right.length ? 66 : 12, T = 12, B = 28, pw = Math.max(80, w - L - R), H = plotH(cc, pw, 230), h = T + H + B, X0 = L + pw;
-  const lay = makeLayout(cs, i0, i1, L, pw, cc.axis);
+  const lay = makeLayout(cs, i0, i1, L, pw, cc.axis, win.ext);
   const axis = list => {
     if (!list.length) return null;
     let lo = Infinity, hi = -Infinity;
@@ -2615,7 +2686,7 @@ function customChart(w, def, cid){
   });
   const fv = (s, v) => v == null ? '–' : cuFmt[s.u](v);
   const legend = i => `<b>${fd(D.dates[i])}</b>` + ser.map(s => ` · <span style="color:${s.color}">${esc(s.name)}</span> ${fv(s, s.vals[i])}`).join('');
-  const P = {lay, disp:cs, i0, i1, n:cs.length, isC:false, ind:[], inv:main.inv, vfmt:v => cuFmt[main.u || 'e'] ? (main.u ? cuFmt[main.u](v) : fmtDec(v, 2)) : fmtDec(v, 2)};
+  const P = {lay, disp:cs, i0, i1, ext:win.ext, slots:i1 - i0 + 1 + win.ext, n:cs.length, isC:false, ind:[], inv:main.inv, vfmt:v => cuFmt[main.u || 'e'] ? (main.u ? cuFmt[main.u](v) : fmtDec(v, 2)) : fmtDec(v, 2)};
   const o = {w, L, pw, T, H, vBottom:T + H, axisY:h - 8};
   regChart(cid, o, P, legend, cc);
   const inner = `<defs>${defs}</defs>${back}<g clip-path="url(#${cid}-cp)">${body}</g>${front}<g class="xh" style="pointer-events:none"></g>`;
@@ -2715,7 +2786,7 @@ function chartPanel(id, kind, vkey){
   if (price) h += `<div class="btns"><button type="button" class="btn sm" data-act="chtv">TradingView-Farben setzen</button></div>
     <h4>Werteachse</h4><div class="chset">${sel('mode', CH_MODE, 'Werte als')}${chk('log', 'Logarithmische Skala (nur bei Preisen)', c.log)}</div>
     ${vsg ? `<fieldset class="vsrow"><legend>${vsg[1]} (nur dieses Diagramm)</legend>${num('vs.' + vsg[0] + '.min', 'Minimum', c.vs[vsg[0]].min)}${num('vs.' + vsg[0] + '.max', 'Maximum', c.vs[vsg[0]].max)}${num('vs.' + vsg[0] + '.step', 'Werteintervall (Schritt)', c.vs[vsg[0]].step)}</fieldset><p class="hint" style="margin-top:0">Leer lassen heißt automatisch.</p>` : ''}
-    <h4>Anzeige</h4><div class="chset">${chk('cross', 'Fadenkreuz mit Datum und Wert', c.cross)}${chk('last', 'Marke für den letzten Kurs', c.last)}${chk('hl', 'Marken für Hoch und Tief im Ausschnitt', c.hl)}${chk('base', 'Basiswert (Index) bei ETFs als gestrichelte Linie zeigen, auf den Kurs normiert', c.base)}${chk('legend', 'Legende mit Eröffnung, Hoch, Tief, Schluss', c.legend)}</div>
+    <h4>Anzeige</h4><div class="chset">${chk('cross', 'Fadenkreuz mit Datum und Wert', c.cross)}${chk('last', 'Marke für den letzten Kurs', c.last)}${chk('hl', 'Marken für Hoch und Tief im Ausschnitt', c.hl)}${chk('base', 'Basiswert (Index) bei ETFs als gestrichelte Linie zeigen, auf den Kurs normiert', c.base)}${chk('center', 'Bei automatischer Skala den aktuellen Kurs in der Höhe mittig halten', c.center)}${chk('wheel', 'Mausrad zoomt im Diagramm (wie bei TradingView), sonst mit Strg + Rad', c.wheel)}${chk('legend', 'Legende mit Eröffnung, Hoch, Tief, Schluss', c.legend)}</div>
     <h4>Indikatoren</h4>${maRow('ma1', 'Gleitender Durchschnitt 1')}${maRow('ma2', 'Gleitender Durchschnitt 2')}<div class="chset" style="margin-top:6px">${chk('bb', 'Bollinger-Bänder (20 Kerzen, 2 Standardabweichungen)', c.bb)}</div>`;
   else h += `<div class="chset" style="margin-top:6px">${chk('cross', 'Fadenkreuz mit Datum und Wert', c.cross)}</div>`;
   h += `<div class="btns" style="margin-top:10px"><button type="button" class="btn sm" data-act="chreset">Diagramm-Einstellungen zurücksetzen</button><a href="#einstellungen" data-act="goto" data-tab="einstellungen" class="linkadd">Alle Einstellungen im Reiter</a></div></details>`;
@@ -2735,7 +2806,7 @@ function chartToolbar(inner){
     ${DOT_T[c.type] ? `<p class="hint" style="margin:6px 0 0">${DOT_T[c.type].w ? `<i class="sw" style="background:${DOT_W}"></i> Wochenschluss ` : ''}${DOT_T[c.type].m ? `<i class="sw" style="background:${DOT_M}"></i> Monatsschluss ` : ''}(letzter erfasster Kurs der Woche beziehungsweise des Monats; das Intervall wird dabei nicht gebraucht).${(DOT_T[c.type].w && c.ringW) || (DOT_T[c.type].m && c.ringM) ? ` Kreislinie: <span style="color:${c.up}">grün</span> = höher als der Schlusskurs der Vorwoche beziehungsweise des Vormonats, <span style="color:${c.down}">rot</span> = nicht höher, grau = noch kein Vergleich.${DOT_T[c.type].w && DOT_T[c.type].m && c.ringW && c.ringM ? ' Bei Wochen- und Monatsschluss zugleich zwei Linien: innen Woche, außen Monat.' : ''}` : ''}</p>` : ''}
     <div class="chrow2"><span class="rng" role="group" aria-label="Zeitrahmen">${rng}</span><a href="#einstellungen" data-act="goto" data-tab="einstellungen" class="linkadd">Alle Chart-Einstellungen</a></div>
     <div class="chdates">${dateFields(c)}</div>
-    <p class="hint" style="margin:6px 0 0">Ziehen oder die Pfeile im Diagramm verschieben, Strg + Mausrad zoomt, Umschalt + Mausrad wandert, Doppelklick setzt zurück.</p></div>`;
+    <p class="hint" style="margin:6px 0 0">Wie bei TradingView: Mausrad zoomt die Zeit, auf der Preisachse (rechts) die Höhe. Im Diagramm ziehen verschiebt, auch nach oben und unten. Preisachse oder Zeitachse ziehen skaliert. Zwei Finger zoomen. A = Preisachse automatisch, Doppelklick setzt zurück.</p></div>`;
 }
 /* --- Reiter Einstellungen --- */
 function layList(key, all, hideKey, order, hidden, note){
@@ -2775,7 +2846,7 @@ function viewEinstellungen(){
     ${CH_VS.map(g => `<fieldset class="vsrow"><legend>${g[1]}</legend>${num('vs.' + g[0] + '.min', 'Minimum', c.vs[g[0]].min, 'automatisch')}${num('vs.' + g[0] + '.max', 'Maximum', c.vs[g[0]].max, 'automatisch')}${num('vs.' + g[0] + '.step', 'Werteintervall (Schritt)', c.vs[g[0]].step, 'automatisch')}</fieldset>`).join('')}
     <p class="hint">Leer lassen heißt automatisch. Die Grenzen gelten je Diagramm, weil ein Kurs und ein Depotwert ganz verschiedene Größen haben; bei Prozentwerten sind es Prozent. Das Werteintervall legt fest, in welchen Abständen Achsenmarken und Rasterlinien stehen. Passen die Grenzen nicht zu den gezeigten Werten (zum Beispiel nach Wechsel der Position), rechnet das Diagramm automatisch.</p></section>
   <section class="card"><h2>Anzeige</h2>
-    <div class="chset">${chk('cross', 'Fadenkreuz mit Datum und Wert', c.cross)}${chk('last', 'Marke für den letzten Kurs', c.last)}${chk('hl', 'Marken für Hoch und Tief im Ausschnitt', c.hl)}${chk('base', 'Basiswert (Index) bei ETFs als gestrichelte Linie zeigen, auf den Kurs normiert', c.base)}${chk('legend', 'Legende mit Eröffnung, Hoch, Tief, Schluss', c.legend)}</div></section>
+    <div class="chset">${chk('cross', 'Fadenkreuz mit Datum und Wert', c.cross)}${chk('last', 'Marke für den letzten Kurs', c.last)}${chk('hl', 'Marken für Hoch und Tief im Ausschnitt', c.hl)}${chk('base', 'Basiswert (Index) bei ETFs als gestrichelte Linie zeigen, auf den Kurs normiert', c.base)}${chk('center', 'Bei automatischer Skala den aktuellen Kurs in der Höhe mittig halten', c.center)}${chk('wheel', 'Mausrad zoomt im Diagramm (wie bei TradingView), sonst mit Strg + Rad', c.wheel)}${chk('legend', 'Legende mit Eröffnung, Hoch, Tief, Schluss', c.legend)}</div></section>
   <section class="card"><h2>Indikatoren</h2>${maRow('ma1', 'Gleitender Durchschnitt 1')}${maRow('ma2', 'Gleitender Durchschnitt 2')}
     <div class="chset" style="margin-top:6px">${chk('bb', 'Bollinger-Bänder (20 Kerzen, 2 Standardabweichungen)', c.bb)}</div>
     <p class="hint">Die Länge zählt in der gewählten Einheit: Kerzen des gewählten Intervalls oder, unabhängig davon, Tage, Wochen oder Monate (Schlusskurse). Beispiele: 200 Tage ergibt den SMA 200d, 10 Monate den SMA 10m. Dafür braucht es genug Kurse; der aktuelle Wert steht in der Legende über dem Diagramm.</p></section>
@@ -2859,11 +2930,17 @@ function crossAt(cp){
   g.innerHTML = s;
   if (reg.cur !== i) { reg.cur = i; const lg = cp.host.querySelector('.tvlg'); if (lg) lg.innerHTML = reg.legend(i); }
 }
+/* Fenster in Kerzen: i0 bis i1 (i1 darf über die letzte Kerze hinausreichen = freier Platz rechts, wie bei TradingView) */
+const slotsOf = P => P.slots || (P.i1 - P.i0 + 1);
+const maxSlots = P => P.n + Math.max(4, Math.round(P.n * 0.15));
 function setView(id, i0, i1){
   const reg = chartReg[id]; if (!reg) return;
-  const n = reg.P.n, span = Math.max(Math.min(4, n - 1), i1 - i0);
-  i0 = Math.max(0, Math.min(i0, n - 1 - span)); i1 = Math.min(n - 1, i0 + span);
-  ui.view[id] = {i0, i1}; if (chartRedraw[id]) chartRedraw[id]();
+  const n = reg.P.n, sp = Math.min(Math.max(Math.min(4, n - 1), i1 - i0), maxSlots(reg.P) - 1), maxExt = Math.max(2, Math.round(sp * 0.6));
+  i0 = Math.max(0, Math.min(i0, n - 1 + maxExt - sp, n - 1));
+  const i1v = i0 + sp;
+  ui.view[id] = {i0, i1:Math.min(n - 1, i1v), ext:Math.max(0, i1v - (n - 1))};
+  if (chartRedraw[id]) chartRedraw[id]();
+  navSync(id);
 }
 /* ---------- Paper-Trade: Order-Maske per Klick auf einen Punkt im Chart ---------- */
 const PAPER_NAME = 'Paper-Trading';
@@ -3014,23 +3091,127 @@ document.addEventListener('click', e => {
   if (!el || e.shiftKey || Date.now() < (ui.noClickUntil || 0)) return;
   paperTrade(el.dataset.tpos, el.dataset.tdate, Number(el.dataset.tprice));
 });
-let chDrag = null;
+let chDrag = null, axDrag = null;
+/* Achsen ziehen wie bei TradingView: an der Preisachse (rechts) die Höhe strecken oder stauchen, an der Zeitachse (unten) den Zeitraum. Doppelklick auf die Achse setzt zurück. */
+function axisZone(cp, e){
+  const rg = cp.reg, svg = cp.host.querySelector('svg'); if (!svg || (e.target.closest && e.target.closest('button, .chnav, .tvlg'))) return null;
+  const hh = svg.getBoundingClientRect().height * cp.k;
+  if (cp.x > rg.L + rg.pw && cp.y >= rg.T - 4 && cp.y <= rg.T + rg.H + 4 && rg.P.yr && rg.vkey) return 'y';
+  if (cp.y > rg.T + rg.H + 2 && cp.y <= hh && cp.x >= rg.L - 6) return 'x';
+  return null;
+}
+let saveYT = null;
+/* eigene Preisskala (von bis) setzen; draw = false: nur merken, der Aufrufer zeichnet */
+function setYRange(reg, id, a, b, draw){
+  if (!(b > a) || !isFinite(a) || !isFinite(b)) return false;
+  const cur = curChart(), vs = Object.assign({}, cur.vs);
+  vs[reg.vkey] = Object.assign({}, vs[reg.vkey], {min:a, max:b});
+  state.meta.chart = cleanChart(Object.assign({}, cur, {vs}));
+  if (draw !== false && chartRedraw[id]) { chartRedraw[id](); navSync(id); }
+  clearTimeout(saveYT); saveYT = setTimeout(saveState, 600);
+  return true;
+}
+function autoY(id, draw){
+  const reg = chartReg[id]; if (!reg || !reg.vkey) return;
+  const cur = curChart(), vs = Object.assign({}, cur.vs);
+  if (vs[reg.vkey] && (vs[reg.vkey].min != null || vs[reg.vkey].max != null)) { vs[reg.vkey] = Object.assign({}, vs[reg.vkey], {min:null, max:null}); state.meta.chart = cleanChart(Object.assign({}, cur, {vs})); saveState(); }
+  if (draw !== false && chartRedraw[id]) { chartRedraw[id](); navSync(id); }
+}
+/* Zeit zoomen: f > 1 heraus, f < 1 hinein; fr = Anteil der Breite, der an Ort und Stelle bleibt */
+function zoomTime(id, reg, f, fr){
+  const P = reg.P, n = P.n, sl = slotsOf(P), minS = Math.max(2, Math.min(5, n));
+  let ns = Math.round(sl * f); if (ns === sl && f !== 1) ns = sl + (f > 1 ? 1 : -1);
+  ns = Math.max(minS, Math.min(maxSlots(P), ns)); if (ns === sl) return;
+  const anchor = P.i0 + fr * (sl - 1), i0 = Math.round(anchor - fr * (ns - 1));
+  setView(id, i0, i0 + ns - 1);
+}
+/* Preis zoomen um den Wert unter dem Mauszeiger */
+function zoomPrice(id, reg, f, py){
+  const yr = reg.P.yr; if (!yr || !reg.vkey) return;
+  const a = reg.P.inv(py); if (!isFinite(a)) return;
+  let lo, hi;
+  if (yr.log) { if (!(a > 0)) return; lo = a * Math.pow(yr.lo / a, f); hi = a * Math.pow(yr.hi / a, f); if (!(lo > 0)) return; }
+  else { lo = a - (a - yr.lo) * f; hi = a + (yr.hi - a) * f; }
+  setYRange(reg, id, lo, hi);
+}
+function axisApply(d){
+  const reg = chartReg[d.id]; if (!reg) return;
+  if (d.kind === 'y') {
+    const f = Math.pow(2, -(d.cy - d.y0) * d.k / (reg.H * 0.45));
+    let a, b;
+    if (d.log) { const m = Math.sqrt(d.lo * d.hi), r = Math.pow(d.hi / d.lo, f / 2); a = m / r; b = m * r; }
+    else { const m = (d.lo + d.hi) / 2, r = (d.hi - d.lo) * f / 2; a = m - r; b = m + r; }
+    if (d.log && a <= 0) return;
+    setYRange(reg, d.id, a, b);
+  } else {
+    const n = reg.P.n, ns = Math.max(Math.min(5, n), Math.min(maxSlots(reg.P), Math.round(d.span * Math.pow(2, (d.cx - d.x0) * d.k / (reg.pw * 0.3)))));
+    setView(d.id, d.i1 - ns + 1, d.i1);
+  }
+}
+/* Ziehen im Diagramm: waagerecht verschiebt die Zeit, senkrecht (ab 12 Pixel) die Preisskala */
+function dragApply(d){
+  const reg = chartReg[d.id]; if (!reg) return;
+  if (d.vy && d.yr && Math.abs(d.dy) < 2 && d.v0) {   /* wieder am Ausgangspunkt: Skala so lassen, wie sie war */
+    const cur = curChart(), vs = Object.assign({}, cur.vs); vs[reg.vkey] = Object.assign({}, d.v0); state.meta.chart = cleanChart(Object.assign({}, cur, {vs}));
+  } else if (d.vy && d.yr) {
+    const yr = d.yr, dyPx = d.dy * d.k;
+    let a, b;
+    if (yr.log) { const fct = Math.exp(dyPx / reg.H * Math.log(yr.hi / yr.lo)); a = yr.lo * fct; b = yr.hi * fct; }
+    else { const dv = dyPx * (yr.hi - yr.lo) / reg.H; a = yr.lo + dv; b = yr.hi + dv; }
+    setYRange(reg, d.id, a, b, false);
+  }
+  setView(d.id, d.i0 - d.shift, d.i1 - d.shift);
+}
 document.addEventListener('pointermove', e => {
+  if (pinch && pinch.pts.has(e.pointerId)) { pinchMove(e); return; }
+  if (axDrag) {
+    if (!axDrag.on && Math.abs(e.clientX - axDrag.x0) + Math.abs(e.clientY - axDrag.y0) < 4) return;
+    axDrag.on = true; axDrag.cx = e.clientX; axDrag.cy = e.clientY; hideTip();
+    if (!axDrag.raf) axDrag.raf = requestAnimationFrame(() => { const d = axDrag; if (!d) return; d.raf = 0; axisApply(d); });
+    return;
+  }
   if (chDrag) {
     const reg = chartReg[chDrag.id]; if (!reg) { chDrag = null; return; }
-    if (!chDrag.on && Math.abs(e.clientX - chDrag.x0) < 6) return;
+    const dx = e.clientX - chDrag.x0, dy = e.clientY - chDrag.y0, thx = chDrag.onDot ? 16 : 7, thy = chDrag.onDot ? 28 : 16;
+    if (!chDrag.on && Math.abs(dx) < thx && !(chDrag.yr && Math.abs(dy) >= thy)) return;
     chDrag.on = true;
-    const span = chDrag.i1 - chDrag.i0 + 1, shift = Math.round((e.clientX - chDrag.x0) * chDrag.k / (reg.pw / span));
-    if (shift !== chDrag.shift) {
-      chDrag.shift = shift;
-      if (!chDrag.raf) chDrag.raf = requestAnimationFrame(() => { const d = chDrag; if (!d) return; d.raf = 0; hideTip(); setView(d.id, d.i0 - d.shift, d.i1 - d.shift); });
+    if (chDrag.yr && Math.abs(dy) >= thy) chDrag.vy = true;
+    const px = reg.P.lay.pxPer || (reg.pw / slotsOf(reg.P));
+    const shift = Math.round(dx * chDrag.k / px);
+    if (shift !== chDrag.shift || chDrag.dy !== dy) {
+      chDrag.shift = shift; chDrag.dy = dy;
+      if (!chDrag.raf) chDrag.raf = requestAnimationFrame(() => { const d = chDrag; if (!d) return; d.raf = 0; hideTip(); dragApply(d); });
     }
     return;
   }
   const cp = chartPoint(e);
+  if (cp) { const z = axisZone(cp, e); cp.host.style.cursor = z === 'y' ? 'ns-resize' : z === 'x' ? 'ew-resize' : ''; }
   if (xhActive && (!cp || cp.id !== xhActive)) crossOff(xhActive);
   if (cp) { xhActive = cp.id; crossAt(cp); } else xhActive = null;
 });
+/* Zwei Finger: Zeit zoomen (Pinch) */
+let pinch = null; const touchPts = new Map();
+function pinchMove(e){
+  const pt = pinch.pts.get(e.pointerId); pt.x = e.clientX; pt.y = e.clientY;
+  const [a, b] = [...pinch.pts.values()], dist = Math.hypot(a.x - b.x, a.y - b.y) || 1, reg = chartReg[pinch.id]; if (!reg) return;
+  const ns = Math.round(pinch.sl0 * pinch.d0 / dist), n = reg.P.n, minS = Math.max(2, Math.min(5, n)), s2 = Math.max(minS, Math.min(maxSlots(reg.P), ns));
+  const i0 = Math.round(pinch.anchor - pinch.fr * (s2 - 1));
+  hideTip(); setView(pinch.id, i0, i0 + s2 - 1);
+}
+document.addEventListener('pointerdown', e => {
+  if (e.pointerType !== 'touch') return;
+  const cp = chartPoint(e); if (!cp) return;
+  touchPts.set(e.pointerId, {x:e.clientX, y:e.clientY, id:cp.id});
+  const same = [...touchPts.entries()].filter(([, v]) => v.id === cp.id);
+  if (same.length === 2 && !pinch) {
+    const [A, B] = same.map(x => x[1]), r = cp.host.querySelector('svg').getBoundingClientRect(), reg = cp.reg, P = reg.P, sl = slotsOf(P);
+    const mx = (A.x + B.x) / 2, fr = Math.max(0, Math.min(1, ((mx - r.left) * cp.k - reg.L) / reg.pw));
+    pinch = {id:cp.id, pts:new Map(same.map(([k, v]) => [k, {x:v.x, y:v.y}])), d0:Math.hypot(A.x - B.x, A.y - B.y) || 1, sl0:sl, fr, anchor:P.i0 + fr * (sl - 1)};
+    chDrag = null; axDrag = null;
+  }
+}, true);
+const endTouch = e => { touchPts.delete(e.pointerId); if (pinch && pinch.pts.has(e.pointerId)) { pinch = null; ui.noClickUntil = Date.now() + 300; } };
+document.addEventListener('pointerup', endTouch, true); document.addEventListener('pointercancel', endTouch, true);
 document.addEventListener('pointerdown', e => {
   const cp = chartPoint(e);
   if (cp && e.shiftKey && cp.id === 'c-pure' && cp.y >= cp.reg.T && cp.y <= cp.reg.T + cp.reg.H) {
@@ -3038,55 +3219,90 @@ document.addEventListener('pointerdown', e => {
     const f = $('#alv'); if (f) { f.value = fmtDec(v, v < 10 ? 3 : 2); f.focus(); }
     e.preventDefault(); return;
   }
-  if (cp) crossAt(cp);
-  if (cp && cp.x >= cp.reg.L && cp.x <= cp.reg.L + cp.reg.pw && (e.pointerType !== 'mouse' || e.button === 0) && e.isPrimary !== false) chDrag = {id:cp.id, x0:e.clientX, k:cp.k, i0:cp.reg.P.i0, i1:cp.reg.P.i1, shift:0};
-});
-const endDrag = () => { if (chDrag && chDrag.on) ui.noClickUntil = Date.now() + 300; if (chDrag && chDrag.raf) { cancelAnimationFrame(chDrag.raf); setView(chDrag.id, chDrag.i0 - chDrag.shift, chDrag.i1 - chDrag.shift); } chDrag = null; };
-document.addEventListener('pointerup', endDrag); document.addEventListener('pointercancel', endDrag);
-document.addEventListener('wheel', e => {
-  if (!(e.ctrlKey || e.metaKey)) {
-    if (!e.shiftKey && Math.abs(e.deltaX) <= Math.abs(e.deltaY)) return;
-    const cp = chartPoint(e); if (!cp) return;
-    e.preventDefault();
-    const d = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY, sp = cp.reg.P.i1 - cp.reg.P.i0 + 1, st = Math.max(1, Math.round(sp * 0.06)) * (d > 0 ? 1 : -1);
-    setView(cp.id, cp.reg.P.i0 + st, cp.reg.P.i1 + st); return;
+  if (pinch) return;
+  if (cp && (e.pointerType !== 'mouse' || e.button === 0) && e.isPrimary !== false) {
+    const z = axisZone(cp, e);
+    if (z) {
+      const rg = cp.reg, yr = rg.P.yr;
+      axDrag = {kind:z, id:cp.id, k:cp.k, x0:e.clientX, y0:e.clientY, cx:e.clientX, cy:e.clientY, lo:yr ? yr.lo : 0, hi:yr ? yr.hi : 1, log:yr ? yr.log : false, i1:rg.P.i1 + (rg.P.ext || 0), span:slotsOf(rg.P)};
+      e.preventDefault(); return;
+    }
   }
+  if (cp) crossAt(cp);
+  if (cp && cp.x >= cp.reg.L && cp.x <= cp.reg.L + cp.reg.pw && (e.pointerType !== 'mouse' || e.button === 0) && e.isPrimary !== false) {
+    const P = cp.reg.P;
+    chDrag = {id:cp.id, x0:e.clientX, y0:e.clientY, k:cp.k, onDot:!!(e.target.closest && e.target.closest('[data-tpos]')), v0:cp.reg.vkey ? Object.assign({}, curChart().vs[cp.reg.vkey]) : null, i0:P.i0, i1:P.i1 + (P.ext || 0), shift:0, dy:0, vy:false, yr:P.yr && cp.reg.vkey ? {lo:P.yr.lo, hi:P.yr.hi, log:P.yr.log} : null};
+  }
+});
+const endAxis = () => { const d = axDrag; if (!d) return; axDrag = null; if (d.raf) cancelAnimationFrame(d.raf); if (d.on) { axisApply(d); ui.noClickUntil = Date.now() + 300; if (d.kind === 'y') saveState(); } };
+document.addEventListener('pointerup', endAxis); document.addEventListener('pointercancel', endAxis);
+document.addEventListener('dblclick', e => {
+  const cp = chartPoint(e); if (!cp) return; const z = axisZone(cp, e);
+  if (e.target.closest && e.target.closest('[data-tpos]')) return;
+  if (z === 'y') autoY(cp.id);
+  else if (z === 'x') { delete ui.view[cp.id]; if (chartRedraw[cp.id]) chartRedraw[cp.id](); navSync(cp.id); }
+  else if (ui.view[cp.id] || (cp.reg.vkey && ((curChart().vs[cp.reg.vkey] || {}).min != null || (curChart().vs[cp.reg.vkey] || {}).max != null))) { delete ui.view[cp.id]; autoY(cp.id, false); chartRedraw[cp.id](); navSync(cp.id); }
+});
+const endDrag = () => {
+  const d = chDrag; chDrag = null; if (!d) return;
+  if (d.raf) { cancelAnimationFrame(d.raf); dragApply(d); }
+  if (d.on && (d.shift !== 0 || Math.abs(d.dy) >= 4)) ui.noClickUntil = Date.now() + 300;   /* wieder am Ausgangspunkt losgelassen = ein Klick */
+  if (d.vy) saveState();
+};
+document.addEventListener('pointerup', endDrag); document.addEventListener('pointercancel', endDrag);
+/* Mausrad wie bei TradingView: im Diagramm zoomt die Zeit, auf der Preisachse die Höhe; Umschalt oder seitliches Rad wandert */
+document.addEventListener('wheel', e => {
   const cp = chartPoint(e); if (!cp) return;
+  if (e.target.closest && e.target.closest('.chnav, a, button, input, select')) return;
+  const cc = cp.reg.cc, horiz = e.shiftKey || Math.abs(e.deltaX) > Math.abs(e.deltaY), zoom = e.ctrlKey || e.metaKey || (cc.wheel !== false && !horiz);
+  if (!zoom && !horiz) return;
   e.preventDefault();
-  const reg = cp.reg, n = reg.P.n, span = reg.P.i1 - reg.P.i0 + 1, f = Math.max(0, Math.min(1, (cp.x - reg.L) / reg.pw));
-  let ns = e.deltaY > 0 ? Math.ceil(span * 1.2) : Math.floor(span / 1.2);
-  ns = Math.max(Math.min(5, n), Math.min(n, ns));
-  if (ns === span) return;
-  const anchor = reg.P.i0 + f * (span - 1), i0 = Math.round(anchor - f * (ns - 1));
-  setView(cp.id, i0, i0 + ns - 1);
+  const P = cp.reg.P;
+  if (!zoom) {
+    const d = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY, sl = slotsOf(P), st = Math.max(1, Math.round(sl * 0.06)) * (d > 0 ? 1 : -1);
+    setView(cp.id, P.i0 + st, P.i0 + sl - 1 + st); return;
+  }
+  const dy = e.deltaY * (e.deltaMode === 1 ? 33 : e.deltaMode === 2 ? 300 : 1), f = Math.max(0.8, Math.min(1.25, Math.exp(dy * 0.0018)));
+  if (axisZone(cp, e) === 'y') zoomPrice(cp.id, cp.reg, f, cp.y);
+  else zoomTime(cp.id, cp.reg, f, Math.max(0, Math.min(1, (cp.x - cp.reg.L) / cp.reg.pw)));
 }, {passive:false});
-document.addEventListener('dblclick', e => { const cp = chartPoint(e); if (cp && ui.view[cp.id]) { delete ui.view[cp.id]; chartRedraw[cp.id](); } });
 
 /* --- Navigation im Diagramm wie bei TradingView: Pfeile zum Wandern auf der Zeitachse, Zoom, zum Ende springen --- */
-const NAV_BTNS = [['start', '⇤', 'Zum Anfang der Daten'], ['pageL', '«', 'Ein Zehntel des Ausschnitts zurück (gedrückt halten = weiter)'], ['L', '‹', 'Eine Kerze zurück (gedrückt halten = weiter, wird schneller)'], ['R', '›', 'Eine Kerze vor (gedrückt halten = weiter, wird schneller)'], ['pageR', '»', 'Ein Zehntel des Ausschnitts vor (gedrückt halten = weiter)'], ['end', '⇥', 'Zum neuesten Kurs'], ['|'],
-  ['zout', '−', 'Herauszoomen (mehr Zeit zeigen)'], ['zin', '+', 'Hineinzoomen (weniger Zeit zeigen)'], ['reset', '⟲', 'Ausschnitt zurücksetzen']];
-const navHTML = id => `<div class="chnav" data-nav="${id}" role="group" aria-label="Zeitachse im Diagramm">${NAV_BTNS.map(b => b[0] === '|' ? '<span class="sep"></span>' : `<button type="button" data-n="${b[0]}" title="${b[2]}" aria-label="${b[2]}">${b[1]}</button>`).join('')}</div>`;
+const NAV_BASE = [['start', '⇤', 'Zum Anfang der Daten'], ['pageL', '«', 'Ein Zehntel des Ausschnitts zurück (gedrückt halten = weiter)'], ['L', '‹', 'Eine Kerze zurück (gedrückt halten = weiter, wird schneller)'], ['R', '›', 'Eine Kerze vor (gedrückt halten = weiter, wird schneller)'], ['pageR', '»', 'Ein Zehntel des Ausschnitts vor (gedrückt halten = weiter)'], ['end', '⇥', 'Zum neuesten Kurs'], ['|'],
+  ['zout', '−', 'Herauszoomen (mehr Zeit zeigen)'], ['zin', '+', 'Hineinzoomen (weniger Zeit zeigen)'], ['reset', '⟲', 'Ausschnitt und Preisskala zurücksetzen']];
+const NAV_Y = [['|'], ['auto', 'A', 'Preisachse automatisch skalieren (Doppelklick auf die Preisachse)'], ['log', 'log', 'Logarithmische Preisachse an oder aus'], ['pct', '%', 'Prozentskala an oder aus']];
+const navHTML = (id, hasY) => `<div class="chnav" data-nav="${id}" role="group" aria-label="Zeitachse im Diagramm">${NAV_BASE.concat(hasY ? NAV_Y : []).map(b => b[0] === '|' ? '<span class="sep"></span>' : `<button type="button" data-n="${b[0]}" title="${b[2]}" aria-label="${b[2]}">${b[1]}</button>`).join('')}</div>`;
+/* Zustand der Knöpfe A, log und % anzeigen */
+function navSync(id){
+  const nv = document.querySelector(`.chnav[data-nav="${id}"]`), reg = chartReg[id]; if (!nv || !reg) return;
+  const cc = curChart(), V = (reg.vkey && cc.vs[reg.vkey]) || {}, on = {auto:!(V.min != null || V.max != null), log:!!cc.log, pct:cc.mode === 'pct'};
+  nv.querySelectorAll('[data-n="auto"],[data-n="log"],[data-n="pct"]').forEach(b => b.classList.toggle('on', !!on[b.dataset.n]));
+}
 function addNavs(){
   Object.keys(chartReg).forEach(id => {
     const host = document.getElementById(id); if (!host || !host.querySelector('svg') || !host.parentNode || host.parentNode.classList.contains('chwrap')) return;
     const w = document.createElement('div'); w.className = 'chwrap'; host.parentNode.insertBefore(w, host); w.appendChild(host);
-    w.insertAdjacentHTML('beforeend', navHTML(id));
+    w.insertAdjacentHTML('beforeend', navHTML(id, !!(chartReg[id].P.yr && chartReg[id].vkey)));
     host.tabIndex = 0; host.setAttribute('aria-label', 'Diagramm. Pfeiltasten wandern auf der Zeitachse, Plus und Minus zoomen, Pos1 und Ende springen.');
+    navSync(id);
   });
 }
 function navAct(id, a, hold){
   const reg = chartReg[id]; if (!reg || !chartRedraw[id]) return;
-  const n = reg.P.n, i0 = reg.P.i0, i1 = reg.P.i1, span = i1 - i0 + 1, minS = Math.max(2, Math.min(5, n));
-  if (a === 'reset') { delete ui.view[id]; chartRedraw[id](); return; }
+  const P = reg.P, n = P.n, i0 = P.i0, sl = slotsOf(P), i1v = i0 + sl - 1, minS = Math.max(2, Math.min(5, n));
+  if (a === 'reset') { delete ui.view[id]; autoY(id, false); chartRedraw[id](); navSync(id); return; }
+  if (a === 'auto') { autoY(id); return; }
+  if (a === 'log') { setChart({log:!curChart().log}); return; }
+  if (a === 'pct') { setChart({mode:curChart().mode === 'pct' ? 'abs' : 'pct'}); return; }
   if (a === 'zin' || a === 'zout') {
-    const ns = a === 'zin' ? Math.max(minS, Math.min(span - 1, Math.floor(span / 1.15))) : Math.min(n, Math.max(span + 1, Math.ceil(span * 1.15))), mid = (i0 + i1) / 2, ni = Math.round(mid - (ns - 1) / 2);
+    const ns = a === 'zin' ? Math.max(minS, Math.min(sl - 1, Math.floor(sl / 1.15))) : Math.min(maxSlots(P), Math.max(sl + 1, Math.ceil(sl * 1.15))), mid = (i0 + i1v) / 2, ni = Math.round(mid - (ns - 1) / 2);
     setView(id, ni, ni + ns - 1); return;
   }
-  if (a === 'start') { setView(id, 0, span - 1); return; }
-  if (a === 'end') { setView(id, n - span, n - 1); return; }
+  if (a === 'start') { setView(id, 0, sl - 1); return; }
+  if (a === 'end') { const e0 = defExt(sl); setView(id, n - 1 + e0 - (sl - 1), n - 1 + e0); return; }
   const dir = /L$/.test(a) ? -1 : 1;
-  let a0 = i0, a1 = i1;
-  if (span >= n && n > minS) { const ns = Math.max(minS, Math.round(n * 0.5)); a0 = n - ns; a1 = n - 1; }   /* alles sichtbar: erst auf die jüngere Hälfte zoomen, dann wandern */
+  let a0 = i0, a1 = i1v;
+  if (sl >= n && n > minS) { const ns = Math.max(minS, Math.round(n * 0.5)); a0 = n - ns; a1 = n - 1; }   /* alles sichtbar: erst auf die jüngere Hälfte zoomen, dann wandern */
   const sp = a1 - a0 + 1, big = a.indexOf('page') === 0, h = hold || 0;
   /* ein Klick = eine Kerze (« » = ein Zehntel des Ausschnitts); beim Halten wird es nach und nach schneller */
   const step = (big ? Math.max(2, Math.round(sp * (h > 25 ? 0.2 : 0.1))) : h < 12 ? 1 : h < 30 ? 2 : Math.max(3, Math.round(sp * 0.02))) * dir;
@@ -3125,6 +3341,12 @@ document.addEventListener('click', async e => {
       const err = addAlert(b.dataset.pos, v, dir, note);
       if (err) { const m = $('#almsg'); if (m) m.textContent = err; break; }
       toast('Kursalarm gesetzt: ' + alertText(state.meta.alerts[state.meta.alerts.length - 1]));
+      rerenderKeep(); break;
+    }
+    case 'alamadd': {
+      const r = addMonthAlert(b.dataset.pos, ($('#alm') || {}).value, ($('#almode') || {}).value, parseNum(($('#alpct') || {}).value), (($('#alnotem') || {}).value || '').trim());
+      if (r.err) { const m = $('#almsg'); if (m) m.textContent = r.err; break; }
+      toast('Kursalarm gesetzt: ' + alertText(state.meta.alerts[state.meta.alerts.length - 1]) + (r.warn ? '. ' + r.warn : ''), r.warn ? 9000 : 4000);
       rerenderKeep(); break;
     }
     case 'aldel': state.meta.alerts = alertsOf().filter(a => a.id !== b.dataset.id); saveState(); rerenderKeep(); break;
@@ -3249,7 +3471,14 @@ document.addEventListener('submit', e => {
   else if (e.target.id === 'kursform') saveKurse();
   else if (e.target.id === 'cashform') saveCash();
 });
-document.addEventListener('input', e => { if (e.target.closest && e.target.closest('#txform')) updateTxSum(); });
+document.addEventListener('input', e => {
+  if (e.target.closest && e.target.closest('#txform')) updateTxSum();
+  if (e.target.id === 'alm' || e.target.id === 'almode' || e.target.id === 'alpct') {   /* Vorschau der Alarmschwelle */
+    const pv = $('#alprev'), pc = $('#alpct'), md = $('#almode').value; if (!pv) return;
+    if (pc) pc.disabled = md !== 'under';
+    pv.innerHTML = monthPreview(ui.purePos, $('#alm').value, md, parseNum($('#alpct').value));
+  }
+});
 document.addEventListener('change', e => {
   const t = e.target;
   if (t.id === 'showClosed') { ui.showClosed = t.checked; render(); }

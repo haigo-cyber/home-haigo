@@ -94,6 +94,7 @@ svg text{fill:var(--tx);font-size:11px}
 table.lt td.n input{text-align:right}table.lt td.c-link input{width:calc(100% - 64px);min-width:90px}table.lt td.c-link button{margin-left:4px}
 tr.addrow td{background:var(--bg)}tr.addrow input{border-color:var(--line);background:var(--card)}tr.sum td{border-top:2px solid var(--line);font-size:15px}tr.sub td{font-size:13.5px}tr.gh td{background:var(--bg)}
 table.rt td,table.rt th{padding:4px 8px}.rtitle{margin:0 0 2px;font-size:20px}.rsub{margin:2px 0 6px}.gesamt{font-size:16px;margin-top:14px}.filebtn{display:inline-block}button:disabled{opacity:.4;cursor:default}
+.thw{display:flex;align-items:center;gap:2px}th.n .thw{flex-direction:row-reverse}button.sb{border:1px solid transparent;background:transparent;color:var(--mut);cursor:pointer;padding:1px 5px;border-radius:5px;font-size:12px;line-height:1.2;min-width:24px}button.sb:hover{border-color:var(--line);background:var(--bg)}button.sb.on{color:var(--acc);font-weight:700}
 th input.thin{font:inherit;font-size:13px;font-weight:600;color:var(--mut);border-color:transparent;background:transparent;padding:2px 4px;min-width:60px;width:100%}th.n input.thin{text-align:right}th input.thin:hover,th input.thin:focus{border-color:var(--line);background:var(--bg)}
 @media print{th input.thin{border:0}.tabs,.lhead button,.cfg{display:none}table.lt td input{border:0;background:none}.card{break-inside:auto}}
 </style></style>
@@ -145,7 +146,7 @@ function normList(l,i){const c=l.cols&&typeof l.cols==='object'?l.cols:{},lb=l.l
  ['date','id','content','amount','link'].forEach(k=>{if(lb[k]&&String(lb[k]).trim())labels[k]=String(lb[k]).trim()});
  const extra=(Array.isArray(l.extra)?l.extra:[]).filter(c=>c&&c.id).map(c=>({id:String(c.id),name:String(c.name||'Spalte'),type:c.type==='zahl'?'zahl':'text',del:c.del?true:undefined}));
  return{id:String(l.id),name:String(l.name||'Liste'),link:String(l.link||''),cols:{date:c.date!==false,id:c.id!==false,content:c.content!==false,amount:c.amount!==false,link:c.link!==false},labels,extra,
-  sort:['neu','alt','eingabe'].includes(l.sort)?l.sort:'neu',entries:(Array.isArray(l.entries)?l.entries:[]).filter(e=>e&&e.id).map(normEntry).filter(e=>!e.del||Date.now()-e.mod<DAY90),mod:+l.mod||0,del:l.del?true:undefined,pos:isFinite(+l.pos)?+l.pos:i}}
+  sort:['neu','alt','eingabe'].includes(l.sort)?l.sort:'neu',sortKey:typeof l.sortKey==='string'?l.sortKey:'',sortDir:l.sortDir===-1?-1:1,entries:(Array.isArray(l.entries)?l.entries:[]).filter(e=>e&&e.id).map(normEntry).filter(e=>!e.del||Date.now()-e.mod<DAY90),mod:+l.mod||0,del:l.del?true:undefined,pos:isFinite(+l.pos)?+l.pos:i}}
 function normRoot(j){j=j&&typeof j==='object'?j:{};const ls=(Array.isArray(j.lists)?j.lists:[]).filter(l=>l&&l.id).map(normList).filter(l=>!l.del||Date.now()-l.mod<DAY90);const rp=j.rep&&typeof j.rep==='object'?j.rep:{};return{format:1,app:'seifferts-listen',lists:ls,rep:{title:String(rp.title||''),sub:String(rp.sub||'')}}}
 function load(){try{if(LX)return normRoot(LX.init||{})}catch(e){}try{const j=JSON.parse(localStorage.getItem(KEY));if(j)return normRoot(j)}catch(e){}return normRoot({})}
 let R=load();
@@ -161,9 +162,17 @@ if(LX)addEventListener('pagehide',()=>{if(saveT){clearTimeout(saveT);saveT=null;
 function lists(){return R.lists.filter(l=>!l.del).sort((a,b)=>a.pos-b.pos)}
 function curList(){const ls=lists();return ls.find(l=>l.id===ui.cur)||ls[0]||null}
 function liveE(l){return l.entries.filter(e=>!e.del)}
+function sortKeyOk(l){return !!l.sortKey&&colsOf(l).includes(l.sortKey)}
+function cmpCol(l,k,x,y){const nm=isNum(l,k),vx=nm?nval(x,k):cval(x,k),vy=nm?nval(y,k):cval(y,k),ex=vx===null||vx===undefined||vx==='',ey=vy===null||vy===undefined||vy==='';
+ if(ex||ey)return ex&&ey?0:ex?1:-1;
+ if(nm)return vx-vy;if(k==='date')return vx<vy?-1:vx>vy?1:0;
+ return String(vx).localeCompare(String(vy),'de',{numeric:true,sensitivity:'base'})}
 function sorted(l,es){const a=es.slice();
+ if(sortKeyOk(l)){const k=l.sortKey,d=l.sortDir===-1?-1:1;
+  return a.sort((x,y)=>{const ex=cmpEmpty(l,k,x),ey=cmpEmpty(l,k,y);if(ex||ey)return ex&&ey?(x.t-y.t):ex?1:-1;const c=cmpCol(l,k,x,y);return c?c*d:(x.t-y.t)})}
  if(l.sort==='eingabe')return a.sort((x,y)=>x.t-y.t);
  const dir=l.sort==='alt'?1:-1;return a.sort((x,y)=>{const dx=x.date||(dir>0?'9999':'0000'),dy=y.date||(dir>0?'9999':'0000');return dx<dy?-dir:dx>dy?dir:(x.t-y.t)*dir})}
+function cmpEmpty(l,k,e){const v=isNum(l,k)?nval(e,k):cval(e,k);return v===null||v===undefined||v===''}
 function filtered(l){const q=ui.q.trim().toLowerCase();return liveE(l).filter(e=>{
  if(ui.from&&l.cols.date&&(!e.date||e.date<ui.from))return false;if(ui.to&&l.cols.date&&(!e.date||e.date>ui.to))return false;
  if(q&&!(e.content+' '+e.eid+' '+e.link+' '+fmtD(e.date)+' '+(e.amount===null?'':fmtIn(e.amount))+' '+Object.values(e.x||{}).join(' ')).toLowerCase().includes(q))return false;return true})}
@@ -190,7 +199,10 @@ function addList(){const n=prompt('Name der neuen Liste:');if(!n||!n.trim())retu
 function selListKeep(){try{localStorage.setItem('sl_cur',ui.cur)}catch(e){}ui.q='';ui.from='';ui.to='';render()}
 function touchL(l){l.mod=Date.now();save()}
 function setCol(k,v){const l=curList();if(!l)return;l.cols[k]=!!v;touchL(l);render()}
-function setSort(v){const l=curList();l.sort=v;touchL(l);render()}
+function setSort(v){const l=curList();if(v.startsWith('col:')){l.sortKey=v.slice(4);l.sortDir=1}else{l.sort=v;l.sortKey=''}touchL(l);render()}
+function sortBy(k){const l=curList();if(!l)return;if(l.sortKey===k)l.sortDir=l.sortDir===-1?1:-1;else{l.sortKey=k;l.sortDir=1}touchL(l);render()}
+function sortOff(){const l=curList();if(!l)return;l.sortKey='';touchL(l);render()}
+function setSortDir(v){const l=curList();l.sortDir=+v===-1?-1:1;touchL(l);render()}
 function setLabel(k,v){const l=curList(),c=xcol(l,k);v=v.trim();if(c){if(v)c.name=v}else{if(v&&v!==CNAME[k])l.labels[k]=v;else delete l.labels[k]}touchL(l);render()}
 function addX(){const l=curList(),n=prompt('Name der neuen Spalte:');if(!n||!n.trim())return;const z=confirm('Soll die Spalte „'+n.trim()+'“ Zahlen enthalten und unten summiert werden?\nOK = Zahl mit Summe, Abbrechen = Text');l.extra.push({id:'x'+uid(),name:n.trim(),type:z?'zahl':'text'});touchL(l);render()}
 function setXName(id,v){const l=curList(),c=l.extra.find(x=>x.id===id);if(c&&v.trim()){c.name=v.trim();touchL(l);render()}}
@@ -220,12 +232,12 @@ function vListen(){const l=curList();let h=`<div class="tabs" id="tabs">${tabsHt
   ${l.link?`<button class="g s" onclick="openLink(curList().link)" title="${esc(l.link)}">Link zur Liste öffnen</button><button class="g s" onclick="editLink()">Link ändern</button>`:`<button class="g s" onclick="editLink()">Link zur Liste hinterlegen</button>`}
   <button class="g s" onclick="ui.cfg=!ui.cfg;render()">${ui.cfg?'Einstellungen schließen':'Rubriken und Einstellungen'}</button></div>`;
  if(ui.cfg){h+=`<div class="cfg"><div class="mut" style="margin-bottom:4px">Rubriken dieser Liste (abschaltbar):</div><div class="chk">${['date','id','content','amount','link'].map(k=>`<label><input type="checkbox" ${l.cols[k]?'checked':''} onchange="setCol('${k}',this.checked)"> ${esc(colName(l,k))}</label>`).join('')}</div>
-  <div class="bar" style="margin-top:8px"><label style="margin:0">Reihenfolge</label><select onchange="setSort(this.value)"><option value="neu" ${l.sort==='neu'?'selected':''}>Datum, neueste zuerst</option><option value="alt" ${l.sort==='alt'?'selected':''}>Datum, älteste zuerst</option><option value="eingabe" ${l.sort==='eingabe'?'selected':''}>Reihenfolge der Eingabe</option></select>
+  <div class="bar" style="margin-top:8px"><label style="margin:0">Reihenfolge</label><select onchange="setSort(this.value)"><option value="neu" ${l.sort==='neu'?'selected':''}>Datum, neueste zuerst</option><option value="alt" ${l.sort==='alt'?'selected':''}>Datum, älteste zuerst</option><option value="eingabe" ${l.sort==='eingabe'?'selected':''}>Reihenfolge der Eingabe</option>${colsOf(l).map(k=>`<option value="col:${k}" ${sortKeyOk(l)&&l.sortKey===k?'selected':''}>Spalte ${esc(colName(l,k))}</option>`).join('')}</select>${sortKeyOk(l)?`<select onchange="setSortDir(this.value)" aria-label="Richtung"><option value="1" ${l.sortDir!==-1?'selected':''}>aufsteigend</option><option value="-1" ${l.sortDir===-1?'selected':''}>absteigend</option></select>`:''}
   <button class="g s" onclick="moveList(-1)">Reiter nach links</button><button class="g s" onclick="moveList(1)">Reiter nach rechts</button><button class="g s" onclick="delList()">Liste löschen</button></div>
   ${numCols(l).length?'':'<p class="mut">Ohne Betrag oder Zahlen-Spalte gibt es keine Summe.</p>'}
   <div class="mut" style="margin:10px 0 4px">Eigene Spalten (die Überschriften aller Spalten änderst du direkt in der Tabellenkopfzeile):</div>${l.extra.filter(c=>!c.del).map(c=>`<div class="bar"><input value="${esc(c.name)}" onchange="setXName('${c.id}',this.value)" style="min-width:160px"><select onchange="setXType('${c.id}',this.value)"><option value="text" ${c.type==='text'?'selected':''}>Text</option><option value="zahl" ${c.type==='zahl'?'selected':''}>Zahl (mit Summe)</option></select><button class="g s" onclick="delX('${c.id}')">Spalte entfernen</button></div>`).join('')}<button class="g s" onclick="addX()">+ Spalte hinzufügen</button></div>`}
  h+=`<div class="bar noprint" style="margin-top:8px"><input id="fq" placeholder="Suchen" value="${esc(ui.q)}" oninput="ui.q=this.value;tbody()" style="min-width:160px">${l.cols.date?`<label style="margin:0">von</label><input type="date" value="${ui.from}" onchange="ui.from=this.value;tbody()"><label style="margin:0">bis</label><input type="date" value="${ui.to}" onchange="ui.to=this.value;tbody()">`:''}<button class="g s" onclick="ui.q=ui.from=ui.to='';render()">Filter zurücksetzen</button></div>`;
- h+=`<div class="tw"><table class="lt"><thead><tr>${cols.map(k=>`<th class="${isNum(l,k)?'n':''}"><input class="thin" value="${esc(colName(l,k))}" onchange="setLabel('${k}',this.value)" aria-label="Spaltenüberschrift"></th>`).join('')}<th class="noprint"><button class="g s" onclick="addX()" title="Eigene Spalte hinzufügen">+ Spalte</button></th></tr></thead><tbody id="tb"></tbody><tfoot id="tf"></tfoot></table></div></div>`;
+ h+=`<div class="tw"><table class="lt"><thead><tr>${cols.map(k=>`<th class="${isNum(l,k)?'n':''}" aria-sort="${sortKeyOk(l)&&l.sortKey===k?(l.sortDir===-1?'descending':'ascending'):'none'}"><div class="thw"><input class="thin" value="${esc(colName(l,k))}" onchange="setLabel('${k}',this.value)" aria-label="Spaltenüberschrift"><button type="button" class="sb noprint ${sortKeyOk(l)&&l.sortKey===k?'on':''}" onclick="sortBy('${k}')" title="${sortKeyOk(l)&&l.sortKey===k?(l.sortDir===-1?'Absteigend sortiert, Klick sortiert aufsteigend':'Aufsteigend sortiert, Klick sortiert absteigend'):'Nach dieser Spalte sortieren'}" aria-label="Nach ${esc(colName(l,k))} sortieren">${sortKeyOk(l)&&l.sortKey===k?(l.sortDir===-1?'▼':'▲'):'⇅'}</button></div></th>`).join('')}<th class="noprint"><button class="g s" onclick="addX()" title="Eigene Spalte hinzufügen">+ Spalte</button></th></tr></thead><tbody id="tb"></tbody><tfoot id="tf"></tfoot></table></div></div>`;
  $('#main').innerHTML=h;tbody()}
 function cellIn(k,e,add){const l=curList(),num=isNum(l,k),v=add?(k==='date'?todayIso():k==='id'?nextEid(l):''):(k==='date'?e.date:k==='id'?e.eid:k==='content'?e.content:k==='amount'?fmtIn(e.amount):k==='link'?e.link:(num?fmtIn(nval(e,k)):String(cval(e,k)??'')));
  const ph=k==='content'?'Inhalt':num?'0,00':k==='link'?'Link':'',ty=k==='date'?'date':'text',ev=add?`onkeydown="if(event.key==='Enter')addEntry()"`:`onchange="upd('${e.id}','${k}',this.value,this)"`;
@@ -255,7 +267,7 @@ function upd(id,k,v,el){const l=curList(),e=find(id);if(!e)return;
 function delEntry(id){const l=curList(),e=find(id);if(!e||!confirm('Eintrag löschen?'))return;e.del=true;e.mod=Date.now();touchL(l);tbody();$('#tabs').innerHTML=tabsHtml()}
 
 /* ---- Bericht ---- */
-function repState(){if(!ui.rep)ui.rep={sel:null,from:'',to:'',grp:'keine',links:true};const r=ui.rep,ids=lists().map(l=>l.id);if(!r.sel)r.sel=ids.slice();r.sel=r.sel.filter(i=>ids.includes(i));return r}
+function repState(){if(!ui.rep)ui.rep={sel:null,from:'',to:'',grp:'keine',links:true};const r=ui.rep,ids=lists().map(l=>l.id);if(!r.sel)r.sel=[];r.sel=r.sel.filter(i=>ids.includes(i));return r}
 function repPreset(p){const r=repState(),n=new Date(),y=n.getFullYear(),m=n.getMonth();
  if(p==='monat'){r.from=isoOf(new Date(y,m,1));r.to=isoOf(new Date(y,m+1,0))}else if(p==='vormonat'){r.from=isoOf(new Date(y,m-1,1));r.to=isoOf(new Date(y,m,0))}
  else if(p==='jahr'){r.from=y+'-01-01';r.to=y+'-12-31'}else if(p==='vorjahr'){r.from=(y-1)+'-01-01';r.to=(y-1)+'-12-31'}else{r.from=r.to=''}render()}
@@ -279,16 +291,17 @@ function repHtml(){const r=repState(),data=repData();let tot=0,tn=0,h='';
   else h+=`<tr class="sum"><td colspan="${n}" class="mut">${es.length} Einträge</td></tr>`;
   h+='</tbody></table>'});
  if(tn>1)h+=`<p class="gesamt"><b>Gesamtsumme der Beträge aller Listen: ${fmtAmt(tot/100)}</b></p>`;
- if(!data.length)h+='<p class="mut">Keine Liste gewählt.</p>';return h}
+ if(!data.length)h+='<p class="mut">Keine Liste gewählt. Oben die gewünschten Listen anklicken.</p>';return h}
 function repUpdate(){const el=$('#rep');if(el)el.innerHTML=repHtml()}
 function vBericht(){const r=repState(),ls=lists();
- $('#main').innerHTML=`<div class="card noprint"><h2>Bericht</h2><div class="row" style="margin-bottom:8px"><div><label>Titel des Berichts (steht oben im Bericht und im Dateinamen)</label><input value="${esc(R.rep.title)}" placeholder="Listenbericht" onchange="setRep('title',this.value)"></div><div><label>Zusatzzeilen unter dem Titel (zum Beispiel Aktenzeichen, Adressat, Zweck)</label><textarea rows="2" onchange="setRep('sub',this.value)">${esc(R.rep.sub)}</textarea></div></div>${ls.length?`<div class="chk">${ls.map(l=>`<label><input type="checkbox" ${r.sel.includes(l.id)?'checked':''} onchange="repSel('${l.id}',this.checked)"> ${esc(l.name)}</label>`).join('')}</div>
+ $('#main').innerHTML=`<div class="card noprint"><h2>Bericht</h2><div class="row" style="margin-bottom:8px"><div><label>Titel des Berichts (steht oben im Bericht und im Dateinamen)</label><input value="${esc(R.rep.title)}" placeholder="Listenbericht" onchange="setRep('title',this.value)"></div><div><label>Zusatzzeilen unter dem Titel (zum Beispiel Aktenzeichen, Adressat, Zweck)</label><textarea rows="2" onchange="setRep('sub',this.value)">${esc(R.rep.sub)}</textarea></div></div>${ls.length?`<div class="chk">${ls.map(l=>`<label><input type="checkbox" ${r.sel.includes(l.id)?'checked':''} onchange="repSel('${l.id}',this.checked)"> ${esc(l.name)}</label>`).join('')}<button class="g s" onclick="repAll(true)">Alle</button><button class="g s" onclick="repAll(false)">Keine</button></div>
  <div class="bar" style="margin-top:8px"><label style="margin:0">von</label><input type="date" value="${r.from}" onchange="ui.rep.from=this.value;repUpdate()"><label style="margin:0">bis</label><input type="date" value="${r.to}" onchange="ui.rep.to=this.value;repUpdate()">
  <button class="g s" onclick="repPreset('monat')">Dieser Monat</button><button class="g s" onclick="repPreset('vormonat')">Vormonat</button><button class="g s" onclick="repPreset('jahr')">Dieses Jahr</button><button class="g s" onclick="repPreset('vorjahr')">Vorjahr</button><button class="g s" onclick="repPreset('')">Alles</button></div>
  <div class="bar"><label style="margin:0">Zwischensummen</label><select onchange="ui.rep.grp=this.value;repUpdate()"><option value="keine" ${r.grp==='keine'?'selected':''}>keine</option><option value="monat" ${r.grp==='monat'?'selected':''}>je Monat</option><option value="jahr" ${r.grp==='jahr'?'selected':''}>je Jahr</option></select>
  <label style="margin:0"><input type="checkbox" style="width:auto" ${r.links?'checked':''} onchange="ui.rep.links=this.checked;repUpdate()"> Links im Bericht</label>
  <button class="b" onclick="window.print()">Drucken oder als PDF</button><button class="g" onclick="repCsv()">Als CSV-Datei (Excel)</button></div>`:'<p class="mut">Es gibt noch keine Liste.</p>'}</div><div class="card" id="rep">${repHtml()}</div>`}
 function setRep(k,v){R.rep[k]=v.trim();save();repUpdate()}
+function repAll(on){const r=repState();r.sel=on?lists().map(l=>l.id):[];render()}
 function repSel(id,on){const r=repState();r.sel=on?r.sel.concat(id):r.sel.filter(x=>x!==id);repUpdate()}
 function slug(n){return String(n||'').toLowerCase().replace(/ä/g,'ae').replace(/ö/g,'oe').replace(/ü/g,'ue').replace(/ß/g,'ss').replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'').slice(0,50)}
 function csvCell(v){v=String(v??'');return/[;"\n\r]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v}

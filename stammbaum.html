@@ -928,7 +928,7 @@ body.t3fs{overflow:hidden}
 <button class="btn hmfab" id="btnHm" data-act="hmToggle" hidden>Leisten ausblenden</button>
 <div id="toast" hidden role="status"></div>
 <input type="file" id="fileIn" accept=".ged,.gedcom,.txt,text/plain" hidden>
-<script src="https://accounts.google.com/gsi/client" async></script>
+<script>(function(){try{var v=localStorage.getItem("st.drive.on");var on=v==="1"||(v!=="0"&&localStorage.getItem("st.drive.folder"));if(on||/[?&]linuxport=/.test(location.search)){var g=document.createElement("script");g.id="gisJs";g.src="https://accounts.google.com/gsi/client";g.async=true;document.head.appendChild(g);}}catch(e){}})();</script>
 <script>
 /* ============ KERN: GEDCOM einlesen, ausgeben, bearbeiten (ohne DOM) ============ */
 (function (root, factory) {
@@ -2494,13 +2494,13 @@ function srcFilesHtml(sid, compact) {
     let hit = M._fm.get(f.file); if (hit === undefined) { hit = findMedia(f.file) || null; M._fm.set(f.file, hit); }
     const label = f.title || f.name;
     if (hit) return `<button class="fchip" data-act="mview" data-mid="${hit.id}" title="${E(label)} (Datei öffnen)">📎 ${E(compact ? shortFile(f.name) : label)}</button>`;
-    return `<span class="fchip miss" title="${E(M.idx ? "Datei nicht gefunden: " + f.file : "Dateiliste noch nicht geladen. Medienordner verbinden oder bei Google Drive anmelden.")}">📎 ${E(compact ? shortFile(f.name) : label)}${M.idx ? " (nicht gefunden)" : ""}</span>`;
+    return `<span class="fchip miss" title="${E(M.idx ? "Datei nicht gefunden: " + f.file : "Dateiliste noch nicht geladen. Medienordner verbinden" + (driveOn() ? " oder bei Google Drive anmelden." : "."))}">📎 ${E(compact ? shortFile(f.name) : label)}${M.idx ? " (nicht gefunden)" : ""}</span>`;
   }).join(" ");
 }
 const shortFile = (n) => n.length > 26 ? n.slice(0, 20) + "…" + n.slice(-5) : n;
 
 /* ---- Programmstand und Prüfung auf eine neuere Fassung (gegen veraltete Zwischenspeicher) ---- */
-const BUILD = "11.11.2026 11:30"; /* BUILD_ID=11.11.2026 11:30 */
+const BUILD = "07.12.2026 09:50"; /* BUILD_ID=07.12.2026 09:50 */
 async function checkFresh() {
   if (!/^https?:$/.test(location.protocol)) return false;
   try {
@@ -3016,7 +3016,7 @@ function kinHandlers(id) {
   };
 }
 function mediaEditorHtml(w) {
-  let h = `<div class="sect"><span>Bilder und Dokumente</span><span><button class="btn sm" data-d="madd">Aus Medienordner oder Drive wählen</button> <button class="btn sm ghost" data-d="mpath">Pfad eintragen</button></span></div>`;
+  let h = `<div class="sect"><span>Bilder und Dokumente</span><span><button class="btn sm" data-d="madd">Aus Medienordner${driveOn() ? " oder Drive" : ""} wählen</button> <button class="btn sm ghost" data-d="mpath">Pfad eintragen</button></span></div>`;
   if (!w.media.length) return h + `<div class="hint">Keine Bilder oder Dokumente.</div>`;
   w.media.forEach((m, i) => {
     if (m.del) { h += `<div class="erow del"><div class="eh"><b>${E(m.title || baseName(m.file))}</b><button class="btn sm" data-d="mundo" data-i="${i}">Behalten</button></div></div>`; return; }
@@ -3059,7 +3059,7 @@ function pickMediaFile(o) {
     buttons: () => [{ id: "close", label: "Schließen" }],
     after: (dd) => {
       const fill = () => {
-        if (!M.idx) { dd.q("#pkres").innerHTML = `<div class="empty" style="padding:10px">${accessToken || LM.list.length ? "Lade Dateiliste …" : "Keine Medienquelle verbunden. Wähle über das Menü einen Medienordner oder melde dich bei Google Drive an. Alternativ kannst du den Pfad von Hand eintragen."}</div>`; return; }
+        if (!M.idx) { dd.q("#pkres").innerHTML = `<div class="empty" style="padding:10px">${accessToken || LM.list.length ? "Lade Dateiliste …" : "Keine Medienquelle verbunden. Wähle über das Menü (Lokale Dateien und Sicherung) einen Medienordner" + (driveOn() ? " oder melde dich bei Google Drive an" : "") + ". Alternativ kannst du den Pfad von Hand eintragen."}</div>`; return; }
         const qs = GED.fold(dd.q("#pk").value).split(/\s+/).filter(Boolean);
         const rows = idx().filter(e => { const hay = GED.fold(e.rel.join("/")); return qs.every(t => hay.includes(t)); }).slice(0, 60);
         dd.q("#pkres").innerHTML = rows.map(e => `<button data-d="pick" data-mid="${e.id}">${IMG_RE.test(e.name) ? `<span class="mini"><img data-mid="${e.id}" alt=""></span>` : `<span class="mini doc">${E(e.name.split(".").pop().toUpperCase())}</span>`}<span style="flex:1;text-align:left;word-break:break-all">${E(e.rel.join("/"))}</span></button>`).join("") || `<div class="empty" style="padding:10px">Keine Treffer.</div>`;
@@ -3531,7 +3531,7 @@ function mediaHtml(rec) {
     else miss.push(label);
   }
   if (thumbs.length) h += `<div class="mgrid">${thumbs.join("")}</div>`;
-  if (miss.length) h += `<div class="mmiss">${M.idx ? (S.viewer ? "Nicht in der Ansicht enthalten" : "Nicht gefunden") : (accessToken ? "Lade Fotoliste …" : "Fotos erscheinen nach der Anmeldung bei Google Drive oder nach Wahl eines Medienordners")}: ${miss.map(E).join(", ")}</div>`;
+  if (miss.length) h += `<div class="mmiss">${M.idx ? (S.viewer ? "Nicht in der Ansicht enthalten" : "Nicht gefunden") : (accessToken ? "Lade Fotoliste …" : (driveOn() ? "Fotos erscheinen nach der Anmeldung bei Google Drive oder nach Wahl eines Medienordners" : "Fotos erscheinen nach Wahl eines Medienordners"))}: ${miss.map(E).join(", ")}</div>`;
   if (real.length > MAX) h += `<div class="mmiss">… und ${real.length - MAX} weitere</div>`;
   if (other) h += `<div class="mmiss">${other} Eintrag${other === 1 ? "" : "e"} ohne Bild- oder Dokumentdatei (z. B. Ordnerverweis)</div>`;
   return h + `</div>`;
@@ -4168,16 +4168,16 @@ function mediaPicker(onPick, title, opts) {
   opts = opts || {};
   const MAXN = 30;
   const d = openDlg({
-    title: title || "Bild aus Drive wählen", wide: true, noFocus: false, data: { q: "" },
+    title: title || "Bild wählen", wide: true, noFocus: false, data: { q: "" },
     body: (dd) => {
-      if (!accessToken && !LM.list.length) return `<p style="margin-top:0">Melde dich zuerst bei Google Drive an oder wähle einen Medienordner (Menü, Lokale Dateien und Sicherung).</p>`;
+      if (!accessToken && !LM.list.length) return `<p style="margin-top:0">${driveOn() ? "Melde dich zuerst bei Google Drive an oder wähle" : "Wähle zuerst"} einen Medienordner (Menü, Lokale Dateien und Sicherung).</p><button class="btn pri" data-d="pickDir">Medienordner wählen</button>`;
       if (!M.idx) return `<div class="hint">Lade Fotoliste …</div>`;
       return `<label class="fld"><span>Dateiname oder Ordner enthält</span><input id="mp_q" value="${E(dd.data.q)}" autocomplete="off"></label><div id="mp_grid"></div>`;
     },
     buttons: () => [{ id: "close", label: "Abbrechen" }],
     after: (dd) => { if (M.idx && dd.q("#mp_grid")) fill(dd); },
     onInput: (dd, e) => { if (e.target.id === "mp_q") { dd.data.q = e.target.value; fill(dd); } },
-    on: { pick: (dd, t) => { const f = M.idx.find(x => x.id === t.dataset.mid); dd.close(); if (f) onPick(f); } }
+    on: { pickDir: async (dd) => { if (await lmPick()) { await loadMediaIdx(true).catch(() => {}); if (document.body.contains(dd.el)) dd.paint(); if (S.db) { render._same = true; render(); } } }, pick: (dd, t) => { const f = M.idx.find(x => x.id === t.dataset.mid); dd.close(); if (f) onPick(f); } }
   });
   function fill(dd) {
     const q = cf(dd.data.q);
@@ -4222,17 +4222,17 @@ function openGallery(pid) {
   const d = openDlg({
     title: (isSrc ? "Dateien der Quelle " + srcTitle(pid) : "Bilder von " + GED.displayName(rec)), wide: true, noFocus: true, data: {},
     body: () => {
-      let h = `<p style="margin-top:0">${isSrc ? "Hier verknüpfst du Bilder und PDF-Dateien mit der Quelle, so wie in Reunion." : "Hauptfoto ist das Bild, das in Reunion und hier zuerst erscheint."} Neue Dateien holst du aus dem Drive-Ordner Medien (Menü, Fotos und Dokumente zum Hochladen).</p>`;
+      let h = `<p style="margin-top:0">${isSrc ? "Hier verknüpfst du Bilder und PDF-Dateien mit der Quelle, so wie in Reunion." : "Hauptfoto ist das Bild, das in Reunion und hier zuerst erscheint."} Neue Dateien holst du aus deinem Medienordner${driveOn() ? " oder aus dem Drive-Ordner Medien" : ""}.</p>`;
       h += model.length ? `<ul class="gal">${model.map((m, i) => {
         const hit = M.idx ? findMedia(m.file) : null;
-        const th = hit && IMG_RE.test(hit.name) ? `<img data-mid="${hit.id}" alt="">` : `<span class="nothumb">${hit ? "Dokument" : M.idx ? "nicht in Drive" : "keine Vorschau"}</span>`;
+        const th = hit && IMG_RE.test(hit.name) ? `<img data-mid="${hit.id}" alt="">` : `<span class="nothumb">${hit ? "Dokument" : M.idx ? "nicht gefunden" : "keine Vorschau"}</span>`;
         return `<li><div class="gth">${th}</div><div class="gmain">
           <input data-i="${i}" class="gtitle" value="${E(m.title)}" placeholder="Titel" aria-label="Titel">
           <div class="w">${E(m.file)}${m.node ? "" : " (neu)"}${M.idx ? (hit ? (hit.local ? " · auf diesem Rechner gefunden" : " · in Drive gefunden") : " · nicht gefunden") : ""}</div>
           ${isSrc ? "" : `<label><input type="radio" name="gprim" data-i="${i}" ${m.prim ? "checked" : ""}> Hauptfoto</label>`}
           <span class="gbtn"><button class="btn sm" data-d="up" data-i="${i}" ${i === 0 ? "disabled" : ""} aria-label="Nach oben">↑</button><button class="btn sm" data-d="down" data-i="${i}" ${i === model.length - 1 ? "disabled" : ""} aria-label="Nach unten">↓</button><button class="btn sm dng" data-d="del" data-i="${i}">Entfernen</button></span></div></li>`;
       }).join("")}</ul>` : `<div class="hint">Noch keine Bilder.</div>`;
-      h += `<div class="panel"><h4>${isSrc ? "Datei hinzufügen" : "Bild hinzufügen"}</h4><button class="btn pri" data-d="local">Datei vom Rechner wählen …</button> <button class="btn" data-d="add">Aus Medienordner oder Drive wählen</button>
+      h += `<div class="panel"><h4>${isSrc ? "Datei hinzufügen" : "Bild hinzufügen"}</h4><button class="btn pri" data-d="local">Datei vom Rechner wählen …</button> <button class="btn" data-d="add">Aus Medienordner${driveOn() ? " oder Drive" : ""} wählen</button>
         <div class="hint" style="margin-top:6px">${E(fileBackupHint())}</div>
         <label class="fld" style="margin-top:8px"><span>Ordner in der .ged-Datei für neue Bilder (so schreibt das Tool den Pfad, damit Reunion das Bild findet)</span><input id="g_base" value="${E(base)}"></label></div>`;
       return h;
@@ -4264,7 +4264,7 @@ function openGallery(pid) {
           const file = newFilePath(base, hit);
           model.push({ node: null, file, title: hit.name.replace(/\.[^.]+$/, ""), prim: !isSrc && !model.some(m => m.prim), t0: "", p0: "", hit });
           d.paint();
-        }, isSrc ? "Datei für die Quelle wählen" : "Bild aus Drive wählen", { docs: true });
+        }, isSrc ? "Datei für die Quelle wählen" : "Bild wählen", { docs: true });
       },
       ok: (dd) => {
         const before = JSON.stringify(d0), after = JSON.stringify(model.map(m => [m.title, m.prim]));
@@ -4305,34 +4305,50 @@ function openGallery(pid) {
 }
 ACT.editMedia = (ds) => openGallery(ds.id);
 
-/* ---- Orte mit Bildern: Zusatzdatei orte-bilder.json im Drive-Ordner ---- */
+/* ---- Orte mit Bildern: gespeichert in den Zusatzdaten (Browser und Datei im Medienordner), optional zusätzlich als Kopie in Drive ---- */
 const PLACE_FILE = "orte-bilder.json";
 const PL = { id: null, data: null, err: "" };
 async function plLoad() {
-  await ensureDrive();
-  const main = await driveFolder();
-  const q = encodeURIComponent(`name='${PLACE_FILE}' and '${main}' in parents and trashed=false`);
-  const res = await api(`${DRIVE}/files?q=${q}&spaces=drive&fields=files(id)`);
-  const f = res && res.files && res.files[0];
-  PL.id = f ? f.id : null;
-  PL.data = { v: 1, places: {} };
-  if (f) {
-    const r = await fetch(`${DRIVE}/files/${encodeURIComponent(f.id)}?alt=media`, { headers: { Authorization: "Bearer " + accessToken } });
-    if (!r.ok) throw new Error("Drive " + r.status);
-    try { const j = await r.json(); if (j && j.places) PL.data = j; } catch (e) { throw new Error("Die Datei " + PLACE_FILE + " in Drive ist nicht lesbar."); }
-  }
+  PL.data = { v: 1, places: ZUS.data.places || (ZUS.data.places = {}) };
+  PL.id = null;
+  if (!accessToken || !driveOn()) return;
+  try {
+    const main = await driveFolder();
+    const q = encodeURIComponent(`name='${PLACE_FILE}' and '${main}' in parents and trashed=false`);
+    const res = await api(`${DRIVE}/files?q=${q}&spaces=drive&fields=files(id)`);
+    const f = res && res.files && res.files[0];
+    PL.id = f ? f.id : null;
+    /* Einmalig: ältere Ortsbilder aus Drive in den lokalen Stand übernehmen */
+    if (f && lsGet("st.pl.migr", "") !== "1") {
+      const r = await fetch(`${DRIVE}/files/${encodeURIComponent(f.id)}?alt=media`, { headers: { Authorization: "Bearer " + accessToken } });
+      if (!r.ok) throw new Error("Drive " + r.status);
+      const j = await r.json();
+      let n = 0;
+      if (j && j.places) for (const [name, arr] of Object.entries(j.places)) {
+        const mine = PL.data.places[name] || (PL.data.places[name] = []);
+        for (const it of arr) if (!mine.some(x => x.rel === it.rel && x.name === it.name)) { mine.push(it); n++; }
+      }
+      if (n) { ZUS.data.places = PL.data.places; await zusSave(); }
+      lsSet("st.pl.migr", "1");
+    }
+  } catch (e) { PL.err = "Die Drive-Kopie der Ortsbilder ließ sich nicht lesen: " + (e.message || e); }
 }
 async function plSave() {
-  const body = JSON.stringify(PL.data);
-  if (PL.id) {
-    await api(`${UPLOAD}/files/${encodeURIComponent(PL.id)}?uploadType=media&fields=id`, { method: "PATCH", headers: { "Content-Type": "application/json" }, body });
-  } else {
-    const main = await driveFolder();
-    const boundary = "stp" + Math.random().toString(36).slice(2);
-    const b = new Blob([`--${boundary}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${JSON.stringify({ name: PLACE_FILE, parents: [main] })}\r\n--${boundary}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n`, body, `\r\n--${boundary}--`]);
-    const r = await api(`${UPLOAD}/files?uploadType=multipart&fields=id`, { method: "POST", headers: { "Content-Type": "multipart/related; boundary=" + boundary }, body: b });
-    PL.id = r.id;
-  }
+  ZUS.data.places = PL.data.places;
+  await zusSave();
+  if (!accessToken || !driveOn()) return;
+  try {
+    const body = JSON.stringify(PL.data);
+    if (PL.id) {
+      await api(`${UPLOAD}/files/${encodeURIComponent(PL.id)}?uploadType=media&fields=id`, { method: "PATCH", headers: { "Content-Type": "application/json" }, body });
+    } else {
+      const main = await driveFolder();
+      const boundary = "stp" + Math.random().toString(36).slice(2);
+      const b = new Blob([`--${boundary}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${JSON.stringify({ name: PLACE_FILE, parents: [main] })}\r\n--${boundary}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n`, body, `\r\n--${boundary}--`]);
+      const r = await api(`${UPLOAD}/files?uploadType=multipart&fields=id`, { method: "POST", headers: { "Content-Type": "multipart/related; boundary=" + boundary }, body: b });
+      PL.id = r.id;
+    }
+  } catch (e) { throw new Error("Lokal gespeichert, die Drive-Kopie nicht: " + (e.message || e)); }
 }
 function plAggregate(db) {
   const m = new Map();
@@ -4356,19 +4372,20 @@ function openPlaces() {
   const d = openDlg({
     title: "Orte und Bilder", wide: true, noFocus: true, data: {},
     body: () => {
-      if (!accessToken) return `<p style="margin-top:0">Die Ortsbilder liegen in Google Drive (Datei ${E(PLACE_FILE)} im Ordner „${E(DRIVE_FOLDER)}“) und sind unabhängig von deiner .ged-Datei. Melde dich dazu an.</p>${location.protocol === "file:" ? `<div class="err">${E(FILE_MSG)}</div>` : ""}${PL.err ? `<div class="err">${E(PL.err)}</div>` : ""}`;
+      if (!accessToken && !LM.list.length) return `<p style="margin-top:0">Ortsbilder brauchen Fotos aus einem Medienordner. Wähle zuerst den Ordner mit deinen Fotos${driveOn() ? " oder melde dich bei Google Drive an (Menü, Google Drive)" : ""}. Die Zuordnung der Bilder zu Orten wird in den Zusatzdaten gespeichert (im Browser und als Datei stammbaum-zusatz.json im Medienordner), nicht in der .ged-Datei.</p><button class="btn pri" data-d="pickDir">Medienordner wählen</button>${PL.err ? `<div class="err">${E(PL.err)}</div>` : ""}`;
       if (!PL.data || !M.idx) return `<div class="hint">Lade …</div>${PL.err ? `<div class="err">${E(PL.err)}</div>` : ""}`;
       if (cur != null) return detail();
       return `<label class="fld"><span>Ort suchen</span><input id="pl_q" value="${E(filter)}" autocomplete="off"></label><div class="hint" id="pl_cnt"></div><ul class="cites" id="pl_list" style="max-height:52vh;overflow:auto"></ul>${PL.err ? `<div class="err">${E(PL.err)}</div>` : ""}`;
     },
     after: (dd) => { if (dd.q("#pl_list")) list(dd); hydrateMedia(); },
-    buttons: () => accessToken ? (cur != null ? [{ id: "back", label: "Zurück zur Ortsliste" }, { id: "close", label: "Schließen" }] : [{ id: "close", label: "Schließen" }]) : [{ id: "login", label: "Mit Google anmelden", cls: "pri" }],
+    buttons: () => cur != null ? [{ id: "back", label: "Zurück zur Ortsliste" }, { id: "close", label: "Schließen" }] : [{ id: "close", label: "Schließen" }],
     onInput: (dd, e) => {
       if (e.target.id === "pl_q") { filter = e.target.value; list(dd); }
       else if (e.target.classList.contains("gtitle")) { const it = items()[+e.target.dataset.i]; if (it) { it.title = e.target.value; saveSoon(); } }
     },
     on: {
       login: async (dd) => { try { PL.err = ""; await ensureDrive(); await init(dd); } catch (e) { PL.err = e.message || String(e.type || e); dd.paint(); } },
+      pickDir: async (dd) => { if (await lmPick()) await init(dd); },
       back: (dd) => { cur = null; dd.paint(); },
       open: (dd, t) => { cur = t.dataset.p; dd.paint(); },
       add: (dd) => mediaPicker((hit) => {
@@ -4385,7 +4402,7 @@ function openPlaces() {
   let timer = null;
   function saveSoon() { clearTimeout(timer); timer = setTimeout(() => persist(d), 800); }
   async function persist(dd) {
-    try { PL.err = ""; await plSave(); } catch (e) { PL.err = "Speichern in Drive fehlgeschlagen: " + (e.message || e); toast(PL.err, 5000); }
+    try { PL.err = ""; await plSave(); } catch (e) { PL.err = "Speichern fehlgeschlagen: " + (e.message || e); toast(PL.err, 5000); }
   }
   function list(dd) {
     const q = cf(filter);
@@ -4401,9 +4418,9 @@ function openPlaces() {
     if (g && g.note.length) h += `<div class="hint">${g.note.map(E).join(" ")}</div>`;
     h += it.length ? `<ul class="gal">${it.map((m, i) => {
       const hit = findMedia(m.rel);
-      return `<li><div class="gth">${hit ? `<img data-mid="${hit.id}" alt="">` : `<span class="nothumb">nicht in Drive</span>`}</div><div class="gmain"><input data-i="${i}" class="gtitle" value="${E(m.title)}" placeholder="Titel" aria-label="Titel"><div class="w">${E(m.rel)}</div><span class="gbtn"><button class="btn sm" data-d="up" data-i="${i}" ${i === 0 ? "disabled" : ""}>↑</button><button class="btn sm" data-d="down" data-i="${i}" ${i === it.length - 1 ? "disabled" : ""}>↓</button><button class="btn sm dng" data-d="del" data-i="${i}">Entfernen</button></span></div></li>`;
+      return `<li><div class="gth">${hit ? `<img data-mid="${hit.id}" alt="">` : `<span class="nothumb">nicht gefunden</span>`}</div><div class="gmain"><input data-i="${i}" class="gtitle" value="${E(m.title)}" placeholder="Titel" aria-label="Titel"><div class="w">${E(m.rel)}</div><span class="gbtn"><button class="btn sm" data-d="up" data-i="${i}" ${i === 0 ? "disabled" : ""}>↑</button><button class="btn sm" data-d="down" data-i="${i}" ${i === it.length - 1 ? "disabled" : ""}>↓</button><button class="btn sm dng" data-d="del" data-i="${i}">Entfernen</button></span></div></li>`;
     }).join("")}</ul>` : `<div class="hint">Noch kein Bild für diesen Ort.</div>`;
-    return h + `<button class="btn pri" data-d="add">Bild aus Drive hinzufügen</button><div class="hint" style="margin-top:8px">Die Zuordnung steht nur in Drive (${E(PLACE_FILE)}), nicht in der .ged-Datei. Reunion bekommt sie nicht.</div>${PL.err ? `<div class="err">${E(PL.err)}</div>` : ""}`;
+    return h + `<button class="btn pri" data-d="add">Bild hinzufügen</button><div class="hint" style="margin-top:8px">Die Zuordnung steht in den Zusatzdaten (Browser und Datei stammbaum-zusatz.json im Medienordner${driveOn() ? ", zusätzlich als Kopie in Drive" : ""}), nicht in der .ged-Datei. Reunion bekommt sie nicht.</div>${PL.err ? `<div class="err">${E(PL.err)}</div>` : ""}`;
   }
   async function init(dd) {
     try {
@@ -4413,7 +4430,7 @@ function openPlaces() {
     if (document.body.contains(dd.el)) dd.paint();
   }
   places = plAggregate(S.db);
-  if (accessToken) init(d);
+  init(d);
   return d;
 }
 ACT.places = () => openPlaces();
@@ -5066,7 +5083,7 @@ async function localSave() {
     S.savedMark = S.db.changeCount;
     logSave({ target: "local", name: after.name, size: blob.size, verified: true, n });
     toast("In die lokale Datei gespeichert und geprüft (" + fmtSize(blob.size) + ")", 5000);
-    if (bkDue() && accessToken) runBackup().then(backupToast);
+    if (bkDue() && (accessToken || LB.dir)) runBackup(null, { auto: true }).then(backupToast);
   } catch (e) {
     alert("Speichern in die lokale Datei fehlgeschlagen:\n" + (e && e.message || e) + "\n\nDeine Änderungen sind noch in der Seite. Über „Menü“ kannst du sie als .ged-Datei herunterladen.");
   } finally { _lsaving = false; updateTop(); }
@@ -5075,7 +5092,7 @@ async function localSave() {
 /* ---------- Medienordner (lokal) ---------- */
 const LM = { dir: null, dirs: [], pending: [], list: [], byId: new Map(), at: 0, busy: false };
 const lmSync = () => { LM.dir = LM.dirs[0] || null; };
-const lmSave = () => IDB.set("mdirs", LM.dirs.concat(LM.pending));
+const lmSave = () => IDB.set("mdirs", LM.dirs.filter(x => !x.mem).concat(LM.pending));
 M.thumbs = new Map();
 async function lmScan() {
   if (!LM.dirs.length) { LM.list = []; LM.byId = new Map(); M.idx = null; return; }
@@ -5097,8 +5114,53 @@ async function lmScan() {
     await zusFromDir();
   } finally { LM.busy = false; }
 }
+/* Ersatz für Browser ohne Ordnerzugriff (Firefox, Safari, iPad): Der Ordner wird nur für diese Sitzung gelesen, nichts wird kopiert.
+   Die Handles verhalten sich wie echte Ordner-Handles (entries, getFileHandle, getFile), werden aber nie gespeichert. */
+function memTree(files) {
+  const root = { kind: "directory", kids: new Map() };
+  for (const f of files) {
+    const segs = String(f.webkitRelativePath || f.name).split("/").filter(Boolean);
+    if (segs.length > 1) segs.shift();
+    let cur = root;
+    for (let i = 0; i < segs.length - 1; i++) {
+      let n = cur.kids.get(segs[i]);
+      if (!n) { n = { kind: "directory", name: segs[i], kids: new Map() }; cur.kids.set(segs[i], n); }
+      cur = n;
+    }
+    const nm = segs[segs.length - 1];
+    cur.kids.set(nm, { kind: "file", name: nm, file: f });
+  }
+  return root;
+}
+function memHandle(n, name) {
+  if (n.kind === "file") {
+    const h = { kind: "file", name: n.name, mem: true, getFile: async () => n.file, isSameEntry: async (o) => o === h };
+    return h;
+  }
+  const nm = name || n.name;
+  const h = {
+    kind: "directory", name: nm, mem: true,
+    async *entries() { for (const [k, v] of n.kids) yield [k, memHandle(v)]; },
+    async getFileHandle(x) { const v = n.kids.get(x); if (!v || v.kind !== "file") throw new DOMException("Nicht gefunden", "NotFoundError"); return memHandle(v); },
+    async getDirectoryHandle(x) { const v = n.kids.get(x); if (!v || v.kind !== "directory") throw new DOMException("Nicht gefunden", "NotFoundError"); return memHandle(v); },
+    async queryPermission(o) { return o && o.mode === "readwrite" ? "denied" : "granted"; },
+    async requestPermission(o) { return o && o.mode === "readwrite" ? "denied" : "granted"; },
+    async isSameEntry(o) { return !!(o && o.mem && o.kind === "directory" && o.name === nm); }
+  };
+  return h;
+}
+async function lmPickFallback() {
+  const files = await pickFiles(true);
+  if (!files.length) return false;
+  const first = nfc(String(files[0].webkitRelativePath || "").split("/")[0] || "Ordner");
+  for (const x of LM.dirs) if (x.mem && x.name === first) { toast("Dieser Ordner ist schon verbunden. Zum Aktualisieren entferne ihn zuerst und wähle ihn neu."); return false; }
+  LM.dirs.push(memHandle(memTree(files), first)); lmSync();
+  await lmScan();
+  toast(`Ordner „${first}“ für diese Sitzung gelesen: ${LM.list.length} Bild- und Dokumentdateien. Nach dem Neuladen der Seite wählst du ihn erneut.`, 7000);
+  return true;
+}
 async function lmPick(mode) {
-  if (!FS.dirOk) { toast("Dieser Browser kann keinen Ordner dauerhaft verbinden. Nutze Chrome oder Edge."); return false; }
+  if (!FS.dirOk) return lmPickFallback();
   let dir;
   try { dir = await window.showDirectoryPicker({ mode: mode || "read", id: "stammbaum-medien" }); } catch (e) { return false; }
   for (const x of LM.dirs) { try { if (await x.isSameEntry(dir)) { toast("Dieser Ordner ist schon verbunden."); return false; } } catch (e) {} }
@@ -5150,8 +5212,8 @@ async function mediaThumbUrl(id) {
 }
 
 /* ---------- Zusatzdaten (Alben, Koordinaten): Browser plus Datei im Medienordner ---------- */
-const ZUS = { data: { v: 1, at: 0, albums: [], geo: {} } };
-(function zusInit() { try { const j = JSON.parse(lsGet("st.zus", "null")); if (j && typeof j === "object") ZUS.data = Object.assign({ v: 1, at: 0, albums: [], geo: {} }, j); } catch (e) {} })();
+const ZUS = { data: { v: 1, at: 0, albums: [], geo: {}, places: {} } };
+(function zusInit() { try { const j = JSON.parse(lsGet("st.zus", "null")); if (j && typeof j === "object") ZUS.data = Object.assign({ v: 1, at: 0, albums: [], geo: {}, places: {} }, j); } catch (e) {} })();
 async function zusSave() {
   ZUS.data.at = Date.now();
   lsSet("st.zus", JSON.stringify(ZUS.data));
@@ -5169,23 +5231,68 @@ async function zusFromDir() {
   try {
     const fh = await LM.dir.getFileHandle("stammbaum-zusatz.json");
     const j = JSON.parse(await (await fh.getFile()).text());
-    if (j && (j.at || 0) > (ZUS.data.at || 0)) ZUS.data = Object.assign({ v: 1, at: 0, albums: [], geo: {} }, j);
+    if (j && (j.at || 0) > (ZUS.data.at || 0)) ZUS.data = Object.assign({ v: 1, at: 0, albums: [], geo: {}, places: {} }, j);
   } catch (e) {}
 }
 
-/* ---------- Sicherung nach Google Drive ---------- */
+/* ---------- Sicherungsordner auf dem Rechner (ohne Google) ---------- */
+const LB = { dir: null, pending: null };
+async function lbLoad() {
+  const h = await IDB.get("bkdir");
+  if (!h) return;
+  try { if ((await h.queryPermission({ mode: "readwrite" })) === "granted") LB.dir = h; else LB.pending = h; } catch (e) {}
+  renderStatus();
+}
+async function lbPick() {
+  if (!FS.dirOk) { toast("Dieser Browser kann nicht dauerhaft in einen Ordner schreiben. Nutze im Menü „Als .ged-Datei herunterladen“."); return false; }
+  let dir;
+  try { dir = await window.showDirectoryPicker({ mode: "readwrite", id: "stammbaum-sicherung" }); } catch (e) { return false; }
+  LB.dir = dir; LB.pending = null;
+  await IDB.set("bkdir", dir);
+  renderStatus();
+  return true;
+}
+async function lbAllow() {
+  const h = LB.pending;
+  if (!h) return;
+  try { if (await fsPerm(h, true)) { LB.dir = h; LB.pending = null; } } catch (e) { toast("Freigabe nicht möglich: " + (e.message || e)); }
+  renderStatus();
+}
+async function lbRemove() { LB.dir = null; LB.pending = null; await IDB.set("bkdir", null); renderStatus(); }
+async function lbWrite(bytes, base, name, cfg, auto) {
+  const dir = LB.dir;
+  const ok = auto ? (await dir.queryPermission({ mode: "readwrite" })) === "granted" : await fsPerm(dir, true);
+  if (!ok) throw new Error("Der Browser hat das Schreiben in den Sicherungsordner nicht erlaubt.");
+  const fh = await dir.getFileHandle(name, { create: true });
+  const w = await fh.createWritable(); await w.write(bytes); await w.close();
+  const back = await fh.getFile();
+  if (back.size !== bytes.length) throw new Error(`Die Sicherung hat ${back.size} statt ${bytes.length} Bytes.`);
+  const out = { name, size: bytes.length, trashed: 0, dir: dir.name };
+  try { const zh = await dir.getFileHandle("stammbaum-zusatz.json", { create: true }); const zw = await zh.createWritable(); await zw.write(JSON.stringify(ZUS.data)); await zw.close(); } catch (e) {}
+  if (cfg.keep > 0) {
+    const names = [];
+    for await (const [n, h] of dir.entries()) if (h.kind === "file" && isBackup(n) && n.startsWith(base + "-sicherung-")) names.push(n);
+    names.sort().reverse();
+    for (const n of names.slice(cfg.keep)) { try { await dir.removeEntry(n); out.trashed++; } catch (e) {} }
+  }
+  return out;
+}
+
+/* ---------- Sicherung: Ordner auf dem Rechner und, wenn eingeschaltet, Google Drive ---------- */
 const BK = { busy: false, msg: "" };
 const bkCfg = () => ({ hours: +lsGet("st.bk.hours", "24"), keep: +lsGet("st.bk.keep", "30"), media: lsGet("st.bk.media", "1") === "1", view: lsGet("st.bk.view", "1") === "1", vphotos: lsGet("st.bk.vphotos", "0") === "1" });
 const bkLast = () => +lsGet("st.bk.last", "0");
-const bkDue = () => { const c = bkCfg(); return !!S.db && !S.viewer && c.hours > 0 && Date.now() - bkLast() > c.hours * 3600e3; };
+const bkDue = () => { const c = bkCfg(); return !!S.db && !S.viewer && c.hours > 0 && (driveOn() || !!LB.dir || !!LB.pending) && Date.now() - bkLast() > c.hours * 3600e3; };
 function bkInfo() { try { return JSON.parse(lsGet("st.bk.info", "null")); } catch (e) { return null; } }
 function bkStatusHtml() {
   if (S.viewer) return "";
-  if (BK.busy) return `<span class="stwarn">Drive-Sicherung läuft … ${E(BK.msg)}</span>`;
+  if (BK.busy) return `<span class="stwarn">Sicherung läuft … ${E(BK.msg)}</span>`;
   const c = bkCfg(), last = bkLast();
-  if (!last && c.hours === 0) return "";
+  const target = driveOn() || LB.dir || LB.pending;
+  if (!last && (c.hours === 0 || !target)) return "";
   const due = bkDue();
-  return `<span class="${due ? "stwarn" : "stok"}">${last ? "Letzte Drive-Sicherung " + E(fmtAgo(last)) : "Noch keine Drive-Sicherung"}${due ? ", fällig" : ""}</span> <button class="btn sm" data-act="bkNow">Jetzt sichern</button>`;
+  const where = [LB.dir || LB.pending ? "lokal" : "", driveOn() ? "Drive" : ""].filter(Boolean).join(" und ");
+  return `<span class="${due ? "stwarn" : "stok"}">${last ? "Letzte Sicherung " + E(fmtAgo(last)) + (where ? " (" + where + ")" : "") : "Noch keine Sicherung"}${due ? ", fällig" : ""}</span> <button class="btn sm" data-act="bkNow">Jetzt sichern</button>`;
 }
 async function currentFileBytes() {
   if (S.fileHandle) { try { return new Uint8Array(await (await S.fileHandle.getFile()).arrayBuffer()); } catch (e) {} }
@@ -5211,7 +5318,7 @@ async function zusBackup() {
     let j = null;
     try { j = JSON.parse(new TextDecoder().decode(await driveRead(f.id))); } catch (e) {}
     if (j) {
-      const n = (x) => (x.albums || []).length + Object.keys(x.geo || {}).length;
+      const n = (x) => (x.albums || []).length + Object.keys(x.geo || {}).length + Object.keys(x.places || {}).length;
       if ((j.at || 0) > (ZUS.data.at || 0) || (n(j) > 0 && n(ZUS.data) === 0)) return false;
     }
   }
@@ -5269,57 +5376,79 @@ async function syncMedia(onProg) {
   M.idx = null;
   return st;
 }
-async function runBackup(onProg) {
+async function runBackup(onProg, opts) {
+  opts = opts || {};
   if (BK.busy || !S.db) return null;
+  const doLocal = !!LB.dir && opts.only !== "drive";
+  const doDrive = driveOn() && opts.only !== "local" && (!opts.auto || !!accessToken);
+  if (!doLocal && !doDrive) {
+    if (!opts.auto) toast(LB.pending ? "Der Sicherungsordner braucht erneut die Erlaubnis (Menü, Lokale Dateien und Sicherung, Freigeben)." : "Lege zuerst einen Sicherungsordner fest (Menü, Lokale Dateien und Sicherung)" + (driveOn() ? " oder melde dich bei Google an." : "."), 7000);
+    return null;
+  }
   BK.busy = true; BK.msg = "";
   const say = (m) => { BK.msg = m; renderStatus(); onProg && onProg(m); };
-  const res = { at: Date.now(), ged: null, media: null, err: null, trashed: 0, withMedia: false };
+  const res = { at: Date.now(), ged: null, media: null, err: null, trashed: 0, withMedia: false, local: null, localErr: null };
   renderStatus();
   try {
-    await ensureDrive();
     const cfg = bkCfg();
     const bytes = await currentFileBytes();
     const base = S.fileName.replace(/\.(ged|gedcom|txt)$/i, "");
     const name = `${base}-sicherung-${stamp()}.ged`;
-    say("Datei wird übertragen");
-    const r = await driveUploadNew(name, bytes);
-    if (r.size != null && +r.size !== bytes.length) throw new Error(`Drive meldet ${r.size} Bytes, gesendet wurden ${bytes.length}.`);
-    res.ged = { name: r.name, size: bytes.length };
-    if (cfg.keep > 0) {
-      const all = (await driveList()).filter(f => isBackup(f.name) && f.name.startsWith(base + "-sicherung-")).sort((a, b) => a.name < b.name ? 1 : -1);
-      for (const f of all.slice(cfg.keep)) { await api(`${DRIVE}/files/${encodeURIComponent(f.id)}?fields=id`, { method: "PATCH", body: JSON.stringify({ trashed: true }) }); res.trashed++; }
+    if (doLocal) {
+      say("Datei wird in den Sicherungsordner geschrieben");
+      try { res.local = await lbWrite(bytes, base, name, cfg, !!opts.auto); } catch (e) { res.localErr = (e && e.message) || String(e); }
     }
-    try { res.zusSkip = !(await zusBackup()); } catch (e) {}
-    if (cfg.view) {
-      say("Ansicht wird abgelegt");
-      try { res.view = await viewBackup(bytes, cfg); } catch (e) { res.viewErr = (e && e.message) || String(e); }
+    if (doDrive) {
+      try {
+        await ensureDrive();
+        say("Datei wird übertragen");
+        const r = await driveUploadNew(name, bytes);
+        if (r.size != null && +r.size !== bytes.length) throw new Error(`Drive meldet ${r.size} Bytes, gesendet wurden ${bytes.length}.`);
+        res.ged = { name: r.name, size: bytes.length };
+        if (cfg.keep > 0) {
+          const all = (await driveList()).filter(f => isBackup(f.name) && f.name.startsWith(base + "-sicherung-")).sort((a, b) => a.name < b.name ? 1 : -1);
+          for (const f of all.slice(cfg.keep)) { await api(`${DRIVE}/files/${encodeURIComponent(f.id)}?fields=id`, { method: "PATCH", body: JSON.stringify({ trashed: true }) }); res.trashed++; }
+        }
+        try { res.zusSkip = !(await zusBackup()); } catch (e) {}
+        if (cfg.view) {
+          say("Ansicht wird abgelegt");
+          try { res.view = await viewBackup(bytes, cfg); } catch (e) { res.viewErr = (e && e.message) || String(e); }
+        }
+        if (cfg.media && LM.list.length) {
+          res.withMedia = true;
+          say("Medien werden abgeglichen");
+          res.media = await syncMedia((s) => say(`Medien ${s.done} von ${s.total}`));
+        }
+      } catch (e) { res.err = (e && e.message) || String(e); }
     }
-    lsSet("st.bk.last", String(Date.now()));
-    if (cfg.media && LM.list.length) {
-      res.withMedia = true;
-      say("Medien werden abgeglichen");
-      res.media = await syncMedia((s) => say(`Medien ${s.done} von ${s.total}`));
-    }
-  } catch (e) { res.err = (e && e.message) || String(e); }
+    if (res.local || res.ged) lsSet("st.bk.last", String(Date.now()));
+  } catch (e) { res.err = res.err || (e && e.message) || String(e); }
   finally { BK.busy = false; BK.msg = ""; lsSet("st.bk.info", JSON.stringify(res)); renderStatus(); }
   return res;
 }
 function backupToast(r) {
   if (!r) return;
-  if (r.err) { toast("Drive-Sicherung fehlgeschlagen: " + r.err, 8000); return; }
-  const m = r.media;
-  toast("Drive-Sicherung fertig: " + r.ged.name + (r.zusSkip ? " (Alben und Koordinaten in Drive nicht überschrieben, dort liegt ein neuerer oder vollständigerer Stand; er lässt sich über „Google-Sicherung“ zurückholen)" : "") + (r.view ? "; Ansicht aktualisiert" : r.viewErr ? "; Ansicht nicht abgelegt: " + r.viewErr : "") + (m ? `; Medien: ${m.uploaded} neu, ${m.updated} aktualisiert, ${m.same} unverändert${m.failed.length ? ", " + m.failed.length + " Fehler" : ""}` : ""), 8000);
+  const out = [];
+  if (r.local) out.push("Lokale Sicherung fertig: " + r.local.name + (r.local.trashed ? ` (${r.local.trashed} ältere gelöscht)` : ""));
+  if (r.localErr) out.push("Lokale Sicherung fehlgeschlagen: " + r.localErr);
+  if (r.ged) {
+    const m = r.media;
+    out.push("Drive-Sicherung fertig: " + r.ged.name + (r.zusSkip ? " (Alben, Koordinaten und Ortsbilder in Drive nicht überschrieben, dort liegt ein neuerer oder vollständigerer Stand; er lässt sich über „Google-Sicherung“ zurückholen)" : "") + (r.view ? "; Ansicht aktualisiert" : r.viewErr ? "; Ansicht nicht abgelegt: " + r.viewErr : "") + (m ? `; Medien: ${m.uploaded} neu, ${m.updated} aktualisiert, ${m.same} unverändert${m.failed.length ? ", " + m.failed.length + " Fehler" : ""}` : ""));
+  }
+  if (r.err) out.push("Drive-Sicherung fehlgeschlagen: " + r.err);
+  if (out.length) toast(out.join(" · "), r.err || r.localErr ? 9000 : 8000);
 }
 ACT.bkNow = async () => { const r = await runBackup(); backupToast(r); };
-setInterval(() => { if (bkDue() && accessToken && !BK.busy && !_saving && !_lsaving) runBackup().then(backupToast); }, 5 * 60 * 1000);
+setInterval(() => { if (bkDue() && (accessToken || LB.dir) && !BK.busy && !_saving && !_lsaving) runBackup(null, { auto: true }).then(backupToast); }, 5 * 60 * 1000);
 
 /* ---------- Start: gespeicherte Handles prüfen ---------- */
 function afterConnect() {
   renderStatus();
-  if (bkDue() && accessToken) runBackup().then(backupToast);
+  if (bkDue() && (accessToken || LB.dir)) runBackup(null, { auto: true }).then(backupToast);
 }
 async function restoreHandles() {
   if (!FS.ok || S.viewer) return;
+  await lbLoad();
   let hs = (await IDB.get("mdirs")) || [];
   if (!hs.length) { const one = await IDB.get("mdir"); if (one) hs = [one]; }
   for (const dh of hs) {
@@ -5346,29 +5475,41 @@ function openLocalDlg() {
       else if (!dd.data.vers.length) h += `<div class="hint" style="margin-top:8px">Noch keine Vorversionen vorhanden.</div>`;
       else h += `<ul class="plain" style="margin-top:8px">${dd.data.vers.map((v, i) => `<li>${E(v.name)}, überschrieben ${E(new Date(v.at).toLocaleString("de-DE"))} (${fmtSize(v.size)}) <button class="btn sm" data-d="verDl" data-i="${i}">Herunterladen</button></li>`).join("")}</ul>`;
       h += `</div><div class="panel"><h4>Medienordner</h4>`;
-      if (LM.dirs.length) h += `<div>Verbunden ${LM.dirs.length === 1 ? "ist 1 Ordner" : "sind " + LM.dirs.length + " Ordner"} mit zusammen ${LM.list.length} Bild- und Dokumentdateien (Stand ${E(fmtAgo(LM.at))}):</div><ul class="plain" style="margin:6px 0">${LM.dirs.map((x, i) => `<li><b>${E(x.name)}</b> <button class="btn sm" data-d="mdirDel" data-i="${i}">Entfernen</button></li>`).join("")}</ul>`;
+      if (LM.dirs.length) h += `<div>Verbunden ${LM.dirs.length === 1 ? "ist 1 Ordner" : "sind " + LM.dirs.length + " Ordner"} mit zusammen ${LM.list.length} Bild- und Dokumentdateien (Stand ${E(fmtAgo(LM.at))}):</div><ul class="plain" style="margin:6px 0">${LM.dirs.map((x, i) => `<li><b>${E(x.name)}</b>${x.mem ? " (nur für diese Sitzung)" : ""} <button class="btn sm" data-d="mdirDel" data-i="${i}">Entfernen</button></li>`).join("")}</ul>`;
       else if (!LM.pending.length) h += `<div class="hint">Wähle einen oder mehrere Ordner mit deinen Fotos und Dokumenten (zum Beispiel den Reunion-Bilderordner). Die Dateien werden nicht kopiert, sondern bei Bedarf aus den Ordnern gelesen.</div>`;
       if (LM.pending.length) h += `<div style="margin-top:6px">Der Browser fragt für ${LM.pending.length === 1 ? "den Ordner" : "die Ordner"} <b>${LM.pending.map(x => E(x.name)).join(", ")}</b> erneut nach Erlaubnis.</div><div style="margin-top:8px"><button class="btn pri" data-d="mdirAllow">Freigeben</button></div>`;
-      h += `<div style="margin-top:8px">${FS.dirOk ? `<button class="btn${LM.dirs.length || LM.pending.length ? "" : " pri"}" data-d="mdirPick">${LM.dirs.length || LM.pending.length ? "Weiteren Ordner hinzufügen" : "Medienordner wählen"}</button>` : `<span class="err">Dieser Browser kann keinen Ordner dauerhaft verbinden (Chrome oder Edge nötig).</span>`}${LM.dirs.length ? ` <button class="btn" data-d="mdirRescan"${LM.busy ? " disabled" : ""}>Ordner neu einlesen</button>` : ""}</div>`;
+      h += `<div style="margin-top:8px"><button class="btn${LM.dirs.length || LM.pending.length ? "" : " pri"}" data-d="mdirPick">${LM.dirs.length || LM.pending.length ? "Weiteren Ordner hinzufügen" : "Medienordner wählen"}</button>${FS.dirOk ? "" : `<div class="hint" style="margin-top:6px">Dieser Browser kann einen Ordner nicht dauerhaft verbinden. Der Ordner wird nur für diese Sitzung gelesen (nichts wird hochgeladen oder kopiert) und muss nach dem Neuladen der Seite erneut gewählt werden. Dauerhaft verbinden und Dateien direkt speichern geht in Chrome oder Edge am Rechner.</div>`}${LM.dirs.length ? ` <button class="btn" data-d="mdirRescan"${LM.busy ? " disabled" : ""}>Ordner neu einlesen</button>` : ""}</div>`;
       if (LM.dirs.length > 1) h += `<div class="hint" style="margin-top:6px">Gleiche Dateinamen in verschiedenen Ordnern werden über den Ordnernamen und die Unterordner unterschieden. Alben und Koordinaten werden im ersten Ordner (${E(LM.dirs[0].name)}) abgelegt.</div>`;
-      h += `</div><div class="panel"><h4>Sicherung in Google Drive</h4>
+      h += `</div><div class="panel"><h4>Sicherung</h4>
+        <div class="hint" style="margin-bottom:8px">Eine Sicherung legt eine datierte Kopie der Hauptdatei ab, dazu die Zusatzdaten (Alben, Koordinaten, Ortsbilder). Sie geht in einen Ordner auf diesem Rechner und, wenn du es einschaltest, zusätzlich nach Google Drive.</div>
+        <div style="margin-bottom:8px"><b>Sicherungsordner auf diesem Rechner:</b> `;
+      if (LB.dir) h += `${E(LB.dir.name)} <button class="btn sm" data-d="lbPick">Anderen Ordner wählen</button> <button class="btn sm" data-d="lbDel">Entfernen</button>`;
+      else if (LB.pending) h += `${E(LB.pending.name)} (der Browser fragt erneut nach Erlaubnis) <button class="btn sm pri" data-d="lbAllow">Freigeben</button> <button class="btn sm" data-d="lbDel">Entfernen</button>`;
+      else h += FS.dirOk ? `noch keiner <button class="btn sm pri" data-d="lbPick">Ordner wählen</button>` : `<span class="hint">Dieser Browser kann nicht dauerhaft in einen Ordner schreiben. Nutze im Menü „Als .ged-Datei herunterladen“ für eine Kopie.</span>`;
+      h += `</div>
         <label class="fld"><span>Sicherung fällig, wenn die letzte älter ist als</span><select id="bk_h">${[[0, "nie automatisch (nur auf Knopfdruck)"], [12, "12 Stunden"], [24, "1 Tag"], [72, "3 Tage"], [168, "7 Tage"]].map(([v, t]) => `<option value="${v}"${c.hours === v ? " selected" : ""}>${t}</option>`).join("")}</select></label>
-        <label class="chk"><input type="checkbox" id="bk_m"${c.media ? " checked" : ""}> Medienordner mit sichern (nur neue oder geänderte Dateien werden übertragen)</label>
+        <label class="fld"><span>Dateisicherungen behalten</span><select id="bk_k">${[[10, "die letzten 10"], [30, "die letzten 30"], [100, "die letzten 100"], [0, "alle"]].map(([v, t]) => `<option value="${v}"${c.keep === v ? " selected" : ""}>${t}</option>`).join("")}</select></label>
+        <div class="hint">Ältere Dateisicherungen werden nach dieser Zahl aus dem Sicherungsordner gelöscht${driveOn() ? ", in Drive kommen sie in den Papierkorb (30 Tage wiederherstellbar)" : ""}. Medien werden nie gelöscht.</div>`;
+      if (driveOn()) h += `<h4 style="margin-top:14px">Google Drive</h4>
+        <label class="chk"><input type="checkbox" id="bk_m"${c.media ? " checked" : ""}> Medienordner mit nach Drive sichern (nur neue oder geänderte Dateien werden übertragen)</label>
         <label class="chk"><input type="checkbox" id="bk_v"${c.view ? " checked" : ""}> Ansicht für Handy und iPad mit in Drive ablegen (zum Lesen nach der Anmeldung, unverschlüsselt im privaten Ordner)</label>
         <label class="chk"><input type="checkbox" id="bk_vp"${c.vphotos ? " checked" : ""}> Hauptfotos in diese Ansicht einbetten (macht die Sicherung länger)</label>
-        <label class="fld"><span>Dateisicherungen behalten</span><select id="bk_k">${[[10, "die letzten 10"], [30, "die letzten 30"], [100, "die letzten 100"], [0, "alle"]].map(([v, t]) => `<option value="${v}"${c.keep === v ? " selected" : ""}>${t}</option>`).join("")}</select></label>
-        <div class="hint">Ältere Dateisicherungen kommen in den Drive-Papierkorb und lassen sich dort 30 Tage lang wiederherstellen. Medien werden nie gelöscht.</div>
-        <div style="margin-top:10px"><button class="btn pri" data-d="bkRun"${BK.busy || !S.db ? " disabled" : ""}>${BK.busy ? "Sicherung läuft …" : "Jetzt nach Drive sichern"}</button></div>
-        <div class="hint" style="margin-top:8px">Die Seite kann nur sichern, solange sie geöffnet ist. Ist eine Sicherung fällig, startet sie beim Speichern oder zeigt oben eine Meldung mit Knopf (Voraussetzung: du bist bei Google angemeldet).</div>`;
+        <label class="fld"><span>Eigene Google Client-ID (nur nötig, wenn du dieses Tool selbst auf einer eigenen https-Seite betreibst)</span><input id="dr_cid" value="${E(lsGet("st.drive.cid", ""))}" placeholder="…apps.googleusercontent.com" autocomplete="off"></label>
+        <div style="margin-top:8px"><button class="btn sm" data-d="driveOffBtn">Google Drive ausschalten</button></div>`;
+      else h += `<div class="hint" style="margin-top:12px">Google Drive ist aus. Das Tool arbeitet vollständig auf diesem Rechner. Drive ist nur eine zusätzliche Sicherung außer Haus.</div><div style="margin-top:6px"><button class="btn sm" data-d="driveOnBtn">Google Drive einschalten</button></div>`;
+      h += `<div style="margin-top:10px"><button class="btn pri" data-d="bkRun"${BK.busy || !S.db || !(LB.dir || driveOn()) ? " disabled" : ""}>${BK.busy ? "Sicherung läuft …" : "Jetzt sichern"}</button></div>
+        <div class="hint" style="margin-top:8px">Die Seite kann nur sichern, solange sie geöffnet ist. Ist eine Sicherung fällig, startet sie beim Speichern oder zeigt oben eine Meldung mit Knopf.</div>`;
       if (BK.busy) h += `<div style="margin-top:8px">${E(BK.msg)}</div>`;
       else if (info) {
         h += `<div style="margin-top:8px">`;
-        if (info.err) h += `<span class="err">Letzter Versuch ${E(fmtAgo(info.at))} fehlgeschlagen: ${E(info.err)}</span>`;
-        else {
-          h += `Letzte Sicherung ${E(fmtAgo(info.at))}: ${E(info.ged.name)} (${fmtSize(info.ged.size)})`;
+        if (info.local) h += `Letzte lokale Sicherung ${E(fmtAgo(info.at))}: ${E(info.local.name)} (${fmtSize(info.local.size)})${info.local.trashed ? `, ${info.local.trashed} ältere gelöscht` : ""}<br>`;
+        if (info.localErr) h += `<span class="err">Lokale Sicherung ${E(fmtAgo(info.at))} fehlgeschlagen: ${E(info.localErr)}</span><br>`;
+        if (info.err) h += `<span class="err">Drive-Sicherung ${E(fmtAgo(info.at))} fehlgeschlagen: ${E(info.err)}</span>`;
+        else if (info.ged) {
+          h += `Letzte Drive-Sicherung ${E(fmtAgo(info.at))}: ${E(info.ged.name)} (${fmtSize(info.ged.size)})`;
           if (info.trashed) h += `, ${info.trashed} ältere in den Papierkorb`;
           if (info.media) h += `<br>Medien: ${info.media.uploaded} neu, ${info.media.updated} aktualisiert, ${info.media.same} unverändert${info.media.failed.length ? `, <span class="err">${info.media.failed.length} fehlgeschlagen</span>` : ""}`;
-          else if (info.withMedia === false) h += `<br>Medien wurden nicht gesichert.`;
+          else if (info.withMedia === false) h += `<br>Medien wurden nicht nach Drive gesichert.`;
         }
         h += `</div>`;
       }
@@ -5382,6 +5523,7 @@ function openLocalDlg() {
       if (e.target.id === "bk_m") lsSet("st.bk.media", e.target.checked ? "1" : "0");
       if (e.target.id === "bk_v") lsSet("st.bk.view", e.target.checked ? "1" : "0");
       if (e.target.id === "bk_vp") lsSet("st.bk.vphotos", e.target.checked ? "1" : "0");
+      if (e.target.id === "dr_cid") { lsSet("st.drive.cid", e.target.value.trim()); accessToken = null; tokenClient = null; }
       renderStatus();
     },
     on: {
@@ -5395,6 +5537,11 @@ function openLocalDlg() {
         a.download = v.name.replace(/\.ged$/i, "") + "-vorversion-" + new Date(v.at).toISOString().slice(0, 16).replace(/[-:T]/g, "").replace(/^(\d{8})/, "$1-") + ".ged";
         document.body.appendChild(a); a.click(); a.remove();
       },
+      lbPick: async (dd) => { await lbPick(); if (document.body.contains(dd.el)) dd.paint(); },
+      lbAllow: async (dd) => { await lbAllow(); if (document.body.contains(dd.el)) dd.paint(); },
+      lbDel: async (dd) => { await lbRemove(); if (document.body.contains(dd.el)) dd.paint(); },
+      driveOnBtn: (dd) => { setDrive(true); dd.paint(); },
+      driveOffBtn: (dd) => { setDrive(false); dd.paint(); },
       mdirPick: async (dd) => { if (await lmPick()) { if (S.db) { render._same = true; render(); } } if (document.body.contains(dd.el)) dd.paint(); },
       mdirAllow: async (dd) => {
         try { await lmAllow(); if (S.db) { render._same = true; render(); } } catch (e) { toast("Freigabe nicht möglich: " + (e.message || e)); }
@@ -5537,7 +5684,7 @@ async function bootViewer(p) {
   S.viewer = true;
   document.body.classList.add("viewer");
   GED.run = () => { throw new Error("Die Ansicht ist schreibgeschützt."); };
-  if (p.zus) ZUS.data = Object.assign({ v: 1, at: 0, albums: [], geo: {} }, p.zus);
+  if (p.zus) ZUS.data = Object.assign({ v: 1, at: 0, albums: [], geo: {}, places: {} }, p.zus);
   M.idx = (p.media || []).map(m => ({ id: m.id, name: m.name, rel: m.rel, mime: "image/jpeg", size: 0 }));
   (p.media || []).forEach(m => M.urls.set(m.id, m.data));
   S.viewerAt = p.at;
@@ -6198,8 +6345,8 @@ function mediaFiltered() {
 function tMedia() {
   const idxOk = !!M.idx;
   const albs = ZUS.data.albums;
-  let h = tHead("Medien und Alben", "Alle Fotos und Dokumente, die an Personen, Familien und Quellen hängen. Die Dateien werden aus dem Medienordner oder aus Google Drive gezeigt.");
-  if (!idxOk && !S.viewer) h += `<div class="panel hint">${accessToken || LM.list.length ? "Lade Dateiliste …" : "Wähle unter „Menü“, „Lokale Dateien und Sicherung“ einen Medienordner oder melde dich bei Google Drive an. Ohne Dateiliste lassen sich nur die Einträge zählen."}</div>`;
+  let h = tHead("Medien und Alben", "Alle Fotos und Dokumente, die an Personen, Familien und Quellen hängen. Die Dateien werden aus dem Medienordner" + (driveOn() ? " oder aus Google Drive" : "") + " gezeigt.");
+  if (!idxOk && !S.viewer) h += `<div class="panel hint">${accessToken || LM.list.length ? "Lade Dateiliste …" : "Wähle unter „Menü“, „Lokale Dateien und Sicherung“ einen Medienordner" + (driveOn() ? " oder melde dich bei Google Drive an" : "") + ". Ohne Dateiliste lassen sich nur die Einträge zählen."}</div>`;
   const list = mediaFiltered();
   const found = list.filter(x => x.hit).length;
   h += `<div class="tbar"><div class="chips">${[["all", "Alle"], ["indi", "Personen"], ["fam", "Familien"], ["sour", "Quellen"]].map(([k, t]) => `<button class="chip${TG.mType === k ? " on" : ""}" data-act="t_mtype" data-k="${k}">${t}</button>`).join("")}</div>
@@ -6315,7 +6462,7 @@ function mainPhotoHtml(rec) {
   if (prim) {
     const hit = findMedia(prim.file), label = prim.title || baseName(prim.file);
     if (hit) h += `<button class="mth big" data-act="mview" data-mid="${hit.id}" title="${E(label)}"><img data-mid="${hit.id}" alt="${E(label)}"><span>${E(label)}</span></button>`;
-    else h += `<div class="mmiss">Hauptfoto nicht gefunden: ${E(label)}${M.idx ? "" : (accessToken || LM.list.length ? " (Dateiliste wird geladen)" : " (Medienordner oder Drive verbinden)")}</div>`;
+    else h += `<div class="mmiss">Hauptfoto nicht gefunden: ${E(label)}${M.idx ? "" : (accessToken || LM.list.length ? " (Dateiliste wird geladen)" : (driveOn() ? " (Medienordner oder Drive verbinden)" : " (Medienordner verbinden)"))}</div>`;
   }
   const more = real.length - (prim ? 1 : 0);
   if (more > 0) h += `<div><button class="btn sm" data-act="t_gallery" data-id="${rec.xref}">Galerie (${real.length})</button></div>`;
@@ -6476,7 +6623,7 @@ function renderInfo() {
       if (hit && IMG_RE.test(hit.name)) th.push(`<button class="mth" data-act="mview" data-mid="${hit.id}" title="${E(label)}"><img data-mid="${hit.id}" alt="${E(label)}"></button>`);
       else if (hit) th.push(`<button class="mth doc" data-act="mview" data-mid="${hit.id}" title="${E(label)}"><b>${E(hit.name.split(".").pop().toUpperCase())}</b></button>`);
     }
-    mb = th.length ? `<div class="mgrid">${th.join("")}</div>` : `<div class="hint">Dateien nicht gefunden${M.idx ? "" : " (Medienordner oder Drive verbinden)"}.</div>`;
+    mb = th.length ? `<div class="mgrid">${th.join("")}</div>` : `<div class="hint">Dateien nicht gefunden${M.idx ? "" : (driveOn() ? " (Medienordner oder Drive verbinden)" : " (Medienordner verbinden)")}.</div>`;
     if (real.length > 1) mb += `<div style="margin-top:6px"><button class="btn sm" data-act="t_gallery" data-id="${id}">Galerie (${real.length})</button></div>`;
   }
   h += sec("bilder", "Bilder", real.length, "Bilder", mb);
@@ -7688,13 +7835,14 @@ VIEW_OK.add("t_ext");
 /* ============ HAUPTANSICHT ============ */
 function welcomeHtml() {
   return `<div class="welcome"><h1>Stammbaum öffnen</h1>${typeof asWelcomeHtml === "function" ? asWelcomeHtml() : ""}
-    <p>Lies eine GEDCOM-Datei aus Reunion ein, sieh dir Familienblätter, Vorfahren und Quellen an, bearbeite Angaben und gib die Datei wieder aus. Alles läuft in deinem Browser. Nichts wird an einen anderen Server geschickt, Google Drive dient nur als Sicherung: Die Seite legt dort Kopien ab, bearbeitet aber nie eine Datei in Drive.</p>
+    <p>Lies eine GEDCOM-Datei aus Reunion ein, sieh dir Familienblätter, Vorfahren und Quellen an, bearbeite Angaben und gib die Datei wieder aus. Alles läuft in deinem Browser. Nichts wird an einen anderen Server geschickt.${driveOn() ? " Google Drive dient nur als Sicherung: Die Seite legt dort Kopien ab, bearbeitet aber nie eine Datei in Drive." : " Fotos liegen in einem Ordner auf deinem Rechner, Sicherungen auch. Google Drive ist nicht nötig."}</p>
     <div class="drop" id="drop"><p style="margin-top:0">.ged-Datei hierher ziehen oder auswählen</p>
       <button class="btn pri" data-act="openFile">${FS.ok ? "Datei öffnen (direkt speichern)" : "Datei öffnen"}</button>
       ${S.lastHandleName ? `<button class="btn" data-act="openLast">Zuletzt: ${E(S.lastHandleName)}</button>` : ""}
-      <button class="btn" data-act="drive">Von Google-Sicherung wiederherstellen</button>
-      <div style="margin-top:10px"><button class="btn" data-act="driveView">${accessToken ? "Ansicht aus Drive öffnen" : "Bei Google anmelden und Ansicht öffnen"}</button></div></div>
-    <p class="fine" style="margin-top:14px">${FS.ok ? "Die Hauptdatei bleibt auf deinem Rechner und wird beim Speichern direkt überschrieben. Eine Sicherung samt Medien geht nach Google Drive (Menü, Lokale Dateien und Sicherung). " : "Dieser Browser kann Dateien nicht direkt speichern. Mit Chrome oder Edge am Rechner geht es; hier wird beim Speichern eine neue Datei heruntergeladen. "}Exportiere in Reunion unter Datei, Exportieren eine GEDCOM-Datei mit UTF-8. Die Seite erkennt das Zeilenende deiner Datei und gibt es unverändert wieder aus.</p></div>`;
+      <button class="btn" data-act="mfQuick">Medienordner wählen</button> <button class="btn ghost" data-act="help">Hilfe</button>
+      ${driveOn() ? `<button class="btn" data-act="drive">Von Google-Sicherung wiederherstellen</button>
+      <div style="margin-top:10px"><button class="btn" data-act="driveView">${accessToken ? "Ansicht aus Drive öffnen" : "Bei Google anmelden und Ansicht öffnen"}</button></div>` : ""}</div>
+    <p class="fine" style="margin-top:14px">${FS.ok ? "Die Hauptdatei bleibt auf deinem Rechner und wird beim Speichern direkt überschrieben. " + (driveOn() ? "Eine Sicherung samt Medien geht nach Google Drive (Menü, Lokale Dateien und Sicherung). " : "Einen Medienordner und einen Sicherungsordner legst du unter „Menü“, „Lokale Dateien und Sicherung“ fest. ") : "Dieser Browser kann Dateien nicht direkt speichern. Mit Chrome oder Edge am Rechner geht es; hier wird beim Speichern eine neue Datei heruntergeladen. "}Exportiere in Reunion unter Datei, Exportieren eine GEDCOM-Datei mit UTF-8. Die Seite erkennt das Zeilenende deiner Datei und gibt es unverändert wieder aus.</p></div>`;
 }
 function render() {
   const has = !!S.db;
@@ -7735,6 +7883,7 @@ function updateTop() {
   sv.textContent = S.fileHandle ? "In Datei speichern" : "Als .ged speichern";
   sv.classList.toggle("pri", isDirty());
   $("btnSide").style.display = has ? "" : "none";
+  applyDriveUi();
   renderStatus();
 }
 function afterEdit(msg) {
@@ -7817,7 +7966,30 @@ document.addEventListener("drop", async (e) => {
 window.addEventListener("beforeunload", (e) => { if (isDirty()) { e.preventDefault(); e.returnValue = ""; } });
 
 /* ============ GOOGLE DRIVE (gleiches Muster wie die ToDo-App) ============ */
-const CLIENT_ID = "22658520266-72537b3ef6bi63gmfaavt4r5snnjv0ln.apps.googleusercontent.com";
+const CLIENT_ID_STD = "22658520266-72537b3ef6bi63gmfaavt4r5snnjv0ln.apps.googleusercontent.com";
+const clientId = () => (lsGet("st.drive.cid", "") || "").trim() || CLIENT_ID_STD;
+/* Google Drive ist eine Option. Ohne Drive arbeitet das Tool vollständig lokal (Hauptdatei, Medienordner, Sicherungsordner).
+   Eingeschaltet ist Drive, wenn es gewählt wurde oder früher schon benutzt wurde. */
+function driveOn() {
+  const v = lsGet("st.drive.on", "");
+  if (v === "1" || accessToken) return true;
+  if (v === "0") return false;
+  return !!lsGet("st.drive.folder", "");
+}
+function loadGIS() {
+  if (document.getElementById("gisJs") || (window.google && google.accounts)) return;
+  const g = document.createElement("script");
+  g.id = "gisJs"; g.src = "https://accounts.google.com/gsi/client"; g.async = true;
+  document.head.appendChild(g);
+}
+function setDrive(on) {
+  lsSet("st.drive.on", on ? "1" : "0");
+  if (on) loadGIS(); else { accessToken = null; tokenClient = null; }
+  applyDriveUi();
+  if (!S.db) render();
+  renderStatus();
+}
+function applyDriveUi() { const b = $("btnDrive"); if (b) b.style.display = driveOn() ? "" : "none"; }
 const SCOPES = "https://www.googleapis.com/auth/drive.file";
 const DRIVE = "https://www.googleapis.com/drive/v3";
 const UPLOAD = "https://www.googleapis.com/upload/drive/v3";
@@ -7836,7 +8008,7 @@ function whenGIS(ms) {
 }
 function initTokenClient() {
   tokenClient = google.accounts.oauth2.initTokenClient({
-    client_id: CLIENT_ID, scope: SCOPES,
+    client_id: clientId(), scope: SCOPES,
     callback: (resp) => {
       if (resp && resp.access_token) { accessToken = resp.access_token; if (tokenResolve) tokenResolve(resp); }
       else if (tokenReject) tokenReject(resp);
@@ -7856,6 +8028,7 @@ const FILE_MSG = "Die Google-Anmeldung funktioniert nur, wenn die Seite über ht
 async function ensureDrive() {
   if (accessToken) return;
   if (location.protocol === "file:") throw new Error(FILE_MSG);
+  loadGIS();
   await whenGIS(6000);
   if (!tokenClient) initTokenClient();
   await requestToken(true);
@@ -7954,7 +8127,7 @@ async function restoreZusFromDrive() {
   if (!f) return null;
   const j = JSON.parse(new TextDecoder().decode(await driveRead(f.id)));
   if (!j || typeof j !== "object") return null;
-  if ((j.at || 0) >= (ZUS.data.at || 0)) { ZUS.data = Object.assign({ v: 1, at: 0, albums: [], geo: {} }, j); await zusSave(); }
+  if ((j.at || 0) >= (ZUS.data.at || 0)) { ZUS.data = Object.assign({ v: 1, at: 0, albums: [], geo: {}, places: {} }, j); await zusSave(); }
   return { albums: (j.albums || []).length, geo: Object.keys(j.geo || {}).length };
 }
 async function restoreMediaFromDrive(onProg) {
@@ -8024,7 +8197,7 @@ function openDriveDlg() {
       login: async (d) => { try { d.data.err = ""; await ensureDrive(); d.data.files = null; d.paint(); refresh(d); } catch (e) { d.data.err = (e && (e.message || e.type || e.error)) || "Anmeldung abgebrochen"; d.paint(); } },
       refresh: (d) => refresh(d),
       viewOpen: async (d) => { d.close(); await driveViewOpen(); },
-      bkRun: async (d) => { const r = await runBackup((m) => { d.data.msg = m; if (document.body.contains(d.el)) d.paint(); }); backupToast(r); d.data.msg = ""; refresh(d); },
+      bkRun: async (d) => { const r = await runBackup((m) => { d.data.msg = m; if (document.body.contains(d.el)) d.paint(); }, { only: "drive" }); backupToast(r); d.data.msg = ""; refresh(d); },
       restore: async (d, t) => {
         const f = d.data.files.find(x => x.id === t.dataset.id);
         if (!f) return;
@@ -8141,7 +8314,7 @@ function popMenu(anchor, spec) {
 document.addEventListener("mousedown", (e) => { if (_pm && !e.target.closest(".menu") && !_pm.anchor.contains(e.target)) closePop(false); });
 window.addEventListener("resize", () => closePop(false));
 function menuRun(key) {
-  return ({ local: openLocalDlg, viewer: openViewerDlg, export: exportDownload, media: openMediaDlg, abgleich: openAbgleich, vergleich: openCompare, pdf: () => ACT.pdfMenu(), places: openPlaces, filestatus: openFileStatus, reports: openReports, check: openCheck, info: openInfo, settings: openSettings, main: () => ACT.pickMain(), md: () => ACT.mdImport(), todo: () => ACT.todoAll(), mde: () => ACT.mdEdit(), ahnen: () => ACT.ahnen(), merge: () => ACT.merge({}), sf: () => ACT.sf() })[key]();
+  return ({ local: openLocalDlg, viewer: openViewerDlg, export: exportDownload, media: openMediaDlg, abgleich: openAbgleich, vergleich: openCompare, pdf: () => ACT.pdfMenu(), places: openPlaces, filestatus: openFileStatus, reports: openReports, check: openCheck, info: openInfo, help: openHelp, settings: openSettings, main: () => ACT.pickMain(), md: () => ACT.mdImport(), todo: () => ACT.todoAll(), mde: () => ACT.mdEdit(), ahnen: () => ACT.ahnen(), merge: () => ACT.merge({}), sf: () => ACT.sf() })[key]();
 }
 const THEMES = [["auto", "Automatisch (wie das System)", "system"], ["light", "Hell", "weiss tag"], ["dark", "Dunkel", "nacht schwarz"], ["blackmate", "BlackMate (angelehnt an MATE)", "mate schwarz grau"], ["sepia", "Pergament", "sepia warm papier"], ["contrast", "Hoher Kontrast", "barrierefrei kontrast gelb"]];
 function themeNow() { let t = "auto"; try { t = localStorage.getItem("st.theme") || "auto"; } catch (e) {} return THEMES.some(x => x[0] === t) ? t : "auto"; }
@@ -8156,6 +8329,8 @@ function menuCommands() {
   const m = (key, label, kw) => ({ label, kw, run: () => menuRun(key) });
   const L = [];
   if (!vw) L.push(
+    { h: "Medienordner (Fotos und Dokumente)" },
+    { label: LM.pending.length && !LM.dirs.length ? "Medienordner freigeben: " + LM.pending.map(x => x.name).join(", ") : LM.dirs.length ? "Weiteren Medienordner hinzufügen (verbunden: " + LM.dirs.map(x => x.name).join(", ") + ")" : "Medienordner wählen", kw: "fotos bilder ordner verbinden medien dokumente", run: () => mediaFolderQuick() },
     { h: "Daten bearbeiten" },
     m("md", "Familienzweige per Markdown anlegen", "neue personen import liste"),
     m("mde", "Daten per Markdown ergänzen oder löschen", "bearbeiten ändern"),
@@ -8176,12 +8351,13 @@ function menuCommands() {
     m("filestatus", "Datei und Sicherheit", "speicherprotokoll status"),
     m("export", "Als .ged-Datei herunterladen", "export gedcom"),
     m("viewer", "Viewer-Datei für Handy und iPad", "ansicht passwort html"),
-    m("media", "Fotos und Dokumente (Drive)", "medien hochladen"),
+    ...(driveOn() ? [m("media", "Fotos und Dokumente (Drive)", "medien hochladen")] : []),
     m("reports", "Berichte als LaTeX", "druck bericht tex pdf"),
     { h: "Programm" },
+    m("help", "Hilfe: Browser, Medienordner, Google Drive", "anleitung drive anschalten einschalten hilfe"),
     m("info", "Dateiinfo", "version programmstand"),
     m("settings", "Einstellungen", "optionen"));
-  else L.push({ h: "Auswerten" }, m("todo", `Forschungsnotizen (${S.db ? todoCount() : 0} offen)`, "aufgaben todo"), { h: "Programm" }, m("info", "Dateiinfo", "version programmstand"));
+  else L.push({ h: "Auswerten" }, m("todo", `Forschungsnotizen (${S.db ? todoCount() : 0} offen)`, "aufgaben todo"), { h: "Programm" }, m("help", "Hilfe: Browser, Medienordner, Google Drive", "anleitung hilfe"), m("info", "Dateiinfo", "version programmstand"));
   { const cur = themeNow(); const at = L.findIndex(x => x.h === "Programm"); L.splice(at, 0, { h: "Darstellung" }, ...THEMES.map(([k, n, kw]) => ({ label: n, kw: "theme farbschema darstellung " + kw, keys: k === cur ? "aktiv" : "", run: () => setTheme(k) }))); }
   // Nur über die Suche erreichbar: Ansichten und Werkzeuge der Kopfzeile
   const ex = [{ h: "Ansichten", only: true }];
@@ -8239,6 +8415,61 @@ function openCheck() {
     }
   });
 }
+
+/* ---- Medienordner mit einem Schritt (oberster Menüpunkt) ---- */
+async function mediaFolderQuick() {
+  try {
+    if (LM.pending.length && !LM.dirs.length) await lmAllow();
+    else await lmPick();
+  } catch (e) { toast("Medienordner nicht möglich: " + (e.message || e)); return; }
+  if (S.db) { render._same = true; render(); }
+  if (LM.dirs.length) toast(`Medienordner verbunden: ${LM.list.length} Bild- und Dokumentdateien`, 4500);
+}
+
+/* ---- Hilfe ---- */
+function openHelp() {
+  const sec = (t, b, open) => `<details class="panel"${open ? " open" : ""}><summary><b>${t}</b></summary><div style="margin-top:8px">${b}</div></details>`;
+  const d = openDlg({
+    title: "Hilfe", wide: true, noFocus: true,
+    body: () => {
+      const st = [
+        `Dateien direkt öffnen und speichern: ${FS.ok ? "ja" : "nein (Speichern lädt eine neue Datei herunter)"}`,
+        `Ordner dauerhaft verbinden: ${FS.dirOk ? "ja" : "nein (nur für die laufende Sitzung)"}`,
+        `Google Drive: ${driveOn() ? "eingeschaltet" : "ausgeschaltet"}`,
+        `Medienordner: ${LM.dirs.length ? LM.dirs.map(x => x.name + (x.mem ? " (nur Sitzung)" : "")).join(", ") + ", " + LM.list.length + " Dateien" : LM.pending.length ? "wartet auf Freigabe" : "keiner verbunden"}`,
+        `Sicherungsordner: ${LB.dir ? LB.dir.name : LB.pending ? "wartet auf Freigabe" : "keiner"}`
+      ].map(x => `<li>${E(x)}</li>`).join("");
+      let h = `<div class="panel" style="margin-top:0"><h4>So ist dein Browser gerade eingestellt</h4><ul class="plain">${st}</ul>
+        <div style="margin-top:8px"><button class="btn pri" data-d="mf">Medienordner wählen</button> <button class="btn" data-d="loc">Lokale Dateien und Sicherung</button> ${driveOn() ? "" : `<button class="btn" data-d="don">Google Drive einschalten</button>`}</div></div>`;
+      h += sec("Medienordner einbinden (Fotos und Dokumente)", `<p style="margin-top:0">Am schnellsten: Menü öffnen, ganz oben „Medienordner wählen“. Dort wählst du den obersten Ordner mit deinen Fotos, zum Beispiel den Reunion-Bilderordner. Die Unterordner werden mitgelesen. Die Dateien werden nicht kopiert und nicht hochgeladen, sie werden bei Bedarf aus dem Ordner gelesen. Das Tool findet ein Bild über den Dateinamen und bei gleichen Namen über die Unterordner.</p>
+        <p>Mit Chrome oder Edge am Rechner (und im Linux-Programm) bleibt der Ordner gemerkt. Nach einem Neustart fragt der Browser einmal erneut nach Erlaubnis: Menü, ganz oben „Medienordner freigeben“. Mit Firefox, Safari oder auf dem iPad wird der Ordner nur für die laufende Sitzung gelesen und muss nach dem Neuladen der Seite erneut gewählt werden. Dort kann das Tool auch keine Dateien in den Medienordner kopieren: Lege neue Fotos selbst in den Ordner und lies ihn neu ein (Menü, Lokale Dateien und Sicherung, Neu einlesen).</p>
+        <p>Alben, Koordinaten und Ortsbilder werden im Browser und, wenn der Ordner beschreibbar ist, als Datei stammbaum-zusatz.json im ersten Medienordner abgelegt.</p>`, true);
+      h += sec("Welcher Browser kann was?", `<ul class="plain" style="margin-top:0"><li><b>Chrome, Edge (Rechner) und das Linux-Programm:</b> Hauptdatei direkt öffnen und speichern, Medienordner und Sicherungsordner dauerhaft verbinden. Das ist die empfohlene Wahl.</li>
+        <li><b>Firefox, Safari, iPad und Handy:</b> Datei öffnen geht, Speichern lädt eine neue .ged-Datei mit Zeitstempel herunter (die Originaldatei bleibt unverändert). Medienordner nur für die Sitzung. Kein dauerhafter Sicherungsordner, nutze dafür Menü, „Als .ged-Datei herunterladen“.</li>
+        <li><b>Viewer-Datei:</b> Menü, „Viewer-Datei für Handy und iPad“ erzeugt eine einzelne HTML-Datei zum Lesen, ohne Bearbeitung und ohne Anmeldung.</li></ul>
+        <p class="hint">Alle Daten bleiben in deinem Browser und auf deinem Rechner. Das Tool schickt nichts an einen Server. Ausnahmen: Kartenkacheln und Ortssuche brauchen Internet, und Google Drive nur, wenn du es einschaltest.</p>`);
+      h += sec("Speichern und Sicherung ohne Google", `<p style="margin-top:0">„In Datei speichern“ schreibt direkt in die geöffnete Datei (nur Chrome, Edge, Linux-Programm). Davor wird der alte Stand als Vorversion im Browser aufbewahrt, danach wird die Datei zur Kontrolle neu gelesen.</p>
+        <p>Für eine Sicherung legst du unter Menü, „Lokale Dateien und Sicherung“ einen Sicherungsordner fest, am besten auf einer anderen Platte oder in einem synchronisierten Ordner. Dorthin kommt eine datierte Kopie der Hauptdatei samt Zusatzdaten, automatisch beim Speichern, wenn sie fällig ist, oder mit „Jetzt sichern“. Die eingestellte Zahl neuester Dateisicherungen bleibt, ältere werden dort gelöscht.</p>`);
+      h += sec("Google Drive (optional)", `<p style="margin-top:0">Google Drive ist nur eine zusätzliche Sicherung außer Haus. Das Tool legt dort Kopien ab (Hauptdatei, Zusatzdaten, auf Wunsch Medien und eine Lesefassung für Handy und iPad) und ändert nie eine vorhandene Datei in Drive. Es sieht nur den Ordner „${E(DRIVE_FOLDER)}“ und Dateien, die es selbst angelegt hat. Ohne Drive ist nichts eingeschränkt.</p>
+        <p><b>Drive nachträglich anschalten:</b></p><ol style="margin-top:0"><li>Menü, „Lokale Dateien und Sicherung“ öffnen (oder hier unten auf „Google Drive einschalten“ klicken).</li><li>Im Bereich „Sicherung“ auf „Google Drive einschalten“ klicken. Danach erscheint oben der Knopf „Google Drive“.</li><li>Auf „Google Drive“ klicken und bei Google anmelden. Beim ersten Mal erscheint möglicherweise „nicht verifiziert“: „Erweitert“, dann fortfahren. Erlaubt wird nur der Zugriff auf Dateien, die das Tool selbst anlegt.</li><li>Mit „Jetzt sichern“ legst du die erste Sicherung an. Danach sichert das Tool bei fälliger Sicherung auch nach Drive, solange du angemeldet bist.</li></ol>
+        <p><b>Voraussetzungen:</b> Die Seite muss über https geöffnet sein (zum Beispiel über GitHub Pages), nicht per Doppelklick auf die Datei, und du brauchst Internet. Die Anmeldung gilt etwa eine Stunde, dann meldet sich das Tool bei Bedarf erneut. Wer das Tool selbst betreibt, trägt unter „Lokale Dateien und Sicherung“ eine eigene Google Client-ID ein, sonst gilt die Kennung des Programmierers.</p>
+        <p><b>Ausschalten:</b> Menü, „Lokale Dateien und Sicherung“, „Google Drive ausschalten“. Schon abgelegte Dateien bleiben in Drive. <b>Wiederherstellen</b> auf einem neuen Rechner: Drive einschalten, anmelden, dann auf der Startseite „Von Google-Sicherung wiederherstellen“.</p>`);
+      h += sec("Wenn etwas nicht geht", `<ul class="plain" style="margin-top:0"><li>Fotos erscheinen nicht: Menü, ganz oben prüfen, ob ein Medienordner verbunden oder freizugeben ist. Gesucht wird nach dem Dateinamen.</li><li>Der Browser fragt nach Erlaubnis: einmal pro Sitzung normal, „Freigeben“ klicken.</li><li>Google-Anmeldung klappt nicht: Seite über https öffnen, Pop-ups für die Seite erlauben, Drive eingeschaltet lassen.</li><li>Programmstand: ${E(BUILD)}</li></ul>`);
+      return h;
+    },
+    buttons: () => [{ id: "close", label: "Schließen" }],
+    on: {
+      mf: async (dd) => { dd.close(); await mediaFolderQuick(); },
+      loc: (dd) => { dd.close(); openLocalDlg(); },
+      don: (dd) => { setDrive(true); dd.paint(); toast("Google Drive ist eingeschaltet. Klicke oben auf „Google Drive“, um dich anzumelden.", 6000); }
+    }
+  });
+  return d;
+}
+ACT.help = () => openHelp();
+ACT.mfQuick = () => mediaFolderQuick();
+VIEW_OK.add("help");
+
 function openInfo() {
   if (!needDb()) return;
   const db = S.db, head = db.records.find(r => r.tag === "HEAD");
@@ -8545,11 +8776,11 @@ async function lmCopyIn(fh, subName) {
   if (!LM.dirs.length) {
     const c = await choiceDlg({
       title: "Medienordner verbinden",
-      text: `„${f.name}“ liegt noch in keinem verbundenen Ordner. Wähle den Ordner, in dem deine Quellen und Bilder liegen sollen, zum Beispiel den Reunion-Bilderordner. Die Datei wird dorthin kopiert (Unterordner „${subName}“). Das Original bleibt unverändert. Dieser Ordner wird auch nach Google Drive gesichert.`,
+      text: `„${f.name}“ liegt noch in keinem verbundenen Ordner. Wähle den Ordner, in dem deine Quellen und Bilder liegen sollen, zum Beispiel den Reunion-Bilderordner. Die Datei wird dorthin kopiert (Unterordner „${subName}“). Das Original bleibt unverändert.${driveOn() ? " Dieser Ordner wird auch nach Google Drive gesichert." : ""}`,
       choices: [{ id: "cancel", label: "Abbrechen" }, { id: "pick", label: "Ordner wählen und kopieren", cls: "pri" }]
     });
     if (c !== "pick") return null;
-    if (!FS.dirOk) { toast("Dieser Browser kann keinen Ordner dauerhaft verbinden. Nutze Chrome oder Edge."); return null; }
+    if (!FS.dirOk) { toast("Dieser Browser kann nicht in einen Ordner schreiben. Lege die Datei selbst in deinen Medienordner."); return null; }
     if (!(await lmPick("readwrite"))) return null;
   }
   if (LM.dirs.length > 1) {
@@ -8565,7 +8796,7 @@ async function lmCopyIn(fh, subName) {
     if (dir) {
       const c = await choiceDlg({
         title: "Datei in den Medienordner kopieren?",
-        text: `„${f.name}“ liegt außerhalb des verbundenen Ordners „${dir.name}“. Damit sie mit der Sicherung nach Google Drive mitgeht und dein Stammbaum sie überall findet, wird eine Kopie in den Unterordner „${subName}“ gelegt. Das Original bleibt unverändert.`,
+        text: `„${f.name}“ liegt außerhalb des verbundenen Ordners „${dir.name}“. Damit dein Stammbaum sie überall findet${driveOn() ? " und sie mit der Sicherung nach Google Drive mitgeht" : ""}, wird eine Kopie in den Unterordner „${subName}“ gelegt. Das Original bleibt unverändert.`,
         choices: [{ id: "cancel", label: "Abbrechen" }, { id: "copy", label: "Kopie anlegen", cls: "pri" }]
       });
       if (c !== "copy") return null;
@@ -8587,9 +8818,28 @@ async function lmCopyIn(fh, subName) {
   } catch (err) { toast("Kopieren nicht möglich: " + (err.message || err), 7000); return null; }
 }
 /* Wählt Dateien vom Rechner und liefert Einträge des Medienindex */
+async function localFilesFallback(opts) {
+  let files = await pickFiles(false);
+  if (!opts.multiple) files = files.slice(0, 1);
+  const out = []; let fresh = 0;
+  for (const f of files) {
+    const nm = nfc(f.name);
+    if (!isMediaName(nm)) continue;
+    let hit = null;
+    for (const e of LM.list.filter(x => x.name.toLowerCase() === nm.toLowerCase())) { try { if ((await e.handle.getFile()).size === f.size) { hit = e; break; } } catch (err) {} }
+    if (!hit) {
+      hit = { id: "Ls" + Date.now().toString(36) + (fresh++), name: nm, rel: [nm], mime: guessMime(nm), size: f.size, handle: { kind: "file", name: nm, mem: true, getFile: async () => f }, local: true };
+      LM.list.push(hit); LM.byId.set(hit.id, hit);
+    }
+    out.push(hit);
+  }
+  if (out.length) { M.idx = null; await loadMediaIdx(true); }
+  if (fresh) toast(`${fresh} Datei${fresh === 1 ? "" : "en"} liegt in keinem verbundenen Ordner und wird nur in dieser Sitzung angezeigt. Dieser Browser kann nicht in den Medienordner kopieren: Lege die Datei selbst dort ab.`, 9000);
+  return out;
+}
 async function localFilesToMedia(opts) {
   opts = opts || {};
-  if (typeof window.showOpenFilePicker !== "function") { toast("Dieser Browser kann keine Dateien direkt vom Rechner wählen. Nutze Chrome oder Edge, oder wähle die Datei aus einem verbundenen Ordner."); return []; }
+  if (typeof window.showOpenFilePicker !== "function") return localFilesFallback(opts);
   let hs;
   try {
     const o = { multiple: !!opts.multiple, id: "stammbaum-dateien" };

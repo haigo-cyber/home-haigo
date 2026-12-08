@@ -149,7 +149,7 @@ svg text{fill:var(--tx);font-size:11px}
 <body>
 <div class="app">
 <aside class="side" id="side" aria-label="Seitenleiste">
- <div class="brand"><div class="logo"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></div><div><b>Seifferts Zeit</b><span class="ver">Version 2.71</span></div></div>
+ <div class="brand"><div class="logo"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></div><div><b>Seifferts Zeit</b><span class="ver">Version 2.72</span></div></div>
  <div class="abrbar" id="abrbar"></div>
  <nav id="nav" aria-label="Hauptmenü"></nav>
  <div class="sidefoot" id="sidefoot"></div>
@@ -309,12 +309,12 @@ let _urFree={};
 function urFreeSet(y){if(_urFree[y]&&_urFree[y].v===JSON.stringify([R.ur.ferien,R.ur.free]))return _urFree[y].s;const s=holidays(y);
  const add=(a,b)=>{for(let d=a;d<=b;d=addDays(d,1))s.add(d)};UR_FERIEN.forEach(f=>add(f[0],f[1]));R.ur.ferien.forEach(f=>add(f.from,f.to));R.ur.free.forEach(x=>s.add(x));
  _urFree[y]={v:JSON.stringify([R.ur.ferien,R.ur.free]),s};return s}
-function urSchooldays(ym,lim,all){const [y,m]=ym.split('-').map(Number),fr=urFreeSet(y),n=new Date(y,m,0).getDate(),lo=all?'':erfStart();let c=0;for(let d=1;d<=n;d++){const dt=new Date(y,m-1,d),w=dt.getDay(),iso=y+'-'+pad(m)+'-'+pad(d);if(lim&&iso>lim)break;if(iso<lo)continue;if(w>0&&w<6&&!fr.has(iso))c++}return c}
+function urSchooldays(ym,lim,all){const [y,m]=ym.split('-').map(Number),fr=urFreeSet(y),n=new Date(y,m,0).getDate(),lo=all?'':erfStart();let c=0;for(let d=1;d<=n;d++){const dt=new Date(y,m-1,d),w=dt.getDay(),iso=y+'-'+pad(m)+'-'+pad(d);if(lim&&iso>lim)break;if(iso<lo)continue;if(w>0&&w<6&&!fr.has(iso)&&(all||!krankDay(iso)))c++}return c}
 function urRound(x){return Math.round(x*100)/100}
 function urFmt(x){return String(urRound(x)).replace('.',',')}
 function urWh(){const w=sollWeek();return w>0?w:R.ur.set.wh}
 function wh5(m){return urWh()/5*m.full}
-function urMonth(ym,sch){const LA=urLive().filter(x=>x.date.startsWith(ym)&&(!sch||urSch(x)===sch)),L=LA,unb=LA.filter(x=>x.ung).reduce((a,x)=>a+(+x.n||0),0),rl=R.ur.set.rules,SS=sch?urSS(sch):null;let ist=0,neu=0,min=0,gh=0;
+function urMonth(ym,sch){const LA=urCnt().filter(x=>x.date.startsWith(ym)&&(!sch||urSch(x)===sch)),L=LA,unb=LA.filter(x=>x.ung).reduce((a,x)=>a+(+x.n||0),0),rl=R.ur.set.rules,SS=sch?urSS(sch):null;let ist=0,neu=0,min=0,gh=0;
  L.forEach(x=>{const r=rl[x.status]||'nichts';if(r==='ist')ist+=x.n;else if(r==='soll')neu+=x.n;if(x.status==='gehalten'){gh+=x.n;min+=x.min||Math.round(x.n*S.set.unit)}});
  const full=urSchooldays(ym),tt=todayIso(),cm=tt.slice(0,7),days=ym>cm?0:ym===cm?urSchooldays(ym,addDays(tt,-1)):full,wh=SS?SS.wh:urWh(),key=sch?ym+'|'+sch:ym,auto=wh/5*days,hand=!SS&&R.ur.soll[key]!=null&&R.ur.soll[key]!=='',full0=urSchooldays(ym,'',1),base=hand?(+R.ur.soll[key])*(full0?days/full0:0):auto,eff=Math.max(0,base-neu),mehr=ist-eff,th=SS?SS.thresh:R.ur.set.thresh,all=SS?SS.all:R.ur.set.all,payOn=!SS||SS.mode==='auszahlen',pay=payOn&&wh>0&&mehr>th?(all?mehr:mehr-th):0;
  return{ym,days,full,part:days<full,auto,hand,base,neu,ist,eff,mehr,pay,min,gh,n:LA.length,unb,noSoll:!!SS&&!(SS.wh>0)}}
@@ -361,7 +361,7 @@ function urBkCard(){const b=ui.bk||(ui.bk={von:'',bis:'',q:'',sch:'',pa:false}),
  return`<div class="card"><details ${ui.bkShow||b.pa||b.q?'open':''}><summary style="cursor:pointer;font-weight:600">Stunden rückwirkend entfernen (zum Beispiel Pausenaufsichten oder Stundenplanänderungen)</summary>
  <p class="mut">Sucht Stunden im gewählten Zeitraum und löscht sie endgültig, auch in bereits abgerechneten Monaten. Sie werden nicht wieder aus dem ToDo eingelesen und kommen auch nicht von Drive oder vom Handy zurück. Zuerst zeigen Sie die Treffer an, dann bestätigen Sie.</p>
  <div class="bar"><label>von <input type="date" value="${b.von}" onchange="urBkSet('von',this.value)"></label><label>bis <input type="date" value="${b.bis}" onchange="urBkSet('bis',this.value)"></label><label>Text (Klasse, Fach, Titel) <input value="${esc(b.q)}" style="width:150px" onchange="urBkSet('q',this.value)"></label><label>Schule <select onchange="urBkSet('sch',this.value)"><option value="">alle</option>${S.set.schools.map(x=>`<option ${x===b.sch?'selected':''}>${esc(x)}</option>`).join('')}</select></label><label><input type="checkbox" ${b.pa?'checked':''} onchange="urBkSet('pa',this.checked)"> nur Pausenaufsichten und Aufsichten</label><button class="b" onclick="ui.bkShow=true;render()">Treffer anzeigen</button></div>
- ${L?(L.length?`<p><b>${L.length} Stunden</b> (${urFmt(L.reduce((a,x)=>a+(+x.n||0),0))} Schulstunden) würden gelöscht.</p><table><tr><th>Datum</th><th>Klasse</th><th>Fach</th><th>Schule</th><th>Status</th><th class="n">Std.</th></tr>${L.slice(0,60).map(x=>`<tr><td>${fmtDate(x.date)}</td><td>${esc(x.klasse)}</td><td>${esc(x.fach||x.tt||'')}</td><td>${esc(urSch(x))}</td><td>${esc(UR_ST[x.status]||x.status)}</td><td class="n">${urFmt(x.n)}</td></tr>`).join('')}</table>${L.length>60?`<p class="mut">… und ${L.length-60} weitere.</p>`:''}<p><button class="b" style="background:#b3402f" onclick="urBkRun()">Diese ${L.length} Stunden endgültig löschen</button></p>`:'<p class="mut">Keine Treffer.</p>'):''}
+ ${L?(L.length?`<p><b>${L.length} Stunden</b> (${urFmt(L.reduce((a,x)=>a+(+x.n||0),0))} Schulstunden) würden gelöscht.</p><table><tr><th>Datum</th><th>Klasse</th><th>Fach</th><th>Schule</th><th>Status</th><th class="n">Std.</th></tr>${L.slice(0,60).map(x=>`<tr><td>${fmtDate(x.date)}</td><td>${esc(x.klasse)}</td><td>${esc(x.fach||x.tt||'')}</td><td>${esc(urSch(x))}</td><td>${esc(UR_ST[urSt(x)]||urSt(x))}</td><td class="n">${urFmt(x.n)}</td></tr>`).join('')}</table>${L.length>60?`<p class="mut">… und ${L.length-60} weitere.</p>`:''}<p><button class="b" style="background:#b3402f" onclick="urBkRun()">Diese ${L.length} Stunden endgültig löschen</button></p>`:'<p class="mut">Keine Treffer.</p>'):''}
  </details></div>`}
 /* Gemeinsame Filter für Unterricht, Vorschau und Planung: Klasse, Fach, Schule, Lernzeitaufgabe, Status, Monat, Suche */
 function urF(){return ui.uf=ui.uf||{k:'',f:'',s:'',l:'',q:'',st:'',m:''}}
@@ -380,7 +380,7 @@ function urDeputat(){const U=R.ur,m=urMonth(ui.um),ms=urMonthsOfSY(ui.um);
  const cur=`<div class="card"><h3>${MN[+ui.um.slice(5)-1]} ${ui.um.slice(0,4)}</h3>${urMonSel()}<table><tr><th>Schultage</th><td>${m.days}${m.part?' von '+m.full+' (Soll zählt nur bis gestern)':''}</td></tr><tr><th>Soll ${m.hand?'(von Hand)':'(berechnet: '+urFmt(U.set.wh)+' h pro Woche)'}</th><td><input value="${m.hand?urFmt(+U.soll[m.ym]):''}" placeholder="${urFmt(wh5(m))}" style="width:80px" onchange="urSetSoll('${m.ym}',this.value)"> Schulstunden</td></tr>
  <tr><th>davon aus dem Soll genommen (dienstlicher Entfall, Erkrankung)</th><td>${urFmt(m.neu)}</td></tr><tr><th>Soll nach Abzug</th><td>${urFmt(m.eff)}</td></tr>${m.unb>0?`<tr><th>davon noch nicht geprüft (zählt mit)</th><td>${urFmt(m.unb)}</td></tr>`:''}<tr><th>Ist (gehalten)</th><td><b>${urFmt(m.ist)}</b></td></tr><tr><th>Mehrarbeit im Monat</th><td><b>${urFmt(m.mehr)}</b></td></tr>
  <tr><th>Auszahlbar (Schwelle ${urFmt(U.set.thresh)} Stunden)</th><td><b>${m.pay>0?urFmt(m.pay)+' Stunden – Antrag möglich':'noch nicht erreicht'}</b></td></tr></table></div>`;
- const ws={};urZ().filter(x=>x.date.startsWith(ui.um)).forEach(x=>{const w=urWeekStart(x.date),r=U.set.rules[x.status]||'nichts';const o=ws[w]||(ws[w]={ist:0,neu:0});if(r==='ist')o.ist+=x.n;else if(r==='soll')o.neu+=x.n});
+ const ws={};urCnt().filter(x=>x.date.startsWith(ui.um)).forEach(x=>{const w=urWeekStart(x.date),r=U.set.rules[x.status]||'nichts';const o=ws[w]||(ws[w]={ist:0,neu:0});if(r==='ist')o.ist+=x.n;else if(r==='soll')o.neu+=x.n});
  const wk=Object.keys(ws).sort(),week=`<div class="card"><h3>Wochen im ${MN[+ui.um.slice(5)-1]} ${ui.um.slice(0,4)}</h3>${urMonSel()}${wk.length?`<table><tr><th>Woche ab</th><th>Ist</th><th>aus dem Soll genommen</th><th>Wochensoll ${urFmt(U.set.wh)}</th></tr>${wk.map(w=>`<tr><td>${fmtDate(w)}</td><td>${urFmt(ws[w].ist)}</td><td>${urFmt(ws[w].neu)}</td><td>${urFmt(U.set.wh)}</td></tr>`).join('')}</table>`:'<p class="mut">Noch keine Einträge in diesem Monat.</p>'}</div>`;
  const yrF=(ms,ttl)=>`<div class="card"><h3>${ttl}</h3><table><tr><th>Monat</th><th>Schultage</th><th>Soll</th><th>Ist</th><th>Mehrarbeit</th><th>Auszahlbar</th></tr>${ms.map(k=>{const q=urMonth(k);return`<tr style="${k===ui.um?'font-weight:bold':''}"><td><a href="#" onclick="ui.um='${k}';ui.dp='monat';render();return false">${MN[+k.slice(5)-1]}</a></td><td>${q.days}</td><td>${urFmt(q.eff)}${q.hand?' ✎':''}</td><td>${urFmt(q.ist)}</td><td>${q.n?urFmt(q.mehr):''}</td><td>${q.pay>0?urFmt(q.pay):''}</td></tr>`}).join('')}</table><p class="mut">✎ = Soll von Hand gesetzt. Das Soll des laufenden Monats zählt nur bis gestern (anteilig bei Handwert), spätere Monate haben noch kein Soll. Es zählen nur Monate mit Einträgen; ein Monat ohne Einträge zeigt keine Mehrarbeit an.</p></div>`;
  const L=urLive().filter(x=>x.date.startsWith(ui.um)).sort((a,b)=>a.date<b.date?1:a.date>b.date?-1:b.slot-a.slot);
@@ -400,10 +400,10 @@ function urSchulen(){const U=R.ur,sc=S.set.schools,ms=urMonthsOfSY(ui.um),gm=x=>
  return`<div class="card"><h3>Je Schule: ${MN[+ui.um.slice(5)-1]} ${ui.um.slice(0,4)}</h3>${urMonSel()}<p class="mut">Das Deputat insgesamt steht unter Deputat und gilt gemeinsam für beide Schulen. Hier wird jede Schule für sich gerechnet. Die Pflichtstunden je Schule und die Art der Abrechnung stellen Sie unter Regeln und Ferien ein.</p>
  <table><tr><th>Schule</th><th class="n">Soll</th><th class="n">Ist</th><th class="n">Mehrarbeit</th><th class="n">Auszahlbar</th><th class="n">Unterricht Min.</th><th class="n">Gespräche Min.</th></tr>${cur}</table></div>
  <div class="card"><h3>Schuljahr ${urMonthsOfSY(ui.um)[0].slice(0,4)}/${urMonthsOfSY(ui.um)[11].slice(2,4)} je Schule</h3>${yr}</div>`}
-function urMinuten(){const U=R.ur,L=urZ().filter(x=>x.date.startsWith(ui.um)&&x.status==='gehalten'),d={};L.forEach(x=>d[x.date]=(d[x.date]||0)+(x.min||Math.round(x.n*S.set.unit)));const ds=Object.keys(d).sort().reverse(),tot=ds.reduce((a,k)=>a+d[k],0);
+function urMinuten(){const U=R.ur,L=urCnt().filter(x=>x.date.startsWith(ui.um)&&x.status==='gehalten'),d={};L.forEach(x=>d[x.date]=(d[x.date]||0)+(x.min||Math.round(x.n*S.set.unit)));const ds=Object.keys(d).sort().reverse(),tot=ds.reduce((a,k)=>a+d[k],0);
  return`<div class="card"><h3>Unterrichtszeit in Minuten</h3>${urMonSel()}<p><b>${tot} Minuten</b> (${hm(tot)}) in ${MN[+ui.um.slice(5)-1]}, nur gehaltene Stunden. Ohne eigene Minutenangabe zählt eine Schulstunde ${S.set.unit} Minuten.</p>${ds.length?`<table><tr><th>Tag</th><th>Minuten</th></tr>${ds.map(k=>`<tr><td>${fmtDate(k)}</td><td>${d[k]}</td></tr>`).join('')}</table>`:'<p class="mut">Keine gehaltenen Stunden in diesem Monat.</p>'}</div>
  <div class="card"><h3>Schuljahr</h3><table><tr><th>Monat</th><th>Gehaltene Schulstunden</th><th>Minuten</th></tr>${urMonthsOfSY(ui.um).map(k=>{const q=urMonth(k);return`<tr><td>${MN[+k.slice(5)-1]}</td><td>${q.gh?urFmt(q.gh):''}</td><td>${q.min||''}</td></tr>`}).join('')}</table></div>`}
-function urGehalten(){const f=urF(),src=urLive(),L=src.filter(x=>urFOk(x,f)).sort((a,b)=>a.date<b.date?1:a.date>b.date?-1:b.slot-a.slot),tot=L.reduce((a,x)=>a+(x.status==='gehalten'?x.n:0),0);
+function urGehalten(){const f=urF(),src=urLive(),L=src.filter(x=>urFOk(x,f)).sort((a,b)=>a.date<b.date?1:a.date>b.date?-1:b.slot-a.slot),tot=L.reduce((a,x)=>a+(urSt(x)==='gehalten'?x.n:0),0);
  return urFBar({src,st:true})+`<div class="card"><h3>Gehaltene und erfasste Stunden (${L.length})</h3><p class="mut">${urFmt(tot)} Schulstunden gehalten in dieser Auswahl.</p>${L.length?`<table><tr><th>Datum</th><th>Std.</th><th>Anzahl</th><th>Klasse</th><th>Fach</th><th>Schule</th><th>Status</th><th>Inhalt</th><th>Lernzeitaufgabe</th><th></th></tr>${urRows(L.slice(0,300),true)}</table>${L.length>300?'<p class="mut">Die ersten 300 von '+L.length+' Einträgen. Bitte filtern.</p>':''}`:'<p class="mut">Keine Einträge in dieser Auswahl.</p>'}</div>`}
 function urVorschau(){const t=todayIso(),f=urF(),src=R.ur.stunden.filter(x=>x.pl),L=src.filter(x=>urFOk(x,{...f,st:''})).sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:a.slot-b.slot),over=L.filter(x=>x.date<t).length;
  const row=x=>`<tr${x.date<t?' style="background:rgba(179,64,47,.08)"':''}><td>${fmtDate(x.date)}</td><td>${stdTxt(x)}</td><td>${urFmt(x.n)}</td><td>${esc(x.klasse)}</td><td>${esc(x.fach)}</td><td>${esc(urSch(x))}</td><td>${esc(x.inhalt)}${x.gone?' <b style="color:var(--bad)">nicht mehr im ToDo</b>':''}${x.ausgeplant?' <b style="color:var(--bad)">ausgeplant (dienstlich)</b>':''}${x.kn?`<div class="mut" style="font-size:.9em">Notiz: ${esc(x.kn)}</div>`:''}</td><td>${esc(x.lza)}</td><td>${x.date<=t?`<button class="b" onclick="plHeld('${x.id}')">Gehalten</button> <button class="g" title="Abwesenheit erfasst, zählt statistisch als gehalten" onclick="plStatus('${x.id}','dienstgrund')">Entfall aus dienstl. Gründen</button> `:''}${x.date<t?`<button class="g" onclick="plStatus('${x.id}','ausfall')">Entfall</button> <button class="g" onclick="plStatus('${x.id}','dienst')">Dienstlich</button> <button class="g" title="Abwesenheit erfasst, zählt statistisch als gehalten" onclick="plStatus('${x.id}','dienstgrund')">Entfall aus dienstl. Gründen</button> <button class="g" onclick="plStatus('${x.id}','krank')">Erkrankt</button> `:''}<button class="g" onclick="plEdit('std','${x.id}')">Ändern</button> <button class="g" onclick="plDelStd('${x.id}')">Löschen</button></td></tr>`;
@@ -563,7 +563,7 @@ function kw(iso){const d=dOf(iso);d.setDate(d.getDate()+3-((d.getDay()+6)%7));co
 function emin(e){return e.min!=null&&!isNaN(+e.min)?+e.min:e.u*S.set.unit}
 function schulTxt(u,min){return fu(u)+(u===1?' Schulstunde':' Schulstunden')+' ('+Math.round(min)+' min)'}
 function hm(min){const m=Math.round(min),a=Math.abs(m);return(m<0?'-':'')+Math.floor(a/60)+':'+pad(a%60)+' h'}
-function istManMin(iso){return S.entries.reduce((a,e)=>e.date===iso?a+emin(e):a,0)}
+function istManMin(iso){if(krankDay(iso))return 0;return S.entries.reduce((a,e)=>e.date===iso?a+emin(e):a,0)}
 /* Dienst netto: Präsenz minus Pause, heute nur bis jetzt, nicht für die Zukunft, nicht bei Krankheit */
 function dnNetMin(iso){const t=todayIso();if(iso>t)return 0;const o=dnEff(iso);if(!o||o.krank)return 0;const a=dnMin(o.von);if(a<0)return 0;let b=dnMin(o.bis);const n=new Date(),now=n.getHours()*60+n.getMinutes();
  if(iso===t){if(b<0||b>now)b=now}else if(b<0)return 0;return Math.max(0,b-a-(o.pause||0))}
@@ -578,7 +578,7 @@ function azIntervals(iso){const clip=[],full=[],inn=[],t=todayIso(),n=new Date()
 function azUnion(L){L=L.slice().sort((a,b)=>a[0]-b[0]);const o=[];L.forEach(w=>{const l=o[o.length-1];if(l&&w[0]<=l[1])l[1]=Math.max(l[1],w[1]);else o.push([w[0],w[1]])});return o}
 function azLen(L){return azUnion(L).reduce((x,w)=>x+(w[1]-w[0]),0)}
 /* Fokus: Voreinstellung außerhalb der Dienstzeit in der Schule, zählt dann voll zusätzlich. Innerhalb: gehört zur Anwesenheit. Gespräche und Unterricht mit Uhrzeit: nur der Teil außerhalb der Anwesenheit. */
-function azCalc(iso){if(iso>todayIso())return 0;if(!S.set.auto)return istManMin(iso);
+function azCalc(iso){if(iso>todayIso()||krankDay(iso))return 0;if(!S.set.auto)return istManMin(iso);
  const I=azIntervals(iso),o=dnEff(iso);let a=-1,b=-1,pause=0;
  if(o&&!o.krank){a=dnMin(o.von);b=dnMin(o.bis);if(iso===todayIso()&&b<0){const n=new Date();b=n.getHours()*60+n.getMinutes()}pause=o.pause||0}
  if(a>=0&&b>a){const ex=[...I.full];I.clip.forEach(w=>{if(Math.min(w[1],a)>w[0])ex.push([w[0],Math.min(w[1],a)]);if(w[1]>Math.max(w[0],b))ex.push([Math.max(w[0],b),w[1]])});return Math.max(0,b-a-pause)+azLen(ex)}
@@ -589,6 +589,11 @@ function zeitH(u){return fu(u*S.set.unit/60)}
 
 /* Soll und Ist, alles in Schulstunden */
 function isFree(iso){return S.free.some(f=>iso>=f.from&&iso<=f.to)}
+/* Krankentag (2.72): Ein Tag, der im Reiter Dienst als krank eingetragen ist, zählt in Zeit nirgends. Soll 0 (Deputat und Arbeitszeit), Ist 0, keine Fahrten. Die erfassten Daten bleiben erhalten, werden nur nicht mitgerechnet und zählen wieder, wenn der Krankentag zurückgenommen wird. */
+function krankDay(iso){const e=R.dienst&&R.dienst[iso];return !!(e&&e.krank)}
+function urCnt(){return urLive().filter(x=>!krankDay(x.date))}
+function urSt(x){return !x.pl&&krankDay(x.date)?'krank':x.status}
+function ktBadge(iso){return krankDay(iso)?' <span class="mut" style="font-size:.9em">(Krankentag, zählt nicht)</span>':''}
 /* Soll gibt es nur je Woche (Schulstunden je Schule, Arbeitszeit insgesamt). Je Schultag zählt ein Fünftel; Ferien, freie Tage und (mit automatischer Berechnung) Krankheitstage haben kein Soll. */
 /* Erfassungsbeginn: Vor dem ersten erfassten Tag (Unterricht, Dienst, Eintrag) gibt es kein Soll, sonst stünde für Zeiten ohne Erfassung ein Rückstand da. Von Hand änderbar (Einstellungen). */
 function erfStart(){if(R.erfab)return R.erfab;if(_erf)return _erf;let m='';const up=d=>{if(d&&(!m||d<m))m=d};
@@ -611,18 +616,18 @@ function urTotalSet(v){v=parseFloat(String(v).replace(',','.'));if(!(v>0)){ui.ur
 /* Standardschule wechseln: Die bisherige Standardschule behält ihren bisherigen Wert als eigenes Teildeputat, die neue erhält den Rest. */
 function urDefSet(v){const old=dpDef();if(v===old)return;const e=swEff();const o=R.ur.set.sch[old]||(R.ur.set.sch[old]={wh:0,thresh:null,all:null,mode:'neutral'});o.wh=e[old]||0;R.ur.set.defSchool=v;const n=R.ur.set.sch[v];if(n)n.wh=0;
  const e2=swEff();S.set.schools.forEach(k=>{if(k!==v&&R.ur.set.sch[k])R.ur.set.sch[k].wh=e2[k]||0});save();render()}
-function sollOff(iso){const w=dOf(iso).getDay();if(w==0||w==6||isFree(iso)||iso<erfStart())return true;if(S.set.auto){const e=R.dienst[iso];if((e&&e.krank)||dnFree(iso))return true}return false}
+function sollOff(iso){const w=dOf(iso).getDay();if(w==0||w==6||isFree(iso)||iso<erfStart())return true;if(krankDay(iso))return true;if(S.set.auto&&dnFree(iso))return true;return false}
 function sollDay(iso){return sollOff(iso)?0:sollWeek()/5}
 function sollSch(iso,k){return sollOff(iso)?0:(+swEff()[k]||0)/5}
 /* gehaltener Unterricht je Tag und Schule; ein erfasster Unterrichtseintrag am selben Tag und derselben Schule zählt nicht doppelt, es gilt der größere Wert */
 function unterrichtMap(){const held={},man={},keys=new Set();
- urZ().forEach(x=>{if(x.status==='gehalten'){const k=x.date+'|'+urSch(x);held[k]=(held[k]||0)+(+x.n||0);keys.add(k)}});
- S.entries.forEach(e=>{if(e.cat==='Unterricht'){const k=e.date+'|'+e.school;man[k]=(man[k]||0)+e.u;keys.add(k)}});
+ urCnt().forEach(x=>{if(x.status==='gehalten'){const k=x.date+'|'+urSch(x);held[k]=(held[k]||0)+(+x.n||0);keys.add(k)}});
+ S.entries.forEach(e=>{if(e.cat==='Unterricht'&&!krankDay(e.date)){const k=e.date+'|'+e.school;man[k]=(man[k]||0)+e.u;keys.add(k)}});
  const m={};keys.forEach(k=>m[k]=Math.max(held[k]||0,man[k]||0));return m}
 function istDay(iso){if(!istMap){istMap={};
-  for(const e of S.entries){if(e.cat!=='Unterricht'||S.set.auto)continue;istMap[e.date]=(istMap[e.date]||0)+e.u}
+  for(const e of S.entries){if(e.cat!=='Unterricht'||S.set.auto||krankDay(e.date))continue;istMap[e.date]=(istMap[e.date]||0)+e.u}
   if(S.set.auto){const m=unterrichtMap();Object.keys(m).forEach(k=>{const d=k.slice(0,10);istMap[d]=(istMap[d]||0)+m[k]})}}return istMap[iso]||0}
-function heldDay(iso){if(!S.set.auto)return 0;return urZ().reduce((a,x)=>x.date===iso&&x.status==='gehalten'?a+(+x.n||0):a,0)}
+function heldDay(iso){if(!S.set.auto)return 0;return urCnt().reduce((a,x)=>x.date===iso&&x.status==='gehalten'?a+(+x.n||0):a,0)}
 /* Soll nur bis heute: spätere Tage zählen nicht, der heutige Tag nur soweit schon geleistet (kein Defizit mitten im Tag oder im Monat) */
 function sollEff(d){const t=todayIso();if(d>t)return 0;const x=sollDay(d);return d===t?Math.min(x,istDay(d)):x}
 function sollAzEff(d){const t=todayIso();if(d>t)return 0;const x=sollAz(d);return d===t?Math.min(x,istMin(d)):x}
@@ -643,7 +648,7 @@ function monthsIn(a,b){const out=[];let d=a.slice(0,7)+'-01';while(d<=b){const y
 function firstDate(){return S.entries.reduce((a,e)=>!a||e.date<a?e.date:a,'')}
 function entriesOf(ym){return S.entries.filter(e=>e.date.startsWith(ym)).sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:0)}
 /* Einträge für Verteilungen: erfasste Einträge plus gehaltener Unterricht (Tätigkeit Unterricht, in Schulstunden). Ein erfasster Unterrichtseintrag am selben Tag wird nicht doppelt gezählt, es gilt der größere Wert. Nur bei Abrechnungen mit automatischer Berechnung. */
-function catItems(a,b){const l=S.entries.filter(e=>e.date>=a&&e.date<=b);if(!S.set.auto)return l;
+function catItems(a,b){const l=S.entries.filter(e=>e.date>=a&&e.date<=b&&!krankDay(e.date));if(!S.set.auto)return l;
  const out=l.filter(e=>e.cat!=='Unterricht'),m=unterrichtMap();
  Object.keys(m).forEach(k=>{const d=k.slice(0,10);if(d>=a&&d<=b&&m[k]>0)out.push({date:d,cat:'Unterricht',u:m[k],school:k.slice(11),note:'',unterricht:true})});
  return out}
@@ -666,7 +671,7 @@ const SECT=[
  {id:'daten',name:'Einstellungen',subs:[['daten','Einstellungen und Daten']]}];
 function curSub(){return ui.tab==='unterricht'?'u:'+(ui.ur||'planung'):ui.tab==='erfassen'?'liste':ui.tab==='planung'?'u:kalender':ui.tab}
 function secOf(sub){return SECT.find(x=>x.subs.some(y=>y[0]===sub))||(String(sub).startsWith('u:')?SECT[1]:SECT[0])}
-function overCount(){const t=todayIso();return R.ur.stunden.filter(x=>x.pl&&!x.ausgeplant&&x.date<t).length}
+function overCount(){const t=todayIso();return R.ur.stunden.filter(x=>x.pl&&!x.ausgeplant&&x.date<t&&!krankDay(x.date)).length}
 function subCount(id){try{if(id==='u:kalender')return overCount();if(id==='gespraeche')return gsDue();if(id==='fokus')return foProps().length}catch(e){}return 0}
 function secCount(id){const S_=SECT.find(x=>x.id===id);return S_?S_.subs.reduce((a,x)=>a+subCount(x[0]),0):0}
 function openSub(sub){if(String(sub).startsWith('u:')){ui.tab='unterricht';ui.ur=sub.slice(2)}else ui.tab=sub;
@@ -705,20 +710,21 @@ function render(){if(ui.tab==='planung'){ui.tab='unterricht';ui.ur='kalender'}na
 
 /* ===== Heute (2.70): Startseite ===== */
 const H_ST=[['gehalten','Gehalten'],['ausfall','Entfall'],['dienst','Dienstlich'],['dienstgrund','Dienstl. Grund'],['krank','Krank']];
-function hStatus(id,st){const x=R.ur.stunden.find(y=>y.id===id);if(!x)return;if(x.pl)delete x.pl;x.status=st;save();render()}
+function krankAsk(x,st){if(st==='krank'&&!krankDay(x.date)&&confirm('Den ganzen Tag '+fmtDate(x.date)+' als krank eintragen?\n\nOK: ganzer Tag. Soll, Zeiten und Fahrten dieses Tages zählen dann nicht.\nAbbrechen: nur diese Stunde als krank (sie wird aus dem Deputat-Soll genommen).')){dnMark(x.date,'krank');dnPushMaybe()}}
+function hStatus(id,st){const x=R.ur.stunden.find(y=>y.id===id);if(!x)return;krankAsk(x,st);if(x.pl)delete x.pl;x.status=st;save();render()}
 function unitOpen(id){const x=R.ur.stunden.find(y=>y.id===id);if(x)ui.unit=plKey(x);openSub('u:planung')}
 function hWeekDep(){const t=todayIso(),wk=mondayOf(t),rl=R.ur.set.rules,lo=erfStart()||'';let ist=0,neu=0,days=0;
- urLive().filter(x=>x.date>=wk&&x.date<=t).forEach(x=>{const r=rl[x.status]||'nichts';if(r==='ist')ist+=x.n;else if(r==='soll')neu+=x.n});
- for(let d=wk;d<=t;d=addDays(d,1)){const g=dOf(d).getDay();if(g>0&&g<6&&!dnFree(d)&&(!lo||d>=lo))days++}
+ urCnt().filter(x=>x.date>=wk&&x.date<=t).forEach(x=>{const r=rl[x.status]||'nichts';if(r==='ist')ist+=x.n;else if(r==='soll')neu+=x.n});
+ for(let d=wk;d<=t;d=addDays(d,1)){const g=dOf(d).getDay();if(g>0&&g<6&&!dnFree(d)&&!krankDay(d)&&(!lo||d>=lo))days++}
  return{ist,soll:Math.max(0,urWh()/5*days-neu),wh:urWh()}}
 function vHeute(){const t=todayIso(),run=R.fokusRun,wd=['Sonntag','Montag','Dienstag','Mittwoch','Donnerstag','Freitag','Samstag'][dOf(t).getDay()];
  const L=R.ur.stunden.filter(x=>x.date===t&&!x.ausgeplant).sort((a,b)=>((a.von>=0?a.von:(a.slot||0)*60)-(b.von>=0?b.von:(b.slot||0)*60)));
  const fo=run?`<div class="bar" style="margin:0"><span class="timer" id="fo_clock">${foFmt(Date.now()-new Date(run.start))}</span><span>${esc(run.title||'ohne Titel')}</span><button class="b" onclick="foStop()">Beenden</button><button class="g" onclick="foDrop()">Verwerfen</button></div>`
   :`<div class="bar" style="margin:0"><input id="fo_t" placeholder="Fokus: Woran arbeite ich?" style="flex:1;min-width:220px" onkeydown="if(event.key==='Enter')foStart()"><select id="fo_g" title="Zuordnung: EvT, Herder und Job zählen als Arbeitszeit"><option value="">ohne Zuordnung</option><option value="evt">EvT</option><option value="herder">Herder</option><option value="job">Job</option></select><select id="fo_w" title="Lag die Zeit innerhalb oder außerhalb der Dienstzeit in der Schule?">${FO_WO(false)}</select><button class="b" onclick="foStart()">Start</button></div>`;
  const de=dnEff(t),dTxt=!de?'Kein Dienst eingetragen':de.krank?'<b style="color:var(--bad)">Krank gemeldet</b>':de.von?('Dienst '+de.von+(de.bis?'–'+de.bis:' bis …')+(de.pause?' · Pause '+de.pause+' Min.':'')):'Kein Dienst eingetragen';
- const dienst=`<div class="bar" style="margin:0"><span>${dTxt}</span><button class="g s" onclick="openSub('dienst')">Ändern</button>${de&&de.krank?`<button class="g s" onclick="dnReset('${t}')">Krank zurücknehmen</button>`:`<button class="g s" onclick="if(confirm('Heute als krank eintragen?'))dnKrankDay('${t}')">Heute krank</button>`}</div>`;
- const rows=L.map(x=>{const pl=!!x.pl;return`<div class="lrow"><span class="t">${stdTxt(x)||(x.slot?x.slot+'. Std.':'')}${x.n!==1?' ('+urFmt(x.n)+')':''}</span><span class="k"><b>${esc(x.klasse)} ${esc(x.fach)}</b><span class="mut">${esc(urSch(x))}</span><br><span class="${x.inhalt?'':'mut'}">${esc(x.inhalt||'kein Thema')}</span>${x.lza?` <span class="mut">· LZA: ${esc(x.lza)}</span>`:''}</span><span><span class="stseg" role="group" aria-label="Status">${H_ST.map(s=>`<button type="button" class="${!pl&&x.status===s[0]?'on'+(s[0]==='gehalten'||s[0]==='dienstgrund'?'':' bad'):''}" title="${esc(UR_ST[s[0]])}" onclick="hStatus('${x.id}','${s[0]}')">${s[1]}</button>`).join('')}</span> <button class="g s" onclick="unitOpen('${x.id}')" title="Zur Planung dieser Klasse">Einheit</button></span></div>`}).join('');
- const wkS=mondayOf(t),ai=sumRange(wkS,t,istMin),as=sumRange(wkS,t,sollAzEff),dp=hWeekDep(),m=urMonth(t.slice(0,7)),foT=fokusLive().filter(x=>isoOf(new Date(x.start))===t).reduce((a,x)=>a+x.ms,0);
+ const dienst=`<div class="bar" style="margin:0"><span>${dTxt}</span><button class="g s" onclick="openSub('dienst')">Ändern</button>${de&&de.krank?`<button class="g s" onclick="dnReset('${t}')">Krank zurücknehmen</button>`:`<button class="g s" onclick="if(confirm('Heute als krank eintragen? Soll, Zeiten und Fahrten dieses Tages zählen dann nicht.'))dnKrankDay('${t}')">Heute krank</button>`}</div>`;
+ const rows=L.map(x=>{const pl=!!x.pl;return`<div class="lrow"><span class="t">${stdTxt(x)||(x.slot?x.slot+'. Std.':'')}${x.n!==1?' ('+urFmt(x.n)+')':''}</span><span class="k"><b>${esc(x.klasse)} ${esc(x.fach)}</b><span class="mut">${esc(urSch(x))}</span><br><span class="${x.inhalt?'':'mut'}">${esc(x.inhalt||'kein Thema')}</span>${x.lza?` <span class="mut">· LZA: ${esc(x.lza)}</span>`:''}</span><span><span class="stseg" role="group" aria-label="Status">${H_ST.map(s=>`<button type="button" class="${!pl&&urSt(x)===s[0]?'on'+(s[0]==='gehalten'||s[0]==='dienstgrund'?'':' bad'):''}" title="${esc(UR_ST[s[0]])}" onclick="hStatus('${x.id}','${s[0]}')">${s[1]}</button>`).join('')}</span> <button class="g s" onclick="unitOpen('${x.id}')" title="Zur Planung dieser Klasse">Einheit</button></span></div>`}).join('');
+ const wkS=mondayOf(t),ai=sumRange(wkS,t,istMin),as=sumRange(wkS,t,sollAzEff),dp=hWeekDep(),m=urMonth(t.slice(0,7)),foT=krankDay(t)?0:fokusLive().filter(x=>isoOf(new Date(x.start))===t).reduce((a,x)=>a+x.ms,0);
  const kp=`<div class="grid"><div class="kpi"><b>${fu(dp.ist)} <small style="font-size:14px;font-weight:400">von ${fu(dp.soll)}</small></b><span>Schulstunden diese Woche, fällig bis heute (Deputat ${fu(dp.wh)})</span></div><div class="kpi"><b class="${m.mehr>=0?'pos':'neg'}">${m.mehr>=0?'+':''}${fu(m.mehr)}</b><span>Mehrarbeit ${MN[+t.slice(5,7)-1]} in Schulstunden${m.pay>0?', '+fu(m.pay)+' auszahlbar':''}</span></div><div class="kpi"><b>${hm(ai)}</b><span>Arbeitszeit diese Woche, Soll bis heute ${hm(as)} (<span class="${ai-as>=0?'pos':'neg'}">${ai-as>=0?'+':''}${hm(ai-as)}</span>)</span></div><div class="kpi"><b>${foMin(foT)} Min.</b><span>Fokus heute</span></div></div>`;
  const todo=[],ov=overCount(),fp=(()=>{try{return foProps().length}catch(e){return 0}})(),gd=gsDue(),w7=addDays(t,7),noTh=R.ur.stunden.filter(x=>x.pl&&!x.ausgeplant&&x.date>t&&x.date<=w7&&!(x.inhalt||'').trim()).sort((a,b)=>a.date<b.date?-1:1);
  if(ov)todo.push([1,`${ov} vergangene geplante Stunde${ov===1?'':'n'} klären (gehalten oder Entfall)`,"openSub('u:kalender')"]);
@@ -748,7 +754,7 @@ function vEinheit(){const t=todayIso(),U=unitList();
   fut=all.filter(x=>x.pl&&x.date>=t),off=all.filter(x=>x.pl&&x.date<t),held=all.filter(x=>!x.pl&&x.date<=t).slice(-3),N=ui.unitN||16,shown=fut.slice(0,N),
   ths=[...new Set(all.map(x=>(x.inhalt||'').trim()).filter(Boolean))];
  const inp=(x,f,ph)=>`<input data-id="${esc(x.id)}" data-f="${f}" value="${esc(x[f]||'')}" placeholder="${ph}" ${f==='inhalt'?'list="unit_th"':''} onchange="unitSet(this)" onkeydown="unitKey(event,this)">`;
- const hrow=x=>`<tr class="done"><td>${fmtDate(x.date)}</td><td>${stdTxt(x)||(x.slot?x.slot+'.':'')}</td><td colspan="3">${esc(x.inhalt||'–')}${x.lza?' · LZA: '+esc(x.lza):''} <span class="mut">(${esc(UR_ST[x.status]||x.status)})</span></td><td></td></tr>`;
+ const hrow=x=>`<tr class="done"><td>${fmtDate(x.date)}</td><td>${stdTxt(x)||(x.slot?x.slot+'.':'')}</td><td colspan="3">${esc(x.inhalt||'–')}${x.lza?' · LZA: '+esc(x.lza):''} <span class="mut">(${esc(UR_ST[urSt(x)]||urSt(x))})</span></td><td></td></tr>`;
  const orow=x=>`<tr class="past"><td>${fmtDate(x.date)}</td><td>${stdTxt(x)||(x.slot?x.slot+'.':'')}</td><td colspan="3">${esc(x.inhalt||'kein Thema')} <span class="mut">noch zu klären</span></td><td><button class="b" onclick="plHeld('${x.id}')">Gehalten</button> <button class="g" onclick="plStatus('${x.id}','ausfall')">Entfall</button></td></tr>`;
  const frow=x=>`<tr><td style="white-space:nowrap">${fmtDate(x.date)}${x.date===t?' <b>heute</b>':''}</td><td style="white-space:nowrap">${stdTxt(x)||(x.slot?x.slot+'.':'')}${x.n!==1?' ('+urFmt(x.n)+')':''}</td><td style="width:38%">${inp(x,'inhalt','Thema')}${x.gone?'<div class="mut" style="color:var(--bad)">nicht mehr im ToDo</div>':''}</td><td>${inp(x,'lza','Lernzeitaufgabe')}</td><td>${inp(x,'kn','Notiz')}</td><td>${x.date===t?`<button class="b" onclick="plHeld('${x.id}')">Gehalten</button>`:''}<button class="xbtn" title="Stunde löschen" onclick="plDelStd('${x.id}')">×</button></td></tr>`;
  return`<div class="chips" id="unitchips">${unitChips()}</div>
@@ -828,7 +834,7 @@ function vErfassen(){
 }
 function recent(){const l=[...S.entries].reverse().sort((a,b)=>b.date<a.date?-1:b.date>a.date?1:0).slice(0,8);if(!l.length)return'';
  return`<div class="card"><h2>Zuletzt erfasst</h2><table>${l.map(rowHtml).join('')}</table></div>`}
-function rowHtml(e){return`<tr><td>${fmtDate(e.date)}</td><td>${mk('cat',e.cat)}${esc(e.cat)}<div class="mut">${esc(e.school)}${e.note?', '+esc(e.note):''}</div></td><td class="n">${e.cat==='Unterricht'?schulTxt(e.u,emin(e)):hm(emin(e))+'<div class="mut">Zeit, keine Schulstunde</div>'}</td><td class="n noprint"><button class="g s" onclick="editE('${e.id}')">Ändern</button> <button class="g s" onclick="delE('${e.id}')">Löschen</button></td></tr>`}
+function rowHtml(e){return`<tr${krankDay(e.date)?' style="opacity:.5"':''}><td>${fmtDate(e.date)}${ktBadge(e.date)}</td><td>${mk('cat',e.cat)}${esc(e.cat)}<div class="mut">${esc(e.school)}${e.note?', '+esc(e.note):''}</div></td><td class="n">${e.cat==='Unterricht'?schulTxt(e.u,emin(e)):hm(emin(e))+'<div class="mut">Zeit, keine Schulstunde</div>'}</td><td class="n noprint"><button class="g s" onclick="editE('${e.id}')">Ändern</button> <button class="g s" onclick="delE('${e.id}')">Löschen</button></td></tr>`}
 function saveEntry(){
  const u=Number($('#fu').value),date=$('#fd').value;
  if(!date||!Number.isInteger(u)||u<1){alert('Bitte ein Datum und eine ganze Zahl an Schulstunden (mindestens 1) angeben.');return}
@@ -846,9 +852,9 @@ function monthSel(v,fn){const ym=[...new Set(S.entries.map(e=>e.date.slice(0,7))
 function setMonth(v){ui.month=v;render()}
 function vListe(){
  const l=entriesOf(ui.month).filter(e=>!ui.fc||e.cat===ui.fc);
- const sum=l.reduce((a,e)=>a+e.u,0);
+ const lz=l.filter(e=>!krankDay(e.date)),sum=lz.reduce((a,e)=>a+e.u,0);
  $('#main').innerHTML=`<div class="card"><h2>Alle Einträge</h2>
- <div class="bar"><button class="g" onclick="ui.edit=null;ui.tab='erfassen';render()">Eintrag nachtragen</button>${monthSel(ui.month,'setMonth')}<select id="fcsel" onchange="ui.fc=this.value;render()"><option value="">alle Tätigkeiten</option>${opts(S.set.cats,ui.fc)}</select><b>Summe: ${schulTxt(sum,l.reduce((a,e)=>a+emin(e),0))}</b>${visChk()}</div>
+ <div class="bar"><button class="g" onclick="ui.edit=null;ui.tab='erfassen';render()">Eintrag nachtragen</button>${monthSel(ui.month,'setMonth')}<select id="fcsel" onchange="ui.fc=this.value;render()"><option value="">alle Tätigkeiten</option>${opts(S.set.cats,ui.fc)}</select><b>Summe: ${schulTxt(sum,lz.reduce((a,e)=>a+emin(e),0))}</b>${visChk()}</div>
  ${l.length?`<table>${l.map(rowHtml).join('')}</table>`:'<p class="mut">Keine Einträge.</p>'}</div>`;
 }
 
@@ -910,7 +916,7 @@ function vDiagramme(){
 
 /* Bericht */
 function reportData(a,b){
- const l=S.entries.filter(e=>e.date>=a&&e.date<=b).sort((x,y)=>x.date<y.date?-1:x.date>y.date?1:0),ci=catItems(a,b),cu=ci.filter(e=>e.cat==='Unterricht'),ist=cu.reduce((x,e)=>x+e.u,0),soll=sumRange(a,b,sollEff);
+ const l=S.entries.filter(e=>e.date>=a&&e.date<=b&&!krankDay(e.date)).sort((x,y)=>x.date<y.date?-1:x.date>y.date?1:0),ci=catItems(a,b),cu=ci.filter(e=>e.cat==='Unterricht'),ist=cu.reduce((x,e)=>x+e.u,0),soll=sumRange(a,b,sollEff);
  const days={};ci.forEach(e=>days[e.date]=1);
  const wk={};for(let d=a;d<=b;d=addDays(d,1)){const m=mondayOf(d);wk[m]=wk[m]||{i:0,s:0};wk[m].i+=istDay(d);wk[m].s+=sollEff(d)}
  const sch={};cu.forEach(e=>sch[e.school]=(sch[e.school]||0)+e.u);
@@ -922,7 +928,7 @@ function settledText(key){const x=S.settled[key];return x?'abgerechnet'+(x.date?
 function vBericht(){ui.rep=ui.rep||'az';if(ui.rep==='gespraeche')return vBerichtG();if(ui.rep==='gliste')return vBerichtGL();if(ui.rep==='unterricht')return vBerichtU();if(ui.rep==='sliste')return vBerichtSL();return vBerichtAz()}
 /* Woher kommen Soll und Ist? Zeigt die Rechnung offen, damit eine Differenz nachvollziehbar ist */
 function azHerkunft(p,r){const wk=sollWeek(),t=todayIso(),e=p.b<t?p.b:t;let sd=0;for(let d=p.a;d<=e;d=addDays(d,1))if(!sollOff(d))sd++;
- const unb=urLive().filter(x=>x.ung&&x.status==='gehalten'&&x.date>=p.a&&x.date<=e).reduce((a,x)=>a+(+x.n||0),0);
+ const unb=urCnt().filter(x=>x.ung&&x.status==='gehalten'&&x.date>=p.a&&x.date<=e).reduce((a,x)=>a+(+x.n||0),0);
  const kopf=wk>0?'Soll: '+fu(wk)+' Schulstunden pro Woche (Gesamtdeputat, Unterricht Reiter Deputat) mal '+sd+' Schultage bis heute geteilt durch 5 = '+fu(r.soll)+'.':'Es ist noch kein Wochensoll eingetragen (Unterricht, Reiter Deputat, Pflichtstunden pro Woche).';
  return'<div class="card" style="margin:10px 0"><b>So entsteht die Differenz</b><p class="mut">'+kopf+' Ist: gehaltener Unterricht ('+fu(r.ist)+'). Vorbereitung, Korrektur, Gespräche und andere Tätigkeiten stehen nur als Zeit unten in der Tabelle und zählen hier nicht.</p>'+(unb>0?'<p>Davon sind '+fu(unb)+' Schulstunden noch nicht geprüft (ohne Häkchen im ToDo); sie zählen mit. Prüfen und ändern unter Unterricht, Reiter Deputat. <button type="button" class="g noprint" onclick="urConfirmRange(\''+p.a+'\',\''+e+'\')">Alle als geprüft markieren</button></p>':'')+'</div>'}
 function vBerichtAz(){
@@ -1172,7 +1178,7 @@ function vDienst(){const today=todayIso(),day=ui.dnDay||today,eff=dnEff(day),cur
  ${eff&&eff.krank?'<p class="mut">An diesem Tag bist du als krank eingetragen.</p>':''}</div>
  <div class="card"><h3>Krankheit</h3>
  <div class="row" style="gap:10px;flex-wrap:wrap;align-items:end;margin:8px 0"><label>Erster Tag<br><input type="date" id="dk_a" ${inp}></label><label>Letzter Tag<br><input type="date" id="dk_b" ${inp}></label><button onclick="dnKrankRange()">Als krank eintragen</button></div>
- <p class="mut">Trägt alle Schultage im Zeitraum als krank ein (auch rückwirkend; Wochenenden, Ferien und freie Tage bleiben außen vor). Krankentage zählen keine Dienstpunkte. Seit Schuljahresbeginn (${esc(dnDe(dnSchoolStart()))}): <b>${kr.length} Krankheitstag${kr.length===1?'':'e'}</b>.</p>
+ <p class="mut">Trägt alle Schultage im Zeitraum als krank ein (auch rückwirkend; Wochenenden, Ferien und freie Tage bleiben außen vor). Krankentage zählen nirgends: Soll (Deputat und Arbeitszeit) und Zeiten dieses Tages sind 0, Fahrten entfallen. Die erfassten Daten bleiben erhalten und zählen wieder, wenn du den Krankentag zurücknimmst. Seit Schuljahresbeginn (${esc(dnDe(dnSchoolStart()))}): <b>${kr.length} Krankheitstag${kr.length===1?'':'e'}</b>.</p>
  ${kr.length?`<div style="display:flex;flex-wrap:wrap;gap:6px">${kr.slice().reverse().slice(0,80).map(k=>`<span style="border:1px solid var(--line,#ccc);border-radius:12px;padding:2px 8px;font-size:13px">${esc(wd(k))} <a href="#" title="Krankheit zurücknehmen" onclick="dnReset('${k}');return false" style="text-decoration:none">✕</a></span>`).join('')}</div>`:''}</div>
  <div class="card"><h3>Letzte Dienste</h3>${days.length?`<table><tr><th>Tag</th><th>Antritt</th><th>Ende</th><th>Pause</th><th>Präsenz</th><th>Unterricht</th><th>Gespräche</th><th>Fokus</th><th>Rest</th><th></th></tr>`+days.map(k=>{const t=dnStats(k);if(!t)return`<tr><td>${esc(wd(k))}</td><td colspan="8"><b>krank</b></td><td><button class="g" onclick="dnPick('${k}')">Ändern</button></td></tr>`;return`<tr><td>${esc(wd(k))}${t.o.plan?' <small class="mut">Plan</small>':''}</td><td>${esc(t.o.von)}</td><td>${t.o.bis?esc(t.o.bis):'<b>offen</b>'}</td><td>${t.o.pause} Min.</td><td>${t.open?'–':hm(t.pres)}</td><td>${t.unt} Min.</td><td>${t.ges} Min.</td><td>${t.fok} Min.</td><td>${t.open?'–':hm(t.rest)}</td><td><button class="g" onclick="dnPick('${k}')">Ändern</button></td></tr>${t.warn?`<tr><td></td><td colspan="9" style="color:var(--bad)">${esc(t.warn)}</td></tr>`:''}`}).join('')+`</table><p class="mut">Rest ist eine Näherung (Präsenz minus Pause, Unterricht, Gespräche und Fokus). Die Punkte rechnet das ToDo genau, mit den Zeitfenstern aus der Tagesstruktur; Unterricht aus Zeit und aus dem ToDo kann leicht abweichen.</p>`:'<p class="mut">Noch keine Dienste eingetragen.</p>'}</div>`}
 /* Fahrten: Wege zwischen Wohnung und Schulen für die Steuererklärung (Werbungskosten). Arbeitstage kommen aus dem Dienst (Wochenplan, Krank, Ferien).
@@ -1193,7 +1199,7 @@ function fkEuro(x){return x.toFixed(2).replace('.',',')+' €'}
 let _fkM=null;
 function fkLM(){if(_fkM)return _fkM;const m={};urLive().forEach(x=>{if(x.status!=='gehalten')return;(m[x.date]=m[x.date]||[]).push(String(x.school||'').trim().toLowerCase())});return _fkM=m}
 /* Arbeitstag: Dienst (Reiter Dienst) oder gehaltener Unterricht; Krankheit schliesst aus */
-function fkWork(day){const e=dnEff(day);if(e&&e.krank)return null;const u=!!fkLM()[day];return e&&u?'beides':e?'dienst':u?'unterricht':null}
+function fkWork(day){const e=dnEff(day);if(krankDay(day)||(e&&e.krank))return null;const u=!!fkLM()[day];return e&&u?'beides':e?'dienst':u?'unterricht':null}
 /* Schulen eines Tages: eigene Wahl, sonst die Schulen der gehaltenen Stunden (Name wie in der Schulenliste), sonst der Wochenplan */
 function fkDayOrte(day){if(!fkWork(day))return null;const F=R.fk,t=F.tag[day];let ids;
  if(t)ids=t.orte;else{const sc=new Set((fkLM()[day]||[]).filter(Boolean)),m=F.orte.filter(o=>sc.has(o.name.trim().toLowerCase())).map(o=>o.id);ids=m.length?m:(F.wd[dOf(day).getDay()]||[])}
@@ -1321,7 +1327,7 @@ function foCatOf(t){t=String(t).toLowerCase();const m=[[/korrektur|korrigier|kla
 function foKeep(x){return String(x.id).startsWith('z|')||foBil(x)}
 function foBil(x){return (x.tags||[]).some(t=>FO_WORK[String(t).toLowerCase()])}   /* nur Sitzungen mit EvT, Herder oder Job werden in Zeit bilanziert; im ToDo zählt jede Sitzung für Punkte */
 function foProps(){const used=new Set(R.fokusUsed),g={};
- fokusLive().forEach(x=>{if(used.has(x.id))return;const k=(x.tags||[]).map(t=>String(t).toLowerCase()).find(t=>FO_WORK[t]);if(!k)return;const d=isoOf(new Date(x.start)),key=d+'|'+k;
+ fokusLive().forEach(x=>{if(used.has(x.id)||krankDay(isoOf(new Date(x.start))))return;const k=(x.tags||[]).map(t=>String(t).toLowerCase()).find(t=>FO_WORK[t]);if(!k)return;const d=isoOf(new Date(x.start)),key=d+'|'+k;
   const e=g[key]||(g[key]={key,date:d,tag:k,ms:0,ids:[],titles:[]});e.ms+=x.ms;e.ids.push(x.id);if(x.title&&!e.titles.includes(x.title))e.titles.push(x.title)});
  return Object.values(g).sort((a,b)=>a.date<b.date?1:a.date>b.date?-1:0)}
 function foSchoolOf(tag){const n=FO_WORK[tag];if(tag==='job')return S.set.schools[0]||'';return S.set.schools.find(x=>x.toLowerCase()===n.toLowerCase())||n}
@@ -1414,7 +1420,7 @@ function paSerieDel(sid){if(!confirm('Die Serie löschen? Vergangene Termine ble
  const t=todayIso(),weg=R.ur.paus.filter(x=>x.serie===sid&&x.date>=t&&x.status==='geplant');weg.forEach(paDelKal);
  R.ur.paus=R.ur.paus.filter(x=>!weg.includes(x));R.ur.pser=(R.ur.pser||[]).filter(x=>x.id!==sid);ui.paMsg=weg.length+' Termine entfernt.';save();render()}
 function plHeld(id){const x=R.ur.stunden.find(y=>y.id===id);if(!x)return;delete x.pl;x.status='gehalten';ui.um=x.date.slice(0,7);save();render()}
-function plStatus(id,st){const x=R.ur.stunden.find(y=>y.id===id);if(!x)return;delete x.pl;x.status=st;ui.um=x.date.slice(0,7);save();render()}
+function plStatus(id,st){const x=R.ur.stunden.find(y=>y.id===id);if(!x)return;krankAsk(x,st);delete x.pl;x.status=st;ui.um=x.date.slice(0,7);save();render()}
 function plDelStd(id){const x=R.ur.stunden.find(y=>y.id===id);if(!x)return;if(!confirm('Diese geplante Stunde löschen? Sie kommt nicht wieder zurück, auch nicht aus dem ToDo oder von Drive.'))return;urTomb(x);R.ur.stunden=R.ur.stunden.filter(y=>y.id!==id);if(ui.pedit&&ui.pedit.id===id)ui.pedit=null;save();render()}
 function plAufgSet(id,st){const x=R.ur.aufg.find(y=>y.id===id);if(!x)return;x.status=st;save();render()}
 function plAufgDel(id){if(!confirm('Diese Lernzeitaufgabe löschen?'))return;R.ur.aufg=R.ur.aufg.filter(x=>x.id!==id);save();render()}
@@ -1429,7 +1435,7 @@ function vPlanung(){const t=todayIso(),U=R.ur,f=ui.pf||{k:'',d:28},pe=ui.pedit,e
  <div class="bar pl-a"><input id="p_titel" placeholder="Lernzeitaufgabe" value="${esc(av.titel)}" style="min-width:320px"><input id="p_note" placeholder="Notiz (optional)" value="${esc(av.note)}" style="min-width:240px"></div>
  <button class="b" onclick="plSave()">${pe?'Änderung speichern':'Eintragen'}</button>${pe?' <button class="g" onclick="ui.pedit=null;render()">Abbrechen</button>':ui.pPre?' <button class="g" onclick="ui.pPre=null;render()">Abbrechen</button>':''}${pe&&pe.t==='std'?` <button class="g" title="Alt+Pfeil links" onclick="plNav(-1)">← Vorherige</button> <button class="g" title="Alt+Pfeil rechts" onclick="plNav(1)">Weiter →</button> <button class="b" title="Speichern und zur nächsten Stunde derselben Klasse und desselben Fachs" onclick="plSaveNav(1)">Speichern und weiter →</button>${ui.plMsg?` <span class="mut">${esc(ui.plMsg)}</span>`:''}`:''}<p class="mut">Hier steht nur Künftiges. Eine geplante Stunde zählt weder im Deputat noch in den Berichten, bis Sie sie als gehalten bestätigen. In den Google Kalender gehen nur terminierte Gespräche.</p></div>`;
  const kf=x=>urFOk(x,{k:f.k||'',f:f.f||'',s:f.s||'',l:f.l||'',q:f.q||'',st:'',m:''}),end=f.d?addDays(t,f.d):'9999-12-31';
- const over=U.stunden.filter(x=>x.pl&&!x.ausgeplant&&x.date<t&&kf(x)).sort((a,b)=>a.date<b.date?-1:1);
+ const over=U.stunden.filter(x=>x.pl&&!x.ausgeplant&&x.date<t&&!krankDay(x.date)&&kf(x)).sort((a,b)=>a.date<b.date?-1:1);
  const overC=over.length?`<div class="card" style="border-color:var(--bad)"><h3>Noch zu klären (${over.length})</h3><p class="mut">Diese geplanten Stunden liegen in der Vergangenheit. Bitte den Status festlegen; erst dann zählen sie.</p><table>${over.map(x=>`<tr><td>${fmtDate(x.date)}</td><td>${stdTxt(x)}</td><td>${esc(x.klasse)} ${esc(x.fach)} <span class="mut">${esc(urSch(x))}</span></td><td>${esc(x.inhalt)}</td><td><button class="b" onclick="plHeld('${x.id}')">Gehalten</button> <button class="g" onclick="plStatus('${x.id}','ausfall')">Entfall</button> <button class="g" onclick="plStatus('${x.id}','dienst')">Dienstlich</button> <button class="g" title="Abwesenheit erfasst, zählt statistisch als gehalten" onclick="plStatus('${x.id}','dienstgrund')">Entfall aus dienstl. Gründen</button> <button class="g" onclick="plStatus('${x.id}','krank')">Erkrankt</button> <button class="g" onclick="plEdit('std','${x.id}')">Ändern</button> <button class="g" onclick="plDelStd('${x.id}')">Löschen</button></td></tr>`).join('')}</table></div>`:'';
  const items=[];U.stunden.filter(x=>x.pl&&x.date>=t&&x.date<=end&&kf(x)).forEach(x=>items.push({d:x.date,s:x.slot||0,h:`<tr><td>${fmtDate(x.date)}</td><td>${stdTxt(x)}</td><td>Stunde${x.n!==1?' ('+urFmt(x.n)+')':''}</td><td>${esc(x.klasse)}</td><td>${esc(x.fach)}</td><td>${esc(urSch(x))}</td><td>${esc(x.inhalt)}${x.gone?' <b style="color:var(--bad)">nicht mehr im ToDo</b>':''}${x.ausgeplant?' <b style="color:var(--bad)">ausgeplant (dienstlich)</b>':''}${x.kn?`<div class="mut" style="font-size:.9em">Notiz: ${esc(x.kn)}</div>`:''}</td><td>${esc(x.lza)}</td><td>${x.date<=t?`<button class="b" onclick="plHeld('${x.id}')">Gehalten</button> <button class="g" title="Abwesenheit erfasst, zählt statistisch als gehalten" onclick="plStatus('${x.id}','dienstgrund')">Entfall aus dienstl. Gründen</button> `:''}${x.ausgeplant?`<button class="b" onclick="gsAufheben('${x.id}')">Wieder planbar</button> `:''}<button class="g" onclick="plEdit('std','${x.id}')">Ändern</button> <button class="g" onclick="plDelStd('${x.id}')">Löschen</button></td></tr>`}));
  U.aufg.filter(x=>x.status==='geplant'&&kf(x)&&((x.von||x.bis||'')<=end)).forEach(x=>items.push({d:x.von||x.bis||'9999-12-30',s:-1,h:`<tr><td>${x.von?fmtDate(x.von):'<i>ohne Datum</i>'}</td><td></td><td>Lernzeitaufgabe</td><td>${esc(x.klasse)}</td><td>${esc(x.fach)}</td><td>${esc(urSch(x))}</td><td>${esc(x.titel)}${x.note?' <span class="mut">('+esc(x.note)+')</span>':''}</td><td>${x.bis?'Abgabe '+fmtDate(x.bis):''}</td><td><button class="b" onclick="plAufgSet('${x.id}','gestellt')">Gestellt</button> <button class="g" onclick="plEdit('aufg','${x.id}')">Ändern</button> <button class="g" onclick="plAufgDel('${x.id}')">Löschen</button></td></tr>`}));
@@ -1523,7 +1529,7 @@ function repSel(){ui.rep=ui.rep||'az';const sc=ui.rep==='az'||ui.rep==='gliste'|
 function repG(p){const L=R.gs.list.filter(x=>x.date&&x.date>=p.a&&x.date<=p.b&&(!ui.rsch||(x.school||urDef())===ui.rsch)).sort((a,b)=>(a.date+a.time)<(b.date+b.time)?-1:1),F=L.filter(x=>x.status==='gefuehrt'),min=F.reduce((a,x)=>a+x.min,0),art={},sch={};
  F.forEach(x=>{const k=x.art||'ohne Art';art[k]=art[k]||{n:0,m:0};art[k].n++;art[k].m+=x.min;const s=x.school||'ohne Schule';sch[s]=sch[s]||{n:0,m:0};sch[s].n++;sch[s].m+=x.min});
  return{L,F,min,art:Object.entries(art).sort((a,b)=>b[1].m-a[1].m),sch:Object.entries(sch),geplant:L.filter(x=>x.status==='geplant').length,aus:L.filter(x=>x.status==='ausgefallen').length,offen:R.gs.list.filter(x=>x.status==='offen').length}}
-function repU(p){const L=urLive().filter(x=>x.date>=p.a&&x.date<=p.b&&(!ui.rsch||urSch(x)===ui.rsch)).sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:(a.von||0)-(b.von||0)),mo=monthsIn(p.a,p.b).map(m=>urMonth(m.ym,ui.rsch||'')).filter(m=>m.n),kf={},rl=R.ur.set.rules;let ist=0,min=0,ung=0;const st={};
+function repU(p){const L=urCnt().filter(x=>x.date>=p.a&&x.date<=p.b&&(!ui.rsch||urSch(x)===ui.rsch)).sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:(a.von||0)-(b.von||0)),mo=monthsIn(p.a,p.b).map(m=>urMonth(m.ym,ui.rsch||'')).filter(m=>m.n),kf={},rl=R.ur.set.rules;let ist=0,min=0,ung=0;const st={};
  L.forEach(x=>{if(x.ung)ung++;st[x.status]=(st[x.status]||0)+x.n;if((rl[x.status]||'nichts')==='ist')ist+=x.n;if(x.status==='gehalten')min+=x.min||Math.round(x.n*S.set.unit);if(x.status==='gehalten'){const k=((x.klasse||'')+' '+(x.fach||'')).trim()||'ohne Angabe';kf[k]=(kf[k]||0)+x.n}});
  return{L,mo,ist,min,ung,st,kf:Object.entries(kf).sort((a,b)=>b[1]-a[1]),pay:mo.reduce((a,m)=>a+m.pay,0),mehr:mo.reduce((a,m)=>a+m.mehr,0)}}
 function glState(){const f=ui.gl||(ui.gl={a:todayIso(),b:todayIso(),art:'',sch:'',st:{geplant:true,gefuehrt:true,ausgefallen:false},off:true,inoff:false,head:'',cols:{ort:true,dauer:true,schule:false,status:false}});return f}
@@ -1544,7 +1550,7 @@ function glCsv(){const f=glState(),L=glList(),Q=s=>'"'+String(s||'').replace(/"/
 
 /* ===== Stundenliste (2.71): eingrenzbare Liste einzelner Unterrichtsstunden, zum Drucken oder als PDF ===== */
 const SL_ST=[['geplant','geplant, noch nicht gehalten'],['offen','vergangen, noch zu klären'],['gehalten','gehalten'],['entfall','Entfall oder Krankheit']];
-function slCat(x,t){if(x.pl)return x.date>=t?'geplant':'offen';return x.status==='gehalten'||x.status==='dienstgrund'?'gehalten':'entfall'}
+function slCat(x,t){if(x.pl)return x.date>=t?'geplant':'offen';const st=urSt(x);return st==='gehalten'||st==='dienstgrund'?'gehalten':'entfall'}
 function slState(){return ui.sl||(ui.sl={a:sjRange(0)[0],b:sjRange(0)[1],kl:'',fa:'',sch:'',st:{geplant:true,offen:true,gehalten:false,entfall:false},cols:{zeit:true,thema:true,lza:true,kn:false,schule:false,status:false,frei:false},kw:true,head:''})}
 function slSet(k,v){const f=slState();if(k.startsWith('st.'))f.st[k.slice(3)]=!!v;else if(k.startsWith('cols.'))f.cols[k.slice(5)]=!!v;else f[k]=v;if(k==='a'&&f.b&&f.b<f.a)f.b=f.a;if(k==='b'&&f.a&&f.b<f.a)f.a=f.b;render()}
 function slRange(w){const f=slState(),t=todayIso(),sj=sjRange(0);if(w==='ab')Object.assign(f,{a:t,b:sj[1]});else if(w==='sj')Object.assign(f,{a:sj[0],b:sj[1]});else if(w==='bis')Object.assign(f,{a:sj[0],b:t});else if(w==='4w')Object.assign(f,{a:t,b:addDays(t,27)});render()}
@@ -1561,7 +1567,7 @@ function vBerichtSL(){const f=slState(),L=slList(),t=todayIso(),c=f.cols,cb=(k,l
  const head=['Datum',c.zeit?'Std.':'',showKF?'Klasse und Fach':'',c.thema?'Thema':'',c.lza?'Lernzeitaufgabe':'',c.kn?'Notiz':'',c.schule?'Schule':'',c.status?'Status':'',c.frei?'Bemerkung':''].filter(Boolean),
   ncol=head.length,cat={geplant:'geplant',offen:'noch zu klären',gehalten:'gehalten',entfall:'Entfall'};
  let kw='',rows='';L.forEach(x=>{const k=mondayOf(x.date);if(f.kw&&k!==kw){kw=k;rows+=`<tr><td colspan="${ncol}" style="background:var(--bg);font-weight:600;padding:5px 8px">Woche ab ${fmtDate(k)}</td></tr>`}
-  const ct=slCat(x,t),stt=x.pl?cat[ct]:(UR_ST[x.status]||x.status);
+  const ct=slCat(x,t),stt=x.pl?cat[ct]:(UR_ST[urSt(x)]||urSt(x));
   rows+=`<tr style="vertical-align:top"><td style="white-space:nowrap">${fmtDate(x.date)}</td>${c.zeit?`<td style="white-space:nowrap">${stdTxt(x)||(x.slot?x.slot+'.':'')}${x.n!==1?' ('+urFmt(x.n)+')':''}</td>`:''}${showKF?`<td style="white-space:nowrap"><b>${esc(x.klasse)}</b> ${esc(x.fach||x.tt||'')}</td>`:''}${c.thema?`<td>${esc(x.inhalt||'')}</td>`:''}${c.lza?`<td>${esc(x.lza||'')}</td>`:''}${c.kn?`<td>${esc(x.kn||'')}</td>`:''}${c.schule?`<td>${esc(urSch(x))}</td>`:''}${c.status?`<td>${esc(stt)}</td>`:''}${c.frei?'<td style="min-width:140px"></td>':''}</tr>`});
  $('#main').innerHTML=`<div class="card noprint"><div class="bar">${repSel()}<button class="b" onclick="print()">Drucken oder als PDF speichern</button><button class="g" onclick="slCsv()">Als CSV</button></div>
  <div class="bar"><label>Von <input type="date" value="${f.a}" onchange="slSet('a',this.value)"></label><label>Bis <input type="date" value="${f.b}" onchange="slSet('b',this.value)"></label><button class="g s" onclick="slRange('ab')">Ab heute bis Schuljahresende</button><button class="g s" onclick="slRange('4w')">Nächste 4 Wochen</button><button class="g s" onclick="slRange('bis')">Schuljahr bis heute</button><button class="g s" onclick="slRange('sj')">Ganzes Schuljahr</button></div>
@@ -1573,7 +1579,7 @@ function vBerichtSL(){const f=slState(),L=slList(),t=todayIso(),c=f.cols,cb=(k,l
  ${L.length?`<table class="sl-t" style="border-collapse:collapse;width:100%"><tr>${head.map(h=>`<th>${h}</th>`).join('')}</tr>${rows}</table>`:'<p class="mut">Keine Stunden in dieser Auswahl.</p>'}
  <p class="mut nohelp" style="margin-top:14px">Heiko Seiffert, Sonderpädagoge · Stand ${fmtDate(t)}</p></div>`}
 function slCsv(){const L=slList(),t=todayIso(),Q=v=>'"'+String(v==null?'':v).replace(/"/g,'""')+'"',f=slState(),nm=['stundenliste',f.kl,f.fa].filter(Boolean).join('-').toLowerCase().replace(/[^a-z0-9äöüß-]+/g,'-');
- down('﻿Datum;Stunde;Schulstunden;Klasse;Fach;Schule;Thema;Lernzeitaufgabe;Notiz;Status\n'+L.map(x=>[x.date,stdTxt(x)||x.slot||'',String(x.n).replace('.',','),x.klasse,x.fach||x.tt||'',urSch(x),x.inhalt,x.lza,x.kn,x.pl?(slCat(x,t)==='geplant'?'geplant':'noch zu klären'):(UR_ST[x.status]||x.status)].map(Q).join(';')).join('\n'),nm+'.csv','text/plain')}
+ down('﻿Datum;Stunde;Schulstunden;Klasse;Fach;Schule;Thema;Lernzeitaufgabe;Notiz;Status\n'+L.map(x=>[x.date,stdTxt(x)||x.slot||'',String(x.n).replace('.',','),x.klasse,x.fach||x.tt||'',urSch(x),x.inhalt,x.lza,x.kn,x.pl?(slCat(x,t)==='geplant'?'geplant':'noch zu klären'):(UR_ST[urSt(x)]||urSt(x))].map(Q).join(';')).join('\n'),nm+'.csv','text/plain')}
 function vBerichtG(){const p=period(),r=repG(p);
  $('#main').innerHTML=`<div class="card noprint"><div class="bar">${repSel()}${periodSel()}<button class="b" onclick="print()">Drucken oder als PDF speichern</button><button class="g" onclick="dl('tex')">Als LaTeX</button><button class="g" onclick="dl('csv')">Als CSV</button></div></div>
  <div class="card"><h2>Gesprächsbericht ${esc(p.label)}${ui.rsch?' – '+esc(ui.rsch):''}</h2><p class="mut">Heiko Seiffert, Sonderpädagoge. Zeitraum ${fmtDate(p.a)} bis ${fmtDate(p.b)}. Gezählt werden geführte Gespräche; Notizen stehen nicht im Bericht.</p>

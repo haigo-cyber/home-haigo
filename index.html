@@ -1597,7 +1597,7 @@ const SCOPES = [
 ].join(" ");
 const SHEET_NAME = "ToDo App Data";
 const DEFAULT_SYNC = true;          // Kalender-Sync standardmäßig AN
-const TASK_COLS = ["id","type","title","scheduleType","startDate","weekday","syncCalendar","calendarEventId","notes","createdAt","archived","calendarId","startTime","projectId","tag","fromId","fromDay"];
+const TASK_COLS = ["id","type","title","scheduleType","startDate","weekday","syncCalendar","calendarEventId","notes","createdAt","archived","calendarId","startTime","projectId","tag","fromId","fromDay","prio"];
 const LOG_COLS  = ["itemId","date","doneAt"];
 const WEEKDAYS  = ["Sonntag","Montag","Dienstag","Mittwoch","Donnerstag","Freitag","Samstag"];
 
@@ -1677,7 +1677,7 @@ function setSync(state){ const d=$("syncDot"); d.className="dot"+(state==="on"?"
 /* ============ WIEDERHOLUNGSLOGIK (geprüft) ============ */
 function isDue(task, date){
   if(task.archived) return false;
-  if(task.type==="habit") return true;
+  if(task.type==="habit" || task.type==="burner") return true;      // Gewohnheit und Dauerbrenner sind an jedem Kalendertag fällig
   if(task.type==="todo" && !task.startDate) return true; // Todo ohne Termin ist immer fällig
   const start=parseDate(task.startDate); if(!start) return false;
   const d=diffDays(start,date); if(d<0) return false;
@@ -1758,7 +1758,7 @@ function deadlineLabel(days){
 
 function scheduleLabel(t){
   const timeStr=t.startTime?` · ${t.startTime} Uhr`:"";
-  if(t.type==="habit") return "täglich";
+  if(t.type==="habit" || t.type==="burner") return "täglich";
   if(t.type==="duty"){
     return {daily:"täglich",every2days:"alle 2 Tage",weekly:"wöchentlich"}[t.scheduleType]||t.scheduleType
       + (t.startDate?` · ab ${t.startDate}`:"") + timeStr;
@@ -3154,7 +3154,7 @@ function taskCard(t,{showCheck=true, key=todayKey(), oneTime=false}={}){
     <div class="body">
       <div class="title" style="color:#000">${esc(t.title)}</div>
       ${urgency}
-      <div class="sub" style="color:#000"><span>${wsCardDate(t)}</span>${cal}${tagBadge}${overdueBadge}${inboxBadge}</div>
+      <div class="sub" style="color:#000">${prioBadge(t)}<span>${wsCardDate(t)}</span>${cal}${tagBadge}${overdueBadge}${inboxBadge}</div>
       ${notes}
     </div>
     <div class="row-actions">
@@ -3162,6 +3162,49 @@ function taskCard(t,{showCheck=true, key=todayKey(), oneTime=false}={}){
       ${(t.type==="todo" && t.scheduleType!=="weekly")?wsTaskBtns("todo",t.id):''}
       <button class="mini" data-edit="${t.id}">Bearb.</button>
       ${(t.type==="todo" && t.scheduleType!=="weekly")?`<button class="mini" data-fo="edit" data-k="task:${t.id}" title="Alles bearbeiten: Typ, Metaprojekt, Hierarchie, Termine …">✎</button>`:""}
+      <button class="mini" data-del="${t.id}">🗑</button>
+    </div>
+  </div>`;
+}
+/* ---- Priorität 0 bis 10 (leer = keine Priorität) und Dauerbrenner ----
+   prio liegt als eigene Spalte im Blatt Tasks und gilt für ToDo, Pflicht, Gewohnheit und Dauerbrenner.
+   Ein Dauerbrenner ist ein täglich wiederkehrender, wichtiger dienstlicher Eintrag: abgehakt gilt er nur für den Tag (Protokoll nach Datum),
+   am nächsten Kalendertag steht er automatisch wieder offen in Heute, im Fokus und in der Prioritätenliste. */
+function prioOf(t){ const v=String(t && t.prio!=null ? t.prio : "").trim(); if(v==="") return null; const n=parseInt(v,10); return (n>=0 && n<=10) ? n : null; }
+function prioBadge(t){
+  const p=prioOf(t); if(p==null) return "";
+  const bg = p>=8 ? "#fca5a5" : p>=5 ? "#fcd34d" : p>=3 ? "#bfdbfe" : "#e5e7eb";
+  return `<span class="badge" style="background:${bg};color:#000" title="Priorität ${p} von 10">P${p}</span>`;
+}
+function prioCmp(a,b){
+  const pa=prioOf(a), pb=prioOf(b);
+  if(pa!==pb){ if(pa==null) return 1; if(pb==null) return -1; return pb-pa; }
+  const ba=a.type==="burner"?0:1, bb=b.type==="burner"?0:1; if(ba!==bb) return ba-bb;
+  return String(a.title||"").localeCompare(String(b.title||""),"de");
+}
+function prioOptionsHtml(cur){
+  const c=prioOf({prio:cur});
+  return `<option value=""${c==null?" selected":""}>keine Priorität</option>`+[10,9,8,7,6,5,4,3,2,1,0].map(n=>`<option value="${n}"${c===n?" selected":""}>${n}${n===10?" (höchste)":n===0?" (niedrigste)":""}</option>`).join("");
+}
+function prioSelectHtml(t){
+  return `<div class="muted" style="display:flex;align-items:center;gap:8px;margin:-4px 2px 10px;font-size:13px"><span>Priorität</span><select data-prio-set="${t.id}" style="padding:4px 6px;background:var(--surface2);border:1px solid var(--line);color:var(--text);border-radius:6px">${prioOptionsHtml(t.prio)}</select></div>`;
+}
+function burnerCard(t){
+  const days=[]; const d=new Date(); d.setDate(d.getDate()-6);
+  for(let i=0;i<7;i++){ days.push(isDone(t.id,dateKey(d))); d.setDate(d.getDate()+1); }
+  const done=isDone(t.id,todayKey());
+  const cleanNotes=(t.notes||"").trim();
+  const notes=cleanNotes?`<details class="note-detail"><summary style="color:#000">📝 ${cleanNotes.length} Zeichen</summary><div class="note-text" style="color:#000">${esc(cleanNotes)}</div></details>`:'';
+  return `<div class="card${done?' done':''}" style="border-left:5px solid #f97316">
+    <div class="check${done?' on':''}" data-toggle="${t.id}" data-key="${todayKey()}">${checkSvg()}</div>
+    <div class="body">
+      <div class="title" style="color:#000">🔥 ${esc(t.title)}</div>
+      <div class="sub" style="color:#000">${prioBadge(t)}<span>Dauerbrenner · ${streakDays(t.id)} ${streakDays(t.id)===1?"Tag":"Tage"} in Folge</span></div>
+      <div class="streak">${days.map(x=>`<div class="d${x?' on':''}"></div>`).join("")}</div>
+      ${notes}
+    </div>
+    <div class="row-actions">
+      <button class="mini" data-edit="${t.id}">Bearb.</button>
       <button class="mini" data-del="${t.id}">🗑</button>
     </div>
   </div>`;
@@ -3174,7 +3217,7 @@ function habitCard(t){
     <div class="check${done?' on':''}" data-toggle="${t.id}" data-key="${todayKey()}">${checkSvg()}</div>
     <div class="body">
       <div class="title" style="color:#000">${esc(t.title)}</div>
-      <div class="sub" style="color:#000"><span>🔥 ${streakDays(t.id)} Tage Streak</span></div>
+      <div class="sub" style="color:#000">${prioBadge(t)}<span>🔥 ${streakDays(t.id)} Tage Streak</span></div>
       <div class="streak">${days.map(x=>`<div class="d${x?' on':''}"></div>`).join("")}</div>
     </div>
     <div class="row-actions">
@@ -3663,7 +3706,8 @@ const NAV_GROUPS = {
     {k:"deadlines",label:"Deadlines",v:"deadlines"},
     {k:"docs",label:"Dokumente",v:"notes",tab:"docs"},
     {k:"gantt",label:"Gantt",v:"notes",tab:"gantt"}]},
-  grp_lists:{views:["todos","goals","habits","duties","migrate","distractions","mlist","jlist"], items:[
+  grp_lists:{views:["todos","goals","habits","duties","burners","prios","migrate","distractions","mlist","jlist"], items:[
+    {k:"prios",label:"Prioritäten",v:"prios"},{k:"burners",label:"Dauerbrenner",v:"burners"},
     {k:"goals",label:"Ziele",v:"goals"},{k:"todos",label:"ToDos",v:"todos"},{k:"duties",label:"Pflicht",v:"duties"},
     {k:"habits",label:"Gewohnheiten",v:"habits"},{k:"migrate",label:"Offen",v:"migrate"},{k:"distractions",label:"Ablenkungen",v:"distractions"},
     {k:"mlist",label:"Metaprojekte",v:"mlist"},{k:"jlist",label:"Jobs",v:"jlist"}]},
@@ -3778,7 +3822,7 @@ function render(){
   wsTopBarUpdate();
   $("nav").querySelectorAll("button").forEach(b=>b.classList.toggle("active",b.dataset.view===navKey(view==="notes"?"plan":view)));
   setNavH();
-  const titles={focus:"Fokus",log:"Logbuch",today:"Heute",distractions:"Ablenkungen",goals:"Tages-Ziele",habits:"Gewohnheiten",duties:"Pflichtaufgaben",todos:"ToDos",migrate:"Offene Punkte",stats:"Statistik",notes:"Struktur",kalender:"Kalender",plan:"Struktur",mlist:"Metaprojekte",jlist:"Jobs",settings:"Konto"};
+  const titles={focus:"Fokus",log:"Logbuch",today:"Heute",distractions:"Ablenkungen",goals:"Tages-Ziele",habits:"Gewohnheiten",duties:"Pflichtaufgaben",burners:"Dauerbrenner",prios:"Prioritäten",todos:"ToDos",migrate:"Offene Punkte",stats:"Statistik",notes:"Struktur",kalender:"Kalender",plan:"Struktur",mlist:"Metaprojekte",jlist:"Jobs",settings:"Konto"};
   $("hTitle").textContent=titles[view]||"ToDo";
   $("fab").style.display="none";                                              // der Plus-Knopf ist im Blitz-Knopf aufgegangen (Mehr … im Schnellformular)
   $("fabQuick").style.display=(view==="settings")?"none":"block";
@@ -3790,6 +3834,7 @@ function render(){
     const activeNotes=notes.filter(n=>!n.archived);
     const tasks=active.filter(t=>t.type!=="goal" && isDue(t,new Date()));
     const sorted=sortTasksForToday(tasks, key);
+    const burnersToday = sorted.filter(t=>t.type==="burner").sort(prioCmp);
     let h=wsBriefBtnHtml()+hudHtml();
     h+=todayLessonsHtml();
     h+=wsUrgentDeadlinesHtml();
@@ -3801,6 +3846,13 @@ function render(){
       h+=`<div class="g-list" data-gdate="${todayKey()}">`+goalTasks.filter(g=>!g.completed).map(g=>goalTaskCard(g,true)).join("")+`</div>`+(hideDoneAll()?"":goalTasks.filter(g=>g.completed).map(g=>goalTaskCard(g)).join(""));
     }
     h+=`<div class="section-title">${new Date().toLocaleDateString("de-DE",{weekday:"long",day:"numeric",month:"long"})}</div>`;
+    const openBurners = burnersToday.filter(t=>!isDone(t.id,key));
+    if(burnersToday.length){
+      h+=`<div class="section-title">🔥 Dauerbrenner (${openBurners.length} von ${burnersToday.length} offen)</div>`;
+      h+=openBurners.map(burnerCard).join("");
+      if(!openBurners.length) h+=`<div class="muted center" style="padding:6px;font-size:13px">Alle Dauerbrenner für heute erledigt. ✓</div>`;
+      else if(!hideDoneAll()) h+=burnersToday.filter(t=>isDone(t.id,key)).map(burnerCard).join("");
+    }
     if(topProjects.length){
       h+=`<div class="section-title">Wichtige Projekte</div>`;
       const colors=['#ff9800','#81d4fa','#2196f3','#ffab91','#f44336'];
@@ -3839,7 +3891,7 @@ function render(){
       }
     }
     const todosToday = sorted.filter(t=>t.type==="todo");
-    const habitsAndDuties = sorted.filter(t=>t.type!=="todo");
+    const habitsAndDuties = sorted.filter(t=>t.type!=="todo" && t.type!=="burner");
     const openTodos=todosToday.filter(t=>!isEverDone(t.id));
     if(openTodos.length){
       h+=`<div class="section-title">📝 ToDos heute</div>`;
@@ -3856,7 +3908,7 @@ function render(){
       }
     }
     const openHabitsAndDuties=habitsAndDuties.filter(t=>!isDone(t.id,key));
-    if(!openHabitsAndDuties.length && !openTodos.length) h+=empty("Heute nichts fällig. 🎉");
+    if(!openHabitsAndDuties.length && !openTodos.length && !openBurners.length) h+=empty("Heute nichts fällig. 🎉");
     else if(openHabitsAndDuties.length){
       h+=`<div class="section-title">Gewohnheiten &amp; Pflichtaufgaben</div>`;
       h+=openHabitsAndDuties.map(t=>taskCard(t,{key,oneTime:false})).join("");
@@ -3889,6 +3941,23 @@ function render(){
   }
   else if(view==="log"){
     main.innerHTML=logbookHtml(); logbookEnsure();
+  }
+  else if(view==="burners"){
+    const list=active.filter(t=>t.type==="burner" && !(hideDoneAll() && isDone(t.id,todayKey()))).sort(prioCmp);
+    main.innerHTML=`<div class="muted" style="padding:0 4px 10px;font-size:13px">Wichtige dienstliche Dinge, die immer wieder anfallen. Einmal abgehakt, stehen sie am nächsten Kalendertag automatisch wieder offen in Heute und im Fokus.</div>`
+      +(list.length?list.map(t=>burnerCard(t)+prioSelectHtml(t)).join(""):empty("Noch keine Dauerbrenner. Mit + anlegen."));
+  }
+  else if(view==="prios"){
+    const key=todayKey();
+    const isD=t=>t.type==="todo" ? isEverDone(t.id) : isDone(t.id,key);
+    const cand=active.filter(t=>t.type==="burner" || prioOf(t)!=null);
+    const open=cand.filter(t=>!isD(t)).sort(prioCmp), done=hideDoneAll()?[]:cand.filter(isD).sort(prioCmp);
+    const cardOf=t=>(t.type==="burner"?burnerCard(t):t.type==="habit"?habitCard(t):taskCard(t,{showCheck:true,key,oneTime:t.type==="todo"}))+prioSelectHtml(t);
+    let h=`<div class="muted" style="padding:0 4px 10px;font-size:13px">Alle offenen Einträge mit Priorität, die wichtigste (10) zuerst, dazu alle Dauerbrenner, auch ohne Priorität. Die Priorität lässt sich hier direkt ändern.</div>`;
+    let last="#";
+    open.forEach(t=>{ const p=prioOf(t), g=p==null?"":String(p); if(g!==last){ last=g; h+=`<div class="section-title">${p==null?"Ohne Priorität (Dauerbrenner)":"Priorität "+p}</div>`; } h+=cardOf(t); });
+    if(done.length){ h+=`<div class="section-title">Erledigt</div>`+done.map(cardOf).join(""); }
+    main.innerHTML=(open.length||done.length)?h:`<div class="muted" style="padding:0 4px 10px;font-size:13px">Alle offenen Einträge mit Priorität stehen hier, die wichtigste zuerst.</div>`+empty("Noch nichts mit Priorität. Bei einem Eintrag über Bearbeiten eine Priorität von 0 bis 10 wählen.");
   }
   else if(view==="habits"){
     const list=active.filter(t=>t.type==="habit" && !(hideDoneAll() && isDone(t.id,todayKey())));
@@ -4043,8 +4112,8 @@ function render(){
     const cnt7=cl2.filter(l=>inRange(l.date,k7)).length;
     const cnt30=cl2.filter(l=>inRange(l.date,k30)).length;
     // Nach Bereich (30 Tage)
-    const typeLabel={habit:"Gewohnheiten",duty:"Pflichtaufgaben",todo:"ToDos"};
-    const byType={habit:0,duty:0,todo:0};
+    const typeLabel={habit:"Gewohnheiten",duty:"Pflichtaufgaben",burner:"Dauerbrenner",todo:"ToDos"};
+    const byType={habit:0,duty:0,burner:0,todo:0};
     logs.filter(l=>inRange(l.date,k30)).forEach(l=>{ const t=byId[l.itemId]; if(t&&byType[t.type]!=null) byType[t.type]++; });
     // Nach Projekt (30 Tage)
     const projName={}; projects.forEach(p=>projName[p.id]=p.name);
@@ -4766,7 +4835,7 @@ function openMdImport(){
 /* ============ TAGESSTRUKTUR (eigener Reiter, eigene Datei in Google Drive) ============ */
 /* Alles, was hier geplant wird, liegt ausschließlich in der Drive-Datei "Tagesstruktur.json".
    ToDos und Ziele werden nur GELESEN und als Kopie auf die Zeitleiste gelegt; es gibt keine Schreibzugriffe auf Aufgaben, Ziele, Logs oder Kalender. */
-const APP_VER = "v342";   // gleich dem Cache-Namen in sw.js, zur Kontrolle der laufenden Version
+const APP_VER = "v344";   // gleich dem Cache-Namen in sw.js, zur Kontrolle der laufenden Version
 try{document.addEventListener("DOMContentLoaded",()=>{const v=document.getElementById("appVer");if(v)v.textContent=APP_VER});const v0=document.getElementById("appVer");if(v0)v0.textContent=APP_VER}catch(e){}
 const TP_FILE = "Tagesstruktur.json";
 const TP_FS = [0.85,1,1.15,1.3,1.5,1.75];
@@ -7558,7 +7627,7 @@ function buildReport(days){
   const from=(()=>{ const d=new Date(); d.setDate(d.getDate()-(days-1)); return dateKey(d); })();
   const rel=logs.filter(l=>l.date>=from && l.date<=today);
   const fmt=(k)=>new Date(k).toLocaleDateString("de-DE",{day:"2-digit",month:"2-digit",year:"numeric"});
-  const typeLabel={habit:"Gewohnheit",duty:"Pflichtaufgabe",todo:"ToDo",goal:"Tagesziel"};
+  const typeLabel={habit:"Gewohnheit",duty:"Pflichtaufgabe",burner:"Dauerbrenner",todo:"ToDo",goal:"Tagesziel"};
 
   let out=`BERICHT ${fmt(from)} bis ${fmt(today)} (${days} Tage)\n`;
   out+=`Erstellt am ${new Date().toLocaleString("de-DE")}\n`;
@@ -7790,7 +7859,10 @@ function openQuickAdd(){
         <option value="goal">Tages-Ziel</option>
         <option value="habit">Gewohnheit</option>
         <option value="duty">Pflichtaufgabe</option>
+        <option value="burner">Dauerbrenner</option>
       </select>
+      <div id="q_prioBox" style="margin-top:10px"><label>Priorität (optional)</label>
+      <select id="q_prio" style="width:100%;padding:8px;border:1px solid var(--line);border-radius:6px;background:var(--surface2);color:var(--text)">${prioOptionsHtml("")}</select></div>
       <div class="seg" id="q_when" style="margin-top:10px">
         <button data-w="today" class="sel">Heute</button>
         <button data-w="tomorrow">Morgen</button>
@@ -7817,15 +7889,17 @@ function openQuickAdd(){
     todo:"Wird als ToDo angelegt. Details kannst du später ergänzen.",
     goal:"Wird als Tages-Ziel angelegt — erscheint an dem gewählten Tag. „Ohne Datum“ zählt als heute.",
     habit:"Wird als tägliche Gewohnheit angelegt. Das Datum spielt dabei keine Rolle.",
-    duty:"Wird als tägliche Pflichtaufgabe angelegt. Details kannst du später ergänzen."
+    duty:"Wird als tägliche Pflichtaufgabe angelegt. Details kannst du später ergänzen.",
+    burner:"Wird als Dauerbrenner angelegt: kommt nach dem Abhaken jeden Tag automatisch wieder. Das Datum spielt keine Rolle."
   };
   $("q_type").onchange=()=>{
     const qt=$("q_type").value;
     $("q_hint").textContent=HINTS[qt];
+    $("q_prioBox").style.display=(qt==="goal")?"none":"block";
   };
   $("q_cancel").onclick=()=>$("modalBg").remove();
   $("modalBg").onclick=(e)=>{ if(e.target.id==="modalBg") $("modalBg").remove(); };
-  { const pre = view==="goals"?"goal":view==="habits"?"habit":view==="duties"?"duty":""; if(pre){ $("q_type").value = pre; $("q_hint").textContent = HINTS[pre]; } }
+  { const pre = view==="goals"?"goal":view==="habits"?"habit":view==="duties"?"duty":(view==="burners"?"burner":""); if(pre){ $("q_type").value = pre; $("q_hint").textContent = HINTS[pre]; $("q_prioBox").style.display=(pre==="goal")?"none":"block"; } }
   $("q_full").onclick=()=>{
     const qt=$("q_type").value, txt=$("q_text").value.trim();
     $("modalBg").remove();
@@ -7839,7 +7913,7 @@ function openQuickAdd(){
   const quickSave=async()=>{
     const title=$("q_text").value.trim();
     if(!title){ toast("Text fehlt"); return; }
-    const qtype=$("q_type").value;
+    const qtype=$("q_type").value, qprio=($("q_prio") ? $("q_prio").value : "");
     let startDate="";
     if(when==="today") startDate=todayKey();
     else if(when==="tomorrow") startDate=nextDayKey(todayKey());
@@ -7850,7 +7924,8 @@ function openQuickAdd(){
       return;
     }
     const data={type:qtype, title, syncCalendar:false, notes:""};
-    if(qtype==="habit"){
+    data.prio=qprio;
+    if(qtype==="habit" || qtype==="burner"){
       data.scheduleType="daily"; data.startDate=todayKey();
     } else if(qtype==="duty"){
       data.scheduleType="daily"; data.startDate=startDate||todayKey();
@@ -7875,6 +7950,10 @@ function openForm(type, existing){
   let typeFields="";
   if(type==="habit"){
     typeFields=`<label>Name</label><input type="text" id="f_title" value="${esc(t.title||"")}" placeholder="z. B. 20 Min lesen">`;
+  }
+  if(type==="burner"){
+    typeFields=`<label>Dauerbrenner</label><input type="text" id="f_title" value="${esc(t.title||"")}" placeholder="z. B. Krankmeldungen prüfen">
+      <p class="muted" style="font-size:12px;margin-top:8px">Kommt nach dem Abhaken jeden Tag automatisch wieder. Für wichtige dienstliche Dinge, die nicht untergehen dürfen. Das Datum spielt keine Rolle.</p>`;
   }
   if(type==="goal"){
     typeFields=`<label>Ziel</label><input type="text" id="f_title" value="${esc(t.title||"")}" placeholder="z. B. 2 l Wasser trinken">
@@ -7908,35 +7987,45 @@ function openForm(type, existing){
         <button class="switch ${weekly?"on":""}" id="f_weekly"></button></div>`;
   }
   const sync = isEdit ? (t.syncCalendar!==false) : (type==="todo" ? false : DEFAULT_SYNC);
-  const syncToggle = (type==="goal") ? "" : `<div class="toggle-row"><div><div style="font-size:14px">In Google Calendar</div>
+  const syncToggle = (type==="goal" || type==="burner") ? "" : `<div class="toggle-row"><div><div style="font-size:14px">In Google Calendar</div>
     <div class="muted" style="font-size:12px">Termin synchronisieren</div></div>
     <button class="switch ${sync?"on":""}" id="f_sync"></button></div>`;
   const curCal = (isEdit && t.calendarId) ? t.calendarId : defaultCalId;
-  const calSelect = (type==="goal") ? "" : `<label>Kalender</label>
+  const calSelect = (type==="goal" || type==="burner") ? "" : `<label>Kalender</label>
     <select id="f_cal">${calendars.map(c=>`<option value="${esc(c.id)}" ${c.id===curCal?"selected":""}>${esc(c.summary)}</option>`).join("")}</select>`;
-  const titleTxt={habit:"Gewohnheit",duty:"Pflichtaufgabe",todo:"ToDo",goal:"Tages-Ziel"}[type];
+  const titleTxt={habit:"Gewohnheit",duty:"Pflichtaufgabe",burner:"Dauerbrenner",todo:"ToDo",goal:"Tages-Ziel"}[type];
   const categorySelect = `<label>Kategorie</label>
       <select id="f_category" style="width:100%;padding:10px;background:var(--surface2);border:1px solid var(--line);color:var(--text);border-radius:6px;margin-bottom:12px">
         <option value="habit" ${type==="habit"?"selected":""}>Gewohnheit</option>
         <option value="duty" ${type==="duty"?"selected":""}>Pflichtaufgabe</option>
+        <option value="burner" ${type==="burner"?"selected":""}>Dauerbrenner</option>
         <option value="todo" ${type==="todo"?"selected":""}>ToDo</option>
         <option value="goal" ${type==="goal"?"selected":""}>Tages-Ziel</option>
       </select>`;
   const curTag = (existing && existing.tag) ? existing.tag : "";
   const curTagL = String(curTag).split(",").map(x=>x.trim()).filter(Boolean);
+  const TAG_PRESETS = [["privat","Privat"],["job","Job"],["projekt","Projekt"],["evt","EvT"],["herder","Herder"]];
+  const curTagLl = curTagL.map(x=>x.toLowerCase());
+  const extraTags = curTagL.filter(x=>!TAG_PRESETS.some(p=>p[0]===x.toLowerCase()));   // bereits vergebene Tags außerhalb der Vorauswahl bleiben sichtbar und erhalten
   const tagSelect = (type==="goal") ? "" : `<label style="margin-top:12px">Tag</label>
-      <div class="seg" id="f_tag" style="margin-bottom:12px">
+      <div class="seg" id="f_tag" style="margin-bottom:8px;flex-wrap:wrap">
         <button data-tag="" class="${curTagL.length===0?"sel":""}">Kein Tag</button>
-        <button data-tag="privat" class="${curTagL.includes("privat")?"sel":""}">Privat</button>
-        <button data-tag="job" class="${curTagL.includes("job")?"sel":""}">Job</button>
-        <button data-tag="projekt" class="${curTagL.includes("projekt")?"sel":""}">Projekt</button>
+        ${TAG_PRESETS.map(p=>`<button data-tag="${p[0]}" class="${curTagLl.includes(p[0])?"sel":""}">${p[1]}</button>`).join("")}
+        ${extraTags.map(x=>`<button data-tag="${esc(x)}" class="sel">${esc(x)}</button>`).join("")}
+      </div>
+      <div style="display:flex;gap:6px;margin-bottom:12px">
+        <input type="text" id="f_tagfree" maxlength="30" placeholder="Eigener Tag, falls er oben fehlt" style="flex:1;min-width:0">
+        <button type="button" class="mini" id="f_tagadd">+ Tag</button>
       </div>`;
+
+  const prioSelect = (type==="goal") ? "" : `<label style="margin-top:12px">Priorität (0 bis 10, 10 ist die höchste)</label>
+      <select id="f_prio" style="width:100%;padding:10px;background:var(--surface2);border:1px solid var(--line);color:var(--text);border-radius:6px;margin-bottom:12px">${prioOptionsHtml(t.prio)}</select>`;
 
   main.insertAdjacentHTML("beforeend",
     `<div class="modal-bg" id="modalBg"><div class="modal">
       <h2>${isEdit?"Bearbeiten":"Neu: "+titleTxt}</h2>
       ${categorySelect}
-      ${typeFields}${tagSelect}${type==="todo"?`<label>Elternprojekt (Arbeitsbereich)</label><div class="muted" style="font-size:12px;margin-bottom:6px" id="f_parnow"></div><div id="f_par" style="margin-bottom:12px"></div><div id="f_kids"></div>`:""}${syncToggle}${calSelect}
+      ${typeFields}${tagSelect}${prioSelect}${type==="todo"?`<label>Elternprojekt (Arbeitsbereich)</label><div class="muted" style="font-size:12px;margin-bottom:6px" id="f_parnow"></div><div id="f_par" style="margin-bottom:12px"></div><div id="f_kids"></div>`:""}${syncToggle}${calSelect}
       <label>Notizen (optional)</label><textarea id="f_notes" placeholder="Zusätzliche Infos..." style="width:100%;min-height:60px;padding:8px;border:1px solid var(--line);border-radius:6px;font-family:inherit;resize:vertical">${esc(existing?.notes||"")}</textarea>
       <div class="modal-actions">
         <button class="btn-ghost" id="f_cancel">Abbrechen</button>
@@ -7948,25 +8037,40 @@ function openForm(type, existing){
     const newType=$("f_category").value;
     if(newType===type) return;
     const currentTitle=$("f_title") ? $("f_title").value : (t.title||"");
-    const currentTag=selectedTag;
+    addFreeTag(); const currentTag=selectedTag, currentPrio=$("f_prio") ? $("f_prio").value : (t.prio||"");
     $("modalBg").remove();
     if(existing){
-      openForm(newType, Object.assign({}, existing, {title:currentTitle, tag:currentTag, type:newType, _origType:origType}));
+      openForm(newType, Object.assign({}, existing, {title:currentTitle, tag:currentTag, prio:currentPrio, type:newType, _origType:origType}));
     } else {
-      openForm(newType, {title:currentTitle, tag:currentTag});
+      openForm(newType, {title:currentTitle, tag:currentTag, prio:currentPrio});
     }
   };
 
   let selectedTag = curTag;
   const tagEl=$("f_tag");
+  let addFreeTag = ()=>{};
   if(tagEl){
-    tagEl.querySelectorAll("button").forEach(b=>b.onclick=()=>{
-      if(b.dataset.tag===""){ tagEl.querySelectorAll("button").forEach(x=>x.classList.remove("sel")); b.classList.add("sel"); selectedTag=""; return; }
-      b.classList.toggle("sel");
+    const tagRecalc=()=>{
       const on=[...tagEl.querySelectorAll("button[data-tag]")].filter(x=>x.dataset.tag && x.classList.contains("sel")).map(x=>x.dataset.tag);
       tagEl.querySelector('button[data-tag=""]').classList.toggle("sel", on.length===0);
       selectedTag=on.join(",");
-    });
+    };
+    const bindTag=b=>{ b.onclick=()=>{
+      if(b.dataset.tag===""){ tagEl.querySelectorAll("button").forEach(x=>x.classList.remove("sel")); b.classList.add("sel"); selectedTag=""; return; }
+      b.classList.toggle("sel"); tagRecalc();
+    }; };
+    tagEl.querySelectorAll("button").forEach(bindTag);
+    /* Freitext: eigener Tag, wenn er in der Vorauswahl fehlt (klein geschrieben wie die übrigen Tags, ohne Komma) */
+    addFreeTag = ()=>{
+      const inp=$("f_tagfree"); if(!inp) return;
+      const v=String(inp.value||"").replace(/,/g," ").replace(/\s+/g," ").trim().toLowerCase().slice(0,30);
+      inp.value=""; if(!v) return;
+      let b=[...tagEl.querySelectorAll("button[data-tag]")].find(x=>x.dataset.tag.toLowerCase()===v);
+      if(!b){ b=document.createElement("button"); b.dataset.tag=v; b.textContent=v; tagEl.appendChild(b); bindTag(b); }
+      b.classList.add("sel"); tagRecalc();
+    };
+    if($("f_tagadd")) $("f_tagadd").onclick=addFreeTag;
+    if($("f_tagfree")) $("f_tagfree").onkeydown=e=>{ if(e.key==="Enter"){ e.preventDefault(); e.stopPropagation(); addFreeTag(); } };
   }
 
   let parentSel = null;
@@ -8025,6 +8129,7 @@ function openForm(type, existing){
     }
     const data={type, title, syncCalendar: syncBtn ? syncBtn.classList.contains("on") : false};
     if(type==="habit"){ data.scheduleType="daily"; data.startDate=t.startDate||todayKey(); }
+    if(type==="burner"){ data.scheduleType="daily"; data.startDate=t.startDate||todayKey(); data.syncCalendar=false; }
     if(type==="duty"){ 
       const onceBtn=$("f_once");
       data.scheduleType=onceBtn && onceBtn.classList.contains("on")?"once":segSel.v; 
@@ -8035,7 +8140,9 @@ function openForm(type, existing){
       data.scheduleType=weeklyBtn.classList.contains("on")?"weekly":"once";
       const wd=parseDate(data.startDate); data.weekday=wd?String(wd.getDay()):""; }
     const ft=$("f_time"); if(ft && ft.value) data.startTime=ft.value;
+    addFreeTag();   // noch nicht bestätigter Freitext-Tag geht nicht verloren
     data.tag=selectedTag||"";
+    data.prio=$("f_prio") ? $("f_prio").value : "";
     const cs=$("f_cal"); if(cs) data.calendarId=cs.value;
     const fn=$("f_notes"); if(fn && fn.value.trim()) data.notes=fn.value.trim();
     $("modalBg").remove();
@@ -9381,7 +9488,7 @@ function openDoneList(){
     <p class="muted" style="font-size:13px;margin-bottom:8px">Die letzten 40 Erledigungen. „Öffnen“ nimmt den Haken zurück. Ziele und Google-Aufgaben reichen sieben Tage zurück.</p>
     <div class="ws-implist" id="dl_list"><div class="muted center" style="padding:14px">Lade …</div></div>
     <div class="modal-actions"><button class="btn-primary" id="dl_close">Schließen</button></div></div></div>`);
-  const kinds = {todo:"ToDo", habit:"Gewohnheit", duty:"Pflicht"};
+  const kinds = {todo:"ToDo", habit:"Gewohnheit", duty:"Pflicht", burner:"Dauerbrenner"};
   const fmt = iso=>{ const d = new Date(iso); return isNaN(d) ? "" : d.toLocaleDateString("de-DE",{weekday:"short",day:"2-digit",month:"2-digit"})+" "+d.toLocaleTimeString("de-DE",{hour:"2-digit",minute:"2-digit"}); };
   let rows = [], gErr = false;
   const load = async ()=>{
@@ -12414,7 +12521,7 @@ function wsOpenTagMenu(docId, kind, id){
   else { const r = wsFindNode(doc, id); obj = r ? r.node : null; }
   if(!obj) return;
   const known = []; const seen = new Set();
-  wsAllTags(wsDocs).concat(["Privat","Job","Projekt"]).forEach(t=>{ const k = wsTagKey(t); if(!seen.has(k)){ seen.add(k); known.push(t); } });
+  wsAllTags(wsDocs).concat(["Privat","Job","Projekt","EvT","Herder"]).forEach(t=>{ const k = wsTagKey(t); if(!seen.has(k)){ seen.add(k); known.push(t); } });
   const what = kind==="doc" ? "das ganze Dokument" : kind==="att" ? "diesen Anhang" : kind==="block" ? (obj.type==="heading" ? "diese Überschrift und alle Blöcke bis zur nächsten Überschrift" : "diesen Block und alles darin") : "diesen Punkt samt allen Unterpunkten und Anhängen";
   /* Einträge darunter mit eigenen Tags: auf Wunsch zurücksetzen */
   const own = [];
@@ -12579,7 +12686,7 @@ function wsOpenLinkMenu(docId, nid){
       ${att?"":wsParentBoxHtml(doc, nid)}
       <label>${att?"Titel":"Text"}</label><textarea id="wsl_text" rows="2" maxlength="2000" style="width:100%;background:#101216;border:1px solid #30343b;color:var(--text);border-radius:8px;padding:10px;font-size:16px;font-family:inherit;margin-bottom:10px;resize:vertical">${esc(att?(n.title||""):(n.text||""))}</textarea>
       <label>Tag</label><input type="text" id="wsl_tag" maxlength="140" list="wsl_tags" value="${esc(n.tag||"")}" placeholder="${esc(inhTag?"geerbt: "+inhTag+", hier weitere mit Komma":"z. B. Job, Projekt")}" style="width:100%;background:#101216;border:1px solid #30343b;color:var(--text);border-radius:8px;padding:10px;font-size:16px;font-family:inherit;margin-bottom:10px">
-      <datalist id="wsl_tags">${wsAllTags(wsDocs).concat(["Privat","Job","Projekt"]).filter((t,i,a)=>a.findIndex(x=>wsTagKey(x)===wsTagKey(t))===i).map(t=>`<option value="${esc(t)}">`).join("")}</datalist>
+      <datalist id="wsl_tags">${wsAllTags(wsDocs).concat(["Privat","Job","Projekt","EvT","Herder"]).filter((t,i,a)=>a.findIndex(x=>wsTagKey(x)===wsTagKey(t))===i).map(t=>`<option value="${esc(t)}">`).join("")}</datalist>
       <div class="toggle-row"><div><div style="font-size:14px">Erledigt</div></div><button class="switch${n.done?" on":""}" id="wsl_done"></button></div>
       ${att?"":`<div class="toggle-row"><div><div style="font-size:14px">Ausblenden</div><div class="muted" style="font-size:12px">Nur sichtbar, wenn Ausgeblendete gezeigt werden</div></div><button class="switch${n.hid?" on":""}" id="wsl_hid"></button></div>`}
       ${kindRow}
@@ -14743,7 +14850,8 @@ function foItems(){
   goalTasks.forEach(g=>add({ref:"goal:"+g.id, group:"goal", title:g.title||"(ohne Titel)", done:!!g.completed, tags:foGoalTags(g.id), taggable:true, card:goalTaskCard(g,false)}));
   sorted.filter(t=>t.type==="todo").forEach(t=>add({ref:"task:"+t.id, group:"todo", title:t.title||"(ohne Titel)", done:isEverDone(t.id), tags:foTaskTags(t), taggable:true, card:taskCard(t,{key,oneTime:true})}));
   gtasks.filter(t=>!isGoalTask(t) && !isMetaTask(t)).sort((a,b)=>(a.due||"").localeCompare(b.due||"")).forEach(t=>add({ref:"gtask:"+t.id, group:"gtask", title:t.title||"(ohne Titel)", done:false, tags:foGTagsGet(t.id), taggable:true, card:gTaskCardHtml(t,key,"#d4f1c5")}));
-  sorted.filter(t=>t.type!=="todo").forEach(t=>add({ref:"task:"+t.id, group:"hab", title:t.title||"(ohne Titel)", done:isDone(t.id,key), tags:foTaskTags(t), taggable:true, card:taskCard(t,{key,oneTime:false})}));
+  sorted.filter(t=>t.type==="burner").sort(prioCmp).forEach(t=>add({ref:"task:"+t.id, group:"burner", title:"🔥 "+(t.title||"(ohne Titel)"), done:isDone(t.id,key), tags:foTaskTags(t), taggable:true, card:burnerCard(t)}));
+  sorted.filter(t=>t.type!=="todo" && t.type!=="burner").forEach(t=>add({ref:"task:"+t.id, group:"hab", title:t.title||"(ohne Titel)", done:isDone(t.id,key), tags:foTaskTags(t), taggable:true, card:taskCard(t,{key,oneTime:false})}));
   try{ foMetaLinkItems(out); }catch(e){ logErr("stumm", e); }
   try{ foApplyLinks(out); }catch(e){ logErr("stumm", e); }
   const byRef = new Map(out.map(x=>[x.ref,x]));
@@ -14754,7 +14862,7 @@ function foItems(){
   }
   return out;
 }
-const FO_GROUPS = {meta:META_ICON+" Metaprojekte", goal:"🎯 Tagesziele", todo:"📝 ToDos heute", gtask:"⭐ Wichtige Termine", hab:"🔁 Gewohnheiten & Pflicht"};
+const FO_GROUPS = {burner:"🔥 Dauerbrenner", meta:META_ICON+" Metaprojekte", goal:"🎯 Tagesziele", todo:"📝 ToDos heute", gtask:"⭐ Wichtige Termine", hab:"🔁 Gewohnheiten & Pflicht"};
 /* aktuelle Fokus-Aufgabe: die gewählte, solange sie offen ist, sonst die nächste offene */
 function foCurrent(items){
   items = items || foItems();
@@ -14770,6 +14878,7 @@ function foEdit(ref){
   try{
     if(kind==="meta" || kind==="sub"){ wsEditNode(id); return; }
     if(kind==="gtask"){ gtEditOpen(id); return; }
+    if(kind==="task"){ const bt = tasks.find(q=>q.id===id); if(bt && bt.type!=="todo"){ openForm(bt.type, bt); return; } }
     if(kind==="task" || kind==="goal"){
       const hit = wsEnsureTaskNode(kind==="goal" ? "goal" : "todo", id);
       if(hit){ wsOpenLinkMenu(hit.doc.id, hit.node.id); return; }
@@ -15317,7 +15426,7 @@ async function logbookLoad(){
   if(view==="log") render();
 }
 function lbRows(){
-  const since = Date.now()-30*86400000, kinds = {todo:["ToDo","✅"], habit:["Gewohnheit","🔁"], duty:["Pflicht","📌"]}, rows = [];
+  const since = Date.now()-30*86400000, kinds = {todo:["ToDo","✅"], habit:["Gewohnheit","🔁"], duty:["Pflicht","📌"], burner:["Dauerbrenner","🔥"]}, rows = [];
   logs.forEach(l=>{
     if(!l.doneAt || String(l.itemId).startsWith("gt_")) return;
     const t = tasks.find(x=>x.id===l.itemId); if(!t) return;
@@ -15334,7 +15443,7 @@ function lbDayLabel(k){
   const d = parseDate(k); return d ? d.toLocaleDateString("de-DE",{weekday:"long", day:"numeric", month:"long"}) : k;
 }
 function lbPraise(n){ return n===0 ? "Noch nichts abgehakt. Der erste Schritt zählt." : n<=2 ? "Guter Start, weiter so." : n<=5 ? "Stark, du bist im Fluss." : n<=9 ? "Wow, das war ein produktiver Tag." : "Unglaublich, was du geschafft hast."; }
-const LB_KC = {"ToDo":"#60a5fa","Gewohnheit":"#4ade80","Pflicht":"#f59e0b","Tagesziel":"#f472b6","Google-Aufgabe":"#a78bfa","Aufgabe":"#9aa3b2"};
+const LB_KC = {"ToDo":"#60a5fa","Gewohnheit":"#4ade80","Pflicht":"#f59e0b","Dauerbrenner":"#fb923c","Tagesziel":"#f472b6","Google-Aufgabe":"#a78bfa","Aufgabe":"#9aa3b2"};
 function lbChartsHtml(rows, byDay){
   const kinds = Object.keys(LB_KC), dk = i=>dateKey(new Date(Date.now()-i*864e5));
   const cnt = k=>{ const o = {}; (byDay.get(k)||[]).forEach(r=>{ o[r.label] = (o[r.label]||0)+1; }); return o; };
@@ -15511,7 +15620,12 @@ $("fab").addEventListener("click",()=>{
   }
   if(view==="distractions") return openDistractionForm();
   if(view==="notes") return openNoteForm();
-  openForm(view==="habits"?"habit":view==="duties"?"duty":"todo");
+  openForm(view==="habits"?"habit":view==="duties"?"duty":view==="burners"?"burner":"todo");
+});
+/* Priorität direkt in der Liste ändern (Listen Prioritäten und Dauerbrenner) */
+main.addEventListener("change",e=>{
+  const ps=e.target.closest && e.target.closest("[data-prio-set]");
+  if(ps){ updateTask(ps.dataset.prioSet, {prio:ps.value}).catch(err=>{ logErr("Priorität", err); toast("Priorität nicht gespeichert"); }); }
 });
 main.addEventListener("click",e=>{
   const tg=e.target.closest("[data-toggle]"); if(tg){ toggleDone(tg.dataset.toggle, tg.dataset.key); return; }

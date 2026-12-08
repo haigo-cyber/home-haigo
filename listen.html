@@ -102,7 +102,7 @@ th input.thin{font:inherit;font-size:13px;font-weight:600;color:var(--mut);borde
 <body>
 <div class="app">
 <aside class="side" id="side" aria-label="Seitenleiste">
- <div class="brand"><div class="logo"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01"/></svg></div><div><b>Seifferts Listen</b><span class="ver">Version 1.0</span></div></div>
+ <div class="brand"><div class="logo"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01"/></svg></div><div><b>Seifferts Listen</b><span class="ver">Version 1.7</span></div></div>
  <nav id="nav" aria-label="Hauptmenü"></nav>
  <div class="sidefoot" id="sidefoot"></div>
 </aside>
@@ -267,7 +267,7 @@ function upd(id,k,v,el){const l=curList(),e=find(id);if(!e)return;
 function delEntry(id){const l=curList(),e=find(id);if(!e||!confirm('Eintrag löschen?'))return;e.del=true;e.mod=Date.now();touchL(l);tbody();$('#tabs').innerHTML=tabsHtml()}
 
 /* ---- Bericht ---- */
-function repState(){if(!ui.rep)ui.rep={sel:null,from:'',to:'',grp:'keine',links:true};const r=ui.rep,ids=lists().map(l=>l.id);if(!r.sel)r.sel=[];r.sel=r.sel.filter(i=>ids.includes(i));return r}
+function repState(){if(!ui.rep)ui.rep={title:false,sel:null,from:'',to:'',grp:'keine',links:true};const r=ui.rep,ids=lists().map(l=>l.id);if(!r.sel)r.sel=[];r.sel=r.sel.filter(i=>ids.includes(i));return r}
 function repPreset(p){const r=repState(),n=new Date(),y=n.getFullYear(),m=n.getMonth();
  if(p==='monat'){r.from=isoOf(new Date(y,m,1));r.to=isoOf(new Date(y,m+1,0))}else if(p==='vormonat'){r.from=isoOf(new Date(y,m-1,1));r.to=isoOf(new Date(y,m,0))}
  else if(p==='jahr'){r.from=y+'-01-01';r.to=y+'-12-31'}else if(p==='vorjahr'){r.from=(y-1)+'-01-01';r.to=(y-1)+'-12-31'}else{r.from=r.to=''}render()}
@@ -278,7 +278,7 @@ function repData(){const r=repState();return lists().filter(l=>r.sel.includes(l.
 function grpKey(e,g){if(!e.date)return'ohne Datum';return g==='jahr'?e.date.slice(0,4):MN[+e.date.slice(5,7)-1]+' '+e.date.slice(0,4)}
 function repHtml(){const r=repState(),data=repData();let tot=0,tn=0,h='';
  const per=r.from||r.to?`Zeitraum: ${r.from?fmtD(r.from):'Anfang'} bis ${r.to?fmtD(r.to):'heute offen'}`:'Alle Einträge';
- h+=`<h2 class="rtitle">${esc(R.rep.title||'Listenbericht')}</h2>${R.rep.sub?`<p class="rsub">${esc(R.rep.sub).replace(/\n/g,'<br>')}</p>`:''}<p class="mut">${esc(per)} · erstellt am ${fmtD(todayIso())}</p>`;
+ h+=`${r.title?`<h2 class="rtitle">${esc(R.rep.title||'Listenbericht')}</h2>${R.rep.sub?`<p class="rsub">${esc(R.rep.sub).replace(/\n/g,'<br>')}</p>`:''}`:''}<p class="mut">${esc(per)} · erstellt am ${fmtD(todayIso())}</p>`;
  data.forEach(({l,es})=>{const cols=colsOf(l).filter(k=>k!=='link'||r.links),nc=cols.filter(k=>isNum(l,k)),n=cols.length;
   h+=`<h3>${esc(l.name)}${l.link&&r.links?` <small class="mut">${esc(l.link)}</small>`:''}</h3><table class="lt rt"><thead><tr>${cols.map(k=>`<th class="${isNum(l,k)?'n':''}">${esc(colName(l,k))}</th>`).join('')}</tr></thead><tbody>`;
   const row=e=>`<tr>${cols.map(k=>`<td class="${isNum(l,k)?'n':''}">${esc(ctext(l,e,k))}</td>`).join('')}</tr>`;
@@ -294,11 +294,12 @@ function repHtml(){const r=repState(),data=repData();let tot=0,tn=0,h='';
  if(!data.length)h+='<p class="mut">Keine Liste gewählt. Oben die gewünschten Listen anklicken.</p>';return h}
 function repUpdate(){const el=$('#rep');if(el)el.innerHTML=repHtml()}
 function vBericht(){const r=repState(),ls=lists();
- $('#main').innerHTML=`<div class="card noprint"><h2>Bericht</h2><div class="row" style="margin-bottom:8px"><div><label>Titel des Berichts (steht oben im Bericht und im Dateinamen)</label><input value="${esc(R.rep.title)}" placeholder="Listenbericht" onchange="setRep('title',this.value)"></div><div><label>Zusatzzeilen unter dem Titel (zum Beispiel Aktenzeichen, Adressat, Zweck)</label><textarea rows="2" onchange="setRep('sub',this.value)">${esc(R.rep.sub)}</textarea></div></div>${ls.length?`<div class="chk">${ls.map(l=>`<label><input type="checkbox" ${r.sel.includes(l.id)?'checked':''} onchange="repSel('${l.id}',this.checked)"> ${esc(l.name)}</label>`).join('')}<button class="g s" onclick="repAll(true)">Alle</button><button class="g s" onclick="repAll(false)">Keine</button></div>
+ $('#main').innerHTML=`<div class="card noprint"><h2>Bericht</h2><div class="row" style="margin-bottom:8px"><div><label>Titel des Berichts (steht im Dateinamen, oben im Bericht nur mit Haken)</label><input value="${esc(R.rep.title)}" placeholder="Listenbericht" onchange="setRep('title',this.value)"></div><div><label>Zusatzzeilen unter dem Titel (zum Beispiel Aktenzeichen, Adressat, Zweck)</label><textarea rows="2" onchange="setRep('sub',this.value)">${esc(R.rep.sub)}</textarea></div></div>${ls.length?`<div class="chk">${ls.map(l=>`<label><input type="checkbox" ${r.sel.includes(l.id)?'checked':''} onchange="repSel('${l.id}',this.checked)"> ${esc(l.name)}</label>`).join('')}<button class="g s" onclick="repAll(true)">Alle</button><button class="g s" onclick="repAll(false)">Keine</button></div>
  <div class="bar" style="margin-top:8px"><label style="margin:0">von</label><input type="date" value="${r.from}" onchange="ui.rep.from=this.value;repUpdate()"><label style="margin:0">bis</label><input type="date" value="${r.to}" onchange="ui.rep.to=this.value;repUpdate()">
  <button class="g s" onclick="repPreset('monat')">Dieser Monat</button><button class="g s" onclick="repPreset('vormonat')">Vormonat</button><button class="g s" onclick="repPreset('jahr')">Dieses Jahr</button><button class="g s" onclick="repPreset('vorjahr')">Vorjahr</button><button class="g s" onclick="repPreset('')">Alles</button></div>
  <div class="bar"><label style="margin:0">Zwischensummen</label><select onchange="ui.rep.grp=this.value;repUpdate()"><option value="keine" ${r.grp==='keine'?'selected':''}>keine</option><option value="monat" ${r.grp==='monat'?'selected':''}>je Monat</option><option value="jahr" ${r.grp==='jahr'?'selected':''}>je Jahr</option></select>
  <label style="margin:0"><input type="checkbox" style="width:auto" ${r.links?'checked':''} onchange="ui.rep.links=this.checked;repUpdate()"> Links im Bericht</label>
+ <label style="margin:0"><input type="checkbox" style="width:auto" ${r.title?'checked':''} onchange="ui.rep.title=this.checked;repUpdate()"> Titel und Zusatzzeilen oben im Bericht</label>
  <button class="b" onclick="window.print()">Drucken oder als PDF</button><button class="g" onclick="repCsv()">Als CSV-Datei (Excel)</button></div>`:'<p class="mut">Es gibt noch keine Liste.</p>'}</div><div class="card" id="rep">${repHtml()}</div>`}
 function setRep(k,v){R.rep[k]=v.trim();save();repUpdate()}
 function repAll(on){const r=repState();r.sel=on?lists().map(l=>l.id):[];render()}

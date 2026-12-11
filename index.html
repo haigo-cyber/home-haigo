@@ -1597,7 +1597,7 @@ const SCOPES = [
 ].join(" ");
 const SHEET_NAME = "ToDo App Data";
 const DEFAULT_SYNC = true;          // Kalender-Sync standardmäßig AN
-const TASK_COLS = ["id","type","title","scheduleType","startDate","weekday","syncCalendar","calendarEventId","notes","createdAt","archived","calendarId","startTime","projectId","tag","fromId","fromDay","prio"];
+const TASK_COLS = ["id","type","title","scheduleType","startDate","weekday","syncCalendar","calendarEventId","notes","createdAt","archived","calendarId","startTime","projectId","tag","fromId","fromDay","prio","kStage","kBegun","kWork","kDone"];
 const LOG_COLS  = ["itemId","date","doneAt"];
 const WEEKDAYS  = ["Sonntag","Montag","Dienstag","Mittwoch","Donnerstag","Freitag","Samstag"];
 
@@ -1678,6 +1678,7 @@ function setSync(state){ const d=$("syncDot"); d.className="dot"+(state==="on"?"
 function isDue(task, date){
   if(task.archived) return false;
   if(task.type==="habit" || task.type==="burner") return true;      // Gewohnheit und Dauerbrenner sind an jedem Kalendertag fällig
+  if(task.type==="short"){ const s0=parseDate(task.startDate); return !s0 || diffDays(s0,date)>=0; }   // Kurzläufer: jeden Tag bis zum Abschluss (optional erst ab Datum)
   if(task.type==="todo" && !task.startDate) return true; // Todo ohne Termin ist immer fällig
   const start=parseDate(task.startDate); if(!start) return false;
   const d=diffDays(start,date); if(d<0) return false;
@@ -1759,6 +1760,7 @@ function deadlineLabel(days){
 function scheduleLabel(t){
   const timeStr=t.startTime?` · ${t.startTime} Uhr`:"";
   if(t.type==="habit" || t.type==="burner") return "täglich";
+  if(t.type==="short") return "Kurzläufer"+(t.startDate?` · ab ${t.startDate}`:"");
   if(t.type==="duty"){
     return {daily:"täglich",every2days:"alle 2 Tage",weekly:"wöchentlich"}[t.scheduleType]||t.scheduleType
       + (t.startDate?` · ab ${t.startDate}`:"") + timeStr;
@@ -3179,7 +3181,7 @@ function prioBadge(t){
 function prioCmp(a,b){
   const pa=prioOf(a), pb=prioOf(b);
   if(pa!==pb){ if(pa==null) return 1; if(pb==null) return -1; return pb-pa; }
-  const ba=a.type==="burner"?0:1, bb=b.type==="burner"?0:1; if(ba!==bb) return ba-bb;
+  const rk=t=>t.type==="burner"?0:t.type==="short"?1:2, ba=rk(a), bb=rk(b); if(ba!==bb) return ba-bb;
   return String(a.title||"").localeCompare(String(b.title||""),"de");
 }
 function prioOptionsHtml(cur){
@@ -3208,6 +3210,80 @@ function burnerCard(t){
       <button class="mini" data-del="${t.id}">🗑</button>
     </div>
   </div>`;
+}
+/* ---- Kurzläufer (seit v346) ----
+   Befristete, meist dienstliche Vorhaben, die in Stufen abgearbeitet werden. Stehen direkt unter den Dauerbrennern (Heute, Fokus, Prioritäten) und haben eine Priorität.
+   A begonnen: kStage "begonnen", kBegun = Datum (nochmal tippen nimmt es zurück, solange noch nicht daran gearbeitet wurde).
+   B dran gearbeitet: mehrfach tippbar, jedes Tippen hängt das Datum an kWork an. Das erste Tippen des Tages schreibt einen Eintrag ins Protokoll (Blatt Log):
+     damit ist der Kurzläufer für heute erledigt und liegt am nächsten Tag automatisch wieder vor (Wiedervorlage).
+   C abschließen: kStage "fertig", kDone = Datum, archived true (Archiv in Listen, Kurzläufer; dort wieder zu öffnen).
+   Kurzläufer mit Tag EvT, Herder oder Job liest Seifferts Zeit aus dem Blatt Tasks (Spalten kStage bis kDone) und zeigt sie bei der Arbeitszeit. */
+function klWork(t){ return String(t.kWork||"").split(",").map(x=>x.trim()).filter(x=>/^\d{4}-\d{2}-\d{2}$/.test(x)); }
+function klStage(t){ return t.archived ? "fertig" : (["begonnen","dran","fertig"].includes(t.kStage) ? t.kStage : ""); }
+function klFmt(k){ const d=parseDate(k); return d ? d.toLocaleDateString("de-DE",{day:"numeric",month:"short"}) : ""; }
+const KL_TAGS={privat:["Privat","#93c5fd"], job:["Job","#fca5a5"], projekt:["Projekt","#fcd34d"], evt:["EvT","#fdba74"], herder:["Herder","#86efac"]};
+function klTagBadges(t){ return foTaskTags(t).map(x=>{ const v=KL_TAGS[x]; return `<span class="badge" style="background:${v?v[1]:"#e5e7eb"};color:#000">${esc(v?v[0]:x)}</span>`; }).join(""); }
+function klIsJob(t){ return foTaskTags(t).some(x=>x==="evt"||x==="herder"||x==="job"); }
+function shortCard(t){
+  const st=klStage(t), w=klWork(t), k=todayKey(), wt=w.filter(x=>x===k).length, today=isDone(t.id,k);
+  const cleanNotes=(t.notes||"").trim();
+  const notes=cleanNotes?`<details class="note-detail"><summary style="color:#000">📝 ${cleanNotes.length} Zeichen</summary><div class="note-text" style="color:#000">${esc(cleanNotes)}</div></details>`:'';
+  const btn=(on,attr,label,title)=>`<button class="mini" ${attr} title="${title}" style="${on?"background:#0ea5e9;color:#fff;border-color:#0ea5e9;":""}">${label}</button>`;
+  let info;
+  if(st==="fertig") info=`abgeschlossen${t.kDone?" am "+klFmt(t.kDone):""}${w.length?" · "+w.length+"× dran gearbeitet":""}`;
+  else if(st==="") info="noch nicht begonnen";
+  else info=`begonnen${t.kBegun?" am "+klFmt(t.kBegun):""}${w.length?" · "+w.length+"× dran gearbeitet":""}${wt?` · heute ${wt}× · Wiedervorlage morgen`:(w.length?" · zuletzt "+klFmt(w[w.length-1]):"")}`;
+  if(t.startDate && t.startDate>k && st!=="fertig") info+=" · ab "+klFmt(t.startDate);
+  const steps = st==="fertig"
+    ? `<button class="mini" data-kl="r" data-id="${t.id}" title="Aus dem Archiv holen und wieder öffnen">↩ Wieder öffnen</button>`
+    : btn(st!=="", `data-kl="a" data-id="${t.id}"`, (st!==""?"✓ ":"")+"A begonnen", st===""?"Als begonnen markieren":"Begonnen (nochmal tippen nimmt es zurück, solange noch nicht dran gearbeitet wurde)")
+      + btn(wt>0, `data-kl="b" data-id="${t.id}"`, "B dran gearbeitet"+(wt?` (${wt}×)`:""), "Heute dran gearbeitet (mehrfach möglich). Liegt morgen wieder vor.")
+      + (wt?`<button class="mini" data-kl="u" data-id="${t.id}" title="Letztes „dran gearbeitet“ von heute zurücknehmen">−1</button>`:"")
+      + `<button class="mini" data-kl="c" data-id="${t.id}" title="Endgültig abschließen und archivieren">C abschließen</button>`;
+  return `<div class="card${today&&st!=="fertig"?' done':''}" data-klcard="${t.id}" style="border-left:5px solid #0ea5e9${st==="fertig"?";opacity:.7":""}">
+    <div class="body">
+      <div class="title" style="color:#000">🏃 ${esc(t.title)}</div>
+      <div class="sub" style="color:#000">${prioBadge(t)}${klTagBadges(t)}<span>Kurzläufer · ${info}</span></div>
+      <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px">${steps}</div>
+      ${notes}
+    </div>
+    <div class="row-actions">
+      <button class="mini" data-edit="${t.id}">Bearb.</button>
+      <button class="mini" data-del="${t.id}">🗑</button>
+    </div>
+  </div>`;
+}
+async function klAct(id, act){
+  const t=tasks.find(x=>x.id===id); if(!t) return;
+  const k=todayKey(), st=klStage(t), w=klWork(t);
+  let logChg=false;
+  const logOn=()=>{ if(!isDone(id,k)){ logs.push({itemId:id,date:k,doneAt:new Date().toISOString()}); logChg=true; } };
+  const logOff=()=>{ if(isDone(id,k)){ logs=logs.filter(l=>!(l.itemId===id&&l.date===k)); logChg=true; } };
+  let d=null;
+  if(act==="a"){
+    if(st==="") d={kStage:"begonnen", kBegun:k};
+    else if(st==="begonnen" && !w.length) d={kStage:"", kBegun:""};
+    else { toast("Schon begonnen. Zurücknehmen geht über Bearbeiten."); return; }
+  }else if(act==="b"){
+    if(st==="fertig") return;
+    const nw=w.concat([k]).slice(-300);
+    d={kStage:"dran", kWork:nw.join(","), kBegun:t.kBegun||k}; logOn();
+  }else if(act==="u"){
+    const i=w.lastIndexOf(k); if(i<0) return;
+    const nw=w.slice(0,i).concat(w.slice(i+1));
+    d={kWork:nw.join(",")}; if(!nw.length && st==="dran") d.kStage="begonnen";
+    if(!nw.includes(k)) logOff();
+  }else if(act==="c"){
+    if(!confirm("„"+(t.title||"Kurzläufer")+"“ endgültig abschließen? Er wandert ins Archiv (Listen, Kurzläufer) und lässt sich dort wieder öffnen.")) return;
+    d={kStage:"fertig", kDone:k, archived:true, kBegun:t.kBegun||k};
+  }else if(act==="r"){
+    d={kStage:w.length?"dran":"begonnen", kDone:"", archived:false};
+  }
+  if(!d) return;
+  await updateTask(id, d);
+  if(logChg){ render(); await saveLogs(); }
+  if(act==="c") toast("Abgeschlossen und archiviert");
+  if(act==="b") toast("Dran gearbeitet. Liegt morgen wieder vor.");
 }
 function habitCard(t){
   const days=[]; const d=new Date(); d.setDate(d.getDate()-6);
@@ -3247,7 +3323,7 @@ function todayLessonsHtml(){
   if(!tp.data.lcFrom){ tp.data.lcFrom = todayKey(); tpDirty(); }
   const day = todayKey(), rows = [];
   tp.data.items.forEach(it=>tpSlots(it, day).forEach(({q,key})=>rows.push({it, q, key, o:it.occ[key]||{}})));
-  ((tp.data.jdays[day]||{}).blocks||[]).filter(tpIsZ).forEach(b=>rows.push({z:b, it:{id:"z",title:b.title,color:b.color}, q:{start:b.start, min:b.end-b.start}, key:b.id, o:{done:!!b.done, topic:b.note||""}}));   // Stunden aus Seifferts Zeit: nur Anzeige
+  ((tp.data.jdays[day]||{}).blocks||[]).filter(tpIsZ).filter(b=>!tpZaus(day, {start:b.start, min:b.end-b.start})).forEach(b=>rows.push({z:b, it:{id:"z",title:b.title,color:b.color}, q:{start:b.start, min:b.end-b.start}, key:b.id, o:{done:!!b.done, topic:b.note||""}}));   // Stunden aus Seifferts Zeit: nur Anzeige
   if(!rows.length) return "";
   rows.sort((a,b)=>a.q.start-b.q.start || String(a.it.title).localeCompare(String(b.it.title)));
   const open = rows.filter(r=>!r.o.done), done = rows.filter(r=>r.o.done);
@@ -3706,8 +3782,8 @@ const NAV_GROUPS = {
     {k:"deadlines",label:"Deadlines",v:"deadlines"},
     {k:"docs",label:"Dokumente",v:"notes",tab:"docs"},
     {k:"gantt",label:"Gantt",v:"notes",tab:"gantt"}]},
-  grp_lists:{views:["todos","goals","habits","duties","burners","prios","migrate","distractions","mlist","jlist"], items:[
-    {k:"prios",label:"Prioritäten",v:"prios"},{k:"burners",label:"Dauerbrenner",v:"burners"},
+  grp_lists:{views:["todos","goals","habits","duties","burners","shorts","prios","migrate","distractions","mlist","jlist"], items:[
+    {k:"prios",label:"Prioritäten",v:"prios"},{k:"burners",label:"Dauerbrenner",v:"burners"},{k:"shorts",label:"Kurzläufer",v:"shorts"},
     {k:"goals",label:"Ziele",v:"goals"},{k:"todos",label:"ToDos",v:"todos"},{k:"duties",label:"Pflicht",v:"duties"},
     {k:"habits",label:"Gewohnheiten",v:"habits"},{k:"migrate",label:"Offen",v:"migrate"},{k:"distractions",label:"Ablenkungen",v:"distractions"},
     {k:"mlist",label:"Metaprojekte",v:"mlist"},{k:"jlist",label:"Jobs",v:"jlist"}]},
@@ -3822,7 +3898,7 @@ function render(){
   wsTopBarUpdate();
   $("nav").querySelectorAll("button").forEach(b=>b.classList.toggle("active",b.dataset.view===navKey(view==="notes"?"plan":view)));
   setNavH();
-  const titles={focus:"Fokus",log:"Logbuch",today:"Heute",distractions:"Ablenkungen",goals:"Tages-Ziele",habits:"Gewohnheiten",duties:"Pflichtaufgaben",burners:"Dauerbrenner",prios:"Prioritäten",todos:"ToDos",migrate:"Offene Punkte",stats:"Statistik",notes:"Struktur",kalender:"Kalender",plan:"Struktur",mlist:"Metaprojekte",jlist:"Jobs",settings:"Konto"};
+  const titles={focus:"Fokus",log:"Logbuch",today:"Heute",distractions:"Ablenkungen",goals:"Tages-Ziele",habits:"Gewohnheiten",duties:"Pflichtaufgaben",burners:"Dauerbrenner",shorts:"Kurzläufer",prios:"Prioritäten",todos:"ToDos",migrate:"Offene Punkte",stats:"Statistik",notes:"Struktur",kalender:"Kalender",plan:"Struktur",mlist:"Metaprojekte",jlist:"Jobs",settings:"Konto"};
   $("hTitle").textContent=titles[view]||"ToDo";
   $("fab").style.display="none";                                              // der Plus-Knopf ist im Blitz-Knopf aufgegangen (Mehr … im Schnellformular)
   $("fabQuick").style.display=(view==="settings")?"none":"block";
@@ -3835,6 +3911,7 @@ function render(){
     const tasks=active.filter(t=>t.type!=="goal" && isDue(t,new Date()));
     const sorted=sortTasksForToday(tasks, key);
     const burnersToday = sorted.filter(t=>t.type==="burner").sort(prioCmp);
+    const shortsToday = sorted.filter(t=>t.type==="short").sort(prioCmp);
     let h=wsBriefBtnHtml()+hudHtml();
     h+=todayLessonsHtml();
     h+=wsUrgentDeadlinesHtml();
@@ -3852,6 +3929,13 @@ function render(){
       h+=openBurners.map(burnerCard).join("");
       if(!openBurners.length) h+=`<div class="muted center" style="padding:6px;font-size:13px">Alle Dauerbrenner für heute erledigt. ✓</div>`;
       else if(!hideDoneAll()) h+=burnersToday.filter(t=>isDone(t.id,key)).map(burnerCard).join("");
+    }
+    const openShorts = shortsToday.filter(t=>!isDone(t.id,key));
+    if(shortsToday.length){
+      h+=`<div class="section-title">🏃 Kurzläufer (${openShorts.length} von ${shortsToday.length} offen)</div>`;
+      h+=openShorts.map(shortCard).join("");
+      if(!openShorts.length) h+=`<div class="muted center" style="padding:6px;font-size:13px">Heute an allen Kurzläufern gearbeitet. Morgen liegen sie wieder vor. ✓</div>`;
+      if(!hideDoneAll()) h+=shortsToday.filter(t=>isDone(t.id,key)).map(shortCard).join("");
     }
     if(topProjects.length){
       h+=`<div class="section-title">Wichtige Projekte</div>`;
@@ -3891,7 +3975,7 @@ function render(){
       }
     }
     const todosToday = sorted.filter(t=>t.type==="todo");
-    const habitsAndDuties = sorted.filter(t=>t.type!=="todo" && t.type!=="burner");
+    const habitsAndDuties = sorted.filter(t=>t.type!=="todo" && t.type!=="burner" && t.type!=="short");
     const openTodos=todosToday.filter(t=>!isEverDone(t.id));
     if(openTodos.length){
       h+=`<div class="section-title">📝 ToDos heute</div>`;
@@ -3908,7 +3992,7 @@ function render(){
       }
     }
     const openHabitsAndDuties=habitsAndDuties.filter(t=>!isDone(t.id,key));
-    if(!openHabitsAndDuties.length && !openTodos.length && !openBurners.length) h+=empty("Heute nichts fällig. 🎉");
+    if(!openHabitsAndDuties.length && !openTodos.length && !openBurners.length && !openShorts.length) h+=empty("Heute nichts fällig. 🎉");
     else if(openHabitsAndDuties.length){
       h+=`<div class="section-title">Gewohnheiten &amp; Pflichtaufgaben</div>`;
       h+=openHabitsAndDuties.map(t=>taskCard(t,{key,oneTime:false})).join("");
@@ -3947,16 +4031,23 @@ function render(){
     main.innerHTML=`<div class="muted" style="padding:0 4px 10px;font-size:13px">Wichtige dienstliche Dinge, die immer wieder anfallen. Einmal abgehakt, stehen sie am nächsten Kalendertag automatisch wieder offen in Heute und im Fokus.</div>`
       +(list.length?list.map(t=>burnerCard(t)+prioSelectHtml(t)).join(""):empty("Noch keine Dauerbrenner. Mit + anlegen."));
   }
+  else if(view==="shorts"){
+    const list=active.filter(t=>t.type==="short" && !(hideDoneAll() && isDone(t.id,todayKey()))).sort(prioCmp);
+    const arch=tasks.filter(t=>t.type==="short" && t.archived).sort((a,b)=>String(b.kDone||"").localeCompare(String(a.kDone||"")));
+    main.innerHTML=`<div class="muted" style="padding:0 4px 10px;font-size:13px">Befristete Vorhaben mit drei Stufen: A begonnen, B dran gearbeitet (mehrfach, liegt am nächsten Tag wieder vor), C abschließen (ins Archiv). Mit Tag EvT, Herder oder Job erscheinen sie auch in Seifferts Zeit bei der Arbeitszeit.</div>`
+      +(list.length?list.map(t=>shortCard(t)+prioSelectHtml(t)).join(""):empty("Noch keine offenen Kurzläufer. Mit dem Blitz-Knopf anlegen (Kategorie Kurzläufer)."))
+      +(arch.length?`<details style="margin-top:14px"><summary class="section-title" style="cursor:pointer">🗄 Archiv: abgeschlossene Kurzläufer (${arch.length})</summary>${arch.map(shortCard).join("")}</details>`:"");
+  }
   else if(view==="prios"){
     const key=todayKey();
     const isD=t=>t.type==="todo" ? isEverDone(t.id) : isDone(t.id,key);
-    const cand=active.filter(t=>t.type==="burner" || prioOf(t)!=null);
+    const cand=active.filter(t=>t.type==="burner" || t.type==="short" || prioOf(t)!=null);
     const open=cand.filter(t=>!isD(t)).sort(prioCmp), done=hideDoneAll()?[]:cand.filter(isD).sort(prioCmp);
-    const cardOf=t=>(t.type==="burner"?burnerCard(t):t.type==="habit"?habitCard(t):taskCard(t,{showCheck:true,key,oneTime:t.type==="todo"}))+prioSelectHtml(t);
-    let h=`<div class="muted" style="padding:0 4px 10px;font-size:13px">Alle offenen Einträge mit Priorität, die wichtigste (10) zuerst, dazu alle Dauerbrenner, auch ohne Priorität. Die Priorität lässt sich hier direkt ändern.</div>`;
+    const cardOf=t=>(t.type==="burner"?burnerCard(t):t.type==="short"?shortCard(t):t.type==="habit"?habitCard(t):taskCard(t,{showCheck:true,key,oneTime:t.type==="todo"}))+prioSelectHtml(t);
+    let h=`<div class="muted" style="padding:0 4px 10px;font-size:13px">Alle offenen Einträge mit Priorität, die wichtigste (10) zuerst, dazu alle Dauerbrenner und Kurzläufer, auch ohne Priorität. Die Priorität lässt sich hier direkt ändern.</div>`;
     let last="#";
-    open.forEach(t=>{ const p=prioOf(t), g=p==null?"":String(p); if(g!==last){ last=g; h+=`<div class="section-title">${p==null?"Ohne Priorität (Dauerbrenner)":"Priorität "+p}</div>`; } h+=cardOf(t); });
-    if(done.length){ h+=`<div class="section-title">Erledigt</div>`+done.map(cardOf).join(""); }
+    open.forEach(t=>{ const p=prioOf(t), g=p==null?"":String(p); if(g!==last){ last=g; h+=`<div class="section-title">${p==null?"Ohne Priorität (Dauerbrenner und Kurzläufer)":"Priorität "+p}</div>`; } h+=cardOf(t); });
+    if(done.length){ h+=`<div class="section-title">Erledigt (Kurzläufer: heute dran gearbeitet)</div>`+done.map(cardOf).join(""); }
     main.innerHTML=(open.length||done.length)?h:`<div class="muted" style="padding:0 4px 10px;font-size:13px">Alle offenen Einträge mit Priorität stehen hier, die wichtigste zuerst.</div>`+empty("Noch nichts mit Priorität. Bei einem Eintrag über Bearbeiten eine Priorität von 0 bis 10 wählen.");
   }
   else if(view==="habits"){
@@ -4112,8 +4203,8 @@ function render(){
     const cnt7=cl2.filter(l=>inRange(l.date,k7)).length;
     const cnt30=cl2.filter(l=>inRange(l.date,k30)).length;
     // Nach Bereich (30 Tage)
-    const typeLabel={habit:"Gewohnheiten",duty:"Pflichtaufgaben",burner:"Dauerbrenner",todo:"ToDos"};
-    const byType={habit:0,duty:0,burner:0,todo:0};
+    const typeLabel={habit:"Gewohnheiten",duty:"Pflichtaufgaben",burner:"Dauerbrenner",short:"Kurzläufer",todo:"ToDos"};
+    const byType={habit:0,duty:0,burner:0,short:0,todo:0};
     logs.filter(l=>inRange(l.date,k30)).forEach(l=>{ const t=byId[l.itemId]; if(t&&byType[t.type]!=null) byType[t.type]++; });
     // Nach Projekt (30 Tage)
     const projName={}; projects.forEach(p=>projName[p.id]=p.name);
@@ -4835,7 +4926,7 @@ function openMdImport(){
 /* ============ TAGESSTRUKTUR (eigener Reiter, eigene Datei in Google Drive) ============ */
 /* Alles, was hier geplant wird, liegt ausschließlich in der Drive-Datei "Tagesstruktur.json".
    ToDos und Ziele werden nur GELESEN und als Kopie auf die Zeitleiste gelegt; es gibt keine Schreibzugriffe auf Aufgaben, Ziele, Logs oder Kalender. */
-const APP_VER = "v344";   // gleich dem Cache-Namen in sw.js, zur Kontrolle der laufenden Version
+const APP_VER = "v346";   // gleich dem Cache-Namen in sw.js, zur Kontrolle der laufenden Version
 try{document.addEventListener("DOMContentLoaded",()=>{const v=document.getElementById("appVer");if(v)v.textContent=APP_VER});const v0=document.getElementById("appVer");if(v0)v0.textContent=APP_VER}catch(e){}
 const TP_FILE = "Tagesstruktur.json";
 const TP_FS = [0.85,1,1.15,1.3,1.5,1.75];
@@ -4931,7 +5022,8 @@ function tpSlotsAll(it, day){
   const wt = tpWeekType(day);
   return r.slots.filter(x=>x.wd===d.getDay() && (!wt || !x.w || x.w===wt)).sort((a,b)=>a.start-b.start).map(q=>{
     const br = tpBreakFor(day, q);
-    return {q, key:tpSlotKey(day,q), skip: br ? br.label : (isk ? (isk.label||"Ausfall") : "")};
+    const za = tpZaus(day, q);
+    return {q, key:tpSlotKey(day,q), skip: br ? br.label : za ? za : (isk ? (isk.label||"Ausfall") : "")};
   });
 }
 function tpSlots(it, day){ return tpSlotsAll(it, day).filter(x=>!x.skip); }
@@ -7627,7 +7719,7 @@ function buildReport(days){
   const from=(()=>{ const d=new Date(); d.setDate(d.getDate()-(days-1)); return dateKey(d); })();
   const rel=logs.filter(l=>l.date>=from && l.date<=today);
   const fmt=(k)=>new Date(k).toLocaleDateString("de-DE",{day:"2-digit",month:"2-digit",year:"numeric"});
-  const typeLabel={habit:"Gewohnheit",duty:"Pflichtaufgabe",burner:"Dauerbrenner",todo:"ToDo",goal:"Tagesziel"};
+  const typeLabel={habit:"Gewohnheit",duty:"Pflichtaufgabe",burner:"Dauerbrenner",short:"Kurzläufer",todo:"ToDo",goal:"Tagesziel"};
 
   let out=`BERICHT ${fmt(from)} bis ${fmt(today)} (${days} Tage)\n`;
   out+=`Erstellt am ${new Date().toLocaleString("de-DE")}\n`;
@@ -7860,7 +7952,10 @@ function openQuickAdd(){
         <option value="habit">Gewohnheit</option>
         <option value="duty">Pflichtaufgabe</option>
         <option value="burner">Dauerbrenner</option>
+        <option value="short">Kurzläufer</option>
       </select>
+      <div id="q_tagBox" style="margin-top:10px;display:none"><label>Tag (EvT, Herder oder Job gehen auch an Seifferts Zeit)</label>
+      <select id="q_tag" style="width:100%;padding:8px;border:1px solid var(--line);border-radius:6px;background:var(--surface2);color:var(--text)"><option value="">Kein Tag</option><option value="evt">EvT</option><option value="herder">Herder</option><option value="job">Job</option><option value="projekt">Projekt</option><option value="privat">Privat</option></select></div>
       <div id="q_prioBox" style="margin-top:10px"><label>Priorität (optional)</label>
       <select id="q_prio" style="width:100%;padding:8px;border:1px solid var(--line);border-radius:6px;background:var(--surface2);color:var(--text)">${prioOptionsHtml("")}</select></div>
       <div class="seg" id="q_when" style="margin-top:10px">
@@ -7890,16 +7985,18 @@ function openQuickAdd(){
     goal:"Wird als Tages-Ziel angelegt — erscheint an dem gewählten Tag. „Ohne Datum“ zählt als heute.",
     habit:"Wird als tägliche Gewohnheit angelegt. Das Datum spielt dabei keine Rolle.",
     duty:"Wird als tägliche Pflichtaufgabe angelegt. Details kannst du später ergänzen.",
-    burner:"Wird als Dauerbrenner angelegt: kommt nach dem Abhaken jeden Tag automatisch wieder. Das Datum spielt keine Rolle."
+    burner:"Wird als Dauerbrenner angelegt: kommt nach dem Abhaken jeden Tag automatisch wieder. Das Datum spielt keine Rolle.",
+    short:"Wird als Kurzläufer angelegt: steht direkt unter den Dauerbrennern, bis er abgeschlossen ist. Morgen oder Datum wählen legt fest, ab wann er erscheint."
   };
   $("q_type").onchange=()=>{
     const qt=$("q_type").value;
     $("q_hint").textContent=HINTS[qt];
     $("q_prioBox").style.display=(qt==="goal")?"none":"block";
+    $("q_tagBox").style.display=(qt==="short")?"block":"none";
   };
   $("q_cancel").onclick=()=>$("modalBg").remove();
   $("modalBg").onclick=(e)=>{ if(e.target.id==="modalBg") $("modalBg").remove(); };
-  { const pre = view==="goals"?"goal":view==="habits"?"habit":view==="duties"?"duty":(view==="burners"?"burner":""); if(pre){ $("q_type").value = pre; $("q_hint").textContent = HINTS[pre]; $("q_prioBox").style.display=(pre==="goal")?"none":"block"; } }
+  { const pre = view==="goals"?"goal":view==="habits"?"habit":view==="duties"?"duty":(view==="burners"?"burner":view==="shorts"?"short":""); if(pre){ $("q_type").value = pre; $("q_hint").textContent = HINTS[pre]; $("q_prioBox").style.display=(pre==="goal")?"none":"block"; $("q_tagBox").style.display=(pre==="short")?"block":"none"; } }
   $("q_full").onclick=()=>{
     const qt=$("q_type").value, txt=$("q_text").value.trim();
     $("modalBg").remove();
@@ -7914,6 +8011,7 @@ function openQuickAdd(){
     const title=$("q_text").value.trim();
     if(!title){ toast("Text fehlt"); return; }
     const qtype=$("q_type").value, qprio=($("q_prio") ? $("q_prio").value : "");
+    const qtag=($("q_tag") ? $("q_tag").value : "");
     let startDate="";
     if(when==="today") startDate=todayKey();
     else if(when==="tomorrow") startDate=nextDayKey(todayKey());
@@ -7927,6 +8025,8 @@ function openQuickAdd(){
     data.prio=qprio;
     if(qtype==="habit" || qtype==="burner"){
       data.scheduleType="daily"; data.startDate=todayKey();
+    } else if(qtype==="short"){
+      data.scheduleType=""; data.startDate=(when==="tomorrow"||when==="custom")?startDate:""; data.tag=qtag; data.kStage="";
     } else if(qtype==="duty"){
       data.scheduleType="daily"; data.startDate=startDate||todayKey();
       const wd=parseDate(data.startDate); data.weekday=wd?String(wd.getDay()):"";
@@ -7954,6 +8054,19 @@ function openForm(type, existing){
   if(type==="burner"){
     typeFields=`<label>Dauerbrenner</label><input type="text" id="f_title" value="${esc(t.title||"")}" placeholder="z. B. Krankmeldungen prüfen">
       <p class="muted" style="font-size:12px;margin-top:8px">Kommt nach dem Abhaken jeden Tag automatisch wieder. Für wichtige dienstliche Dinge, die nicht untergehen dürfen. Das Datum spielt keine Rolle.</p>`;
+  }
+  if(type==="short"){
+    const kst=klStage(t);
+    typeFields=`<label>Kurzläufer</label><input type="text" id="f_title" value="${esc(t.title||"")}" placeholder="z. B. Zeugnisnoten EvT eintragen">
+      <label>Erscheint ab (optional)</label><input type="date" id="f_start" value="${t.startDate||""}">
+      <label style="margin-top:12px">Stand</label>
+      <select id="f_kstage" style="width:100%;padding:10px;background:var(--surface2);border:1px solid var(--line);color:var(--text);border-radius:6px">
+        <option value="" ${kst===""?"selected":""}>noch nicht begonnen</option>
+        <option value="begonnen" ${kst==="begonnen"?"selected":""}>A begonnen</option>
+        <option value="dran" ${kst==="dran"?"selected":""}>B dran gearbeitet${klWork(t).length?" ("+klWork(t).length+"×)":""}</option>
+        <option value="fertig" ${kst==="fertig"?"selected":""}>C abgeschlossen (Archiv)</option>
+      </select>
+      <p class="muted" style="font-size:12px;margin-top:8px">Steht bis zum Abschluss direkt unter den Dauerbrennern in Heute, im Fokus und in den Prioritäten. „Dran gearbeitet“ erledigt ihn für heute, morgen liegt er wieder vor. Mit Tag EvT, Herder oder Job erscheint er auch in Seifferts Zeit bei der Arbeitszeit.</p>`;
   }
   if(type==="goal"){
     typeFields=`<label>Ziel</label><input type="text" id="f_title" value="${esc(t.title||"")}" placeholder="z. B. 2 l Wasser trinken">
@@ -7987,18 +8100,19 @@ function openForm(type, existing){
         <button class="switch ${weekly?"on":""}" id="f_weekly"></button></div>`;
   }
   const sync = isEdit ? (t.syncCalendar!==false) : (type==="todo" ? false : DEFAULT_SYNC);
-  const syncToggle = (type==="goal" || type==="burner") ? "" : `<div class="toggle-row"><div><div style="font-size:14px">In Google Calendar</div>
+  const syncToggle = (type==="goal" || type==="burner" || type==="short") ? "" : `<div class="toggle-row"><div><div style="font-size:14px">In Google Calendar</div>
     <div class="muted" style="font-size:12px">Termin synchronisieren</div></div>
     <button class="switch ${sync?"on":""}" id="f_sync"></button></div>`;
   const curCal = (isEdit && t.calendarId) ? t.calendarId : defaultCalId;
-  const calSelect = (type==="goal" || type==="burner") ? "" : `<label>Kalender</label>
+  const calSelect = (type==="goal" || type==="burner" || type==="short") ? "" : `<label>Kalender</label>
     <select id="f_cal">${calendars.map(c=>`<option value="${esc(c.id)}" ${c.id===curCal?"selected":""}>${esc(c.summary)}</option>`).join("")}</select>`;
-  const titleTxt={habit:"Gewohnheit",duty:"Pflichtaufgabe",burner:"Dauerbrenner",todo:"ToDo",goal:"Tages-Ziel"}[type];
+  const titleTxt={habit:"Gewohnheit",duty:"Pflichtaufgabe",burner:"Dauerbrenner",short:"Kurzläufer",todo:"ToDo",goal:"Tages-Ziel"}[type];
   const categorySelect = `<label>Kategorie</label>
       <select id="f_category" style="width:100%;padding:10px;background:var(--surface2);border:1px solid var(--line);color:var(--text);border-radius:6px;margin-bottom:12px">
         <option value="habit" ${type==="habit"?"selected":""}>Gewohnheit</option>
         <option value="duty" ${type==="duty"?"selected":""}>Pflichtaufgabe</option>
         <option value="burner" ${type==="burner"?"selected":""}>Dauerbrenner</option>
+        <option value="short" ${type==="short"?"selected":""}>Kurzläufer</option>
         <option value="todo" ${type==="todo"?"selected":""}>ToDo</option>
         <option value="goal" ${type==="goal"?"selected":""}>Tages-Ziel</option>
       </select>`;
@@ -8130,6 +8244,12 @@ function openForm(type, existing){
     const data={type, title, syncCalendar: syncBtn ? syncBtn.classList.contains("on") : false};
     if(type==="habit"){ data.scheduleType="daily"; data.startDate=t.startDate||todayKey(); }
     if(type==="burner"){ data.scheduleType="daily"; data.startDate=t.startDate||todayKey(); data.syncCalendar=false; }
+    if(type==="short"){
+      data.scheduleType=""; data.startDate=$("f_start").value||""; data.weekday=""; data.syncCalendar=false;
+      const ks=$("f_kstage") ? $("f_kstage").value : "";
+      if(ks==="fertig"){ data.kStage="fertig"; data.kDone=t.kDone||todayKey(); data.archived=true; data.kBegun=t.kBegun||todayKey(); }
+      else { data.kStage=ks; data.kDone=""; data.archived=false; data.kBegun=ks ? (t.kBegun||todayKey()) : ""; }
+    } else if(origType==="short" && t.archived) data.archived=false;
     if(type==="duty"){ 
       const onceBtn=$("f_once");
       data.scheduleType=onceBtn && onceBtn.classList.contains("on")?"once":segSel.v; 
@@ -9488,7 +9608,7 @@ function openDoneList(){
     <p class="muted" style="font-size:13px;margin-bottom:8px">Die letzten 40 Erledigungen. „Öffnen“ nimmt den Haken zurück. Ziele und Google-Aufgaben reichen sieben Tage zurück.</p>
     <div class="ws-implist" id="dl_list"><div class="muted center" style="padding:14px">Lade …</div></div>
     <div class="modal-actions"><button class="btn-primary" id="dl_close">Schließen</button></div></div></div>`);
-  const kinds = {todo:"ToDo", habit:"Gewohnheit", duty:"Pflicht", burner:"Dauerbrenner"};
+  const kinds = {todo:"ToDo", habit:"Gewohnheit", duty:"Pflicht", burner:"Dauerbrenner", short:"Kurzläufer"};
   const fmt = iso=>{ const d = new Date(iso); return isNaN(d) ? "" : d.toLocaleDateString("de-DE",{weekday:"short",day:"2-digit",month:"2-digit"})+" "+d.toLocaleTimeString("de-DE",{hour:"2-digit",minute:"2-digit"}); };
   let rows = [], gErr = false;
   const load = async ()=>{
@@ -14851,7 +14971,8 @@ function foItems(){
   sorted.filter(t=>t.type==="todo").forEach(t=>add({ref:"task:"+t.id, group:"todo", title:t.title||"(ohne Titel)", done:isEverDone(t.id), tags:foTaskTags(t), taggable:true, card:taskCard(t,{key,oneTime:true})}));
   gtasks.filter(t=>!isGoalTask(t) && !isMetaTask(t)).sort((a,b)=>(a.due||"").localeCompare(b.due||"")).forEach(t=>add({ref:"gtask:"+t.id, group:"gtask", title:t.title||"(ohne Titel)", done:false, tags:foGTagsGet(t.id), taggable:true, card:gTaskCardHtml(t,key,"#d4f1c5")}));
   sorted.filter(t=>t.type==="burner").sort(prioCmp).forEach(t=>add({ref:"task:"+t.id, group:"burner", title:"🔥 "+(t.title||"(ohne Titel)"), done:isDone(t.id,key), tags:foTaskTags(t), taggable:true, card:burnerCard(t)}));
-  sorted.filter(t=>t.type!=="todo" && t.type!=="burner").forEach(t=>add({ref:"task:"+t.id, group:"hab", title:t.title||"(ohne Titel)", done:isDone(t.id,key), tags:foTaskTags(t), taggable:true, card:taskCard(t,{key,oneTime:false})}));
+  sorted.filter(t=>t.type==="short").sort(prioCmp).forEach(t=>add({ref:"task:"+t.id, group:"short", title:"🏃 "+(t.title||"(ohne Titel)"), done:isDone(t.id,key), tags:foTaskTags(t), taggable:true, card:shortCard(t)}));
+  sorted.filter(t=>t.type!=="todo" && t.type!=="burner" && t.type!=="short").forEach(t=>add({ref:"task:"+t.id, group:"hab", title:t.title||"(ohne Titel)", done:isDone(t.id,key), tags:foTaskTags(t), taggable:true, card:taskCard(t,{key,oneTime:false})}));
   try{ foMetaLinkItems(out); }catch(e){ logErr("stumm", e); }
   try{ foApplyLinks(out); }catch(e){ logErr("stumm", e); }
   const byRef = new Map(out.map(x=>[x.ref,x]));
@@ -14862,7 +14983,7 @@ function foItems(){
   }
   return out;
 }
-const FO_GROUPS = {burner:"🔥 Dauerbrenner", meta:META_ICON+" Metaprojekte", goal:"🎯 Tagesziele", todo:"📝 ToDos heute", gtask:"⭐ Wichtige Termine", hab:"🔁 Gewohnheiten & Pflicht"};
+const FO_GROUPS = {burner:"🔥 Dauerbrenner", short:"🏃 Kurzläufer", meta:META_ICON+" Metaprojekte", goal:"🎯 Tagesziele", todo:"📝 ToDos heute", gtask:"⭐ Wichtige Termine", hab:"🔁 Gewohnheiten & Pflicht"};
 /* aktuelle Fokus-Aufgabe: die gewählte, solange sie offen ist, sonst die nächste offene */
 function foCurrent(items){
   items = items || foItems();
@@ -15247,6 +15368,15 @@ async function folSync(){
    Rechnung je Tag: Dienstfenster minus Pause minus die Vereinigung der belegten Fenster (Unterricht aus der Tagesstruktur, Gespräche aus Zeit, Fokus-Sitzungen innerhalb des Dienstes).
    Reihenfolge: feste Termine (Unterricht, Gespräche) vor Fokus; jede Minute zählt nur einmal. Vom Rest zählen volle Blöcke zu foXpMin Minuten je foXpPts Punkte, wie beim Fokus.
    Fokus-Zeit im Dienst bleibt Fokus (eigene Punkte) und zählt nicht zusätzlich als Dienst. */
+/* v345: Krankentage und Entfallstunden aus Seifferts Zeit (Blatt Dienst, Spalten G krank und H entfall = Anfangszeiten HH:MM;HH:MM).
+   Diese Stunden fallen hier aus wie bei einer Ausfallzeit: nicht in Heute, in der Struktur grau mit "krank" oder "Entfall". Die Tagesstruktur selbst wird nicht geändert. */
+var foZaus = (()=>{ const v = foLoad("foZaus", {}); return v && typeof v==="object" ? v : {}; })();
+function tpZaus(day, q){
+  const z = (typeof foZaus==="object" && foZaus) ? foZaus[day] : null; if(!z || !q) return "";
+  if(z.k) return "krank";
+  const a = +q.start, b = a + (+q.min>0 ? +q.min : 45);
+  return (z.e||[]).some(t=>t>=a && t<b) ? "Entfall" : "";
+}
 let foDienst = (()=>{ const v = foLoad("foDienst", {}); return v && typeof v==="object" ? v : {}; })();
 let foDnPts = (()=>{ const v = foLoad("foDnPts", {}); return v && typeof v==="object" ? v : {}; })();
 let _dnBusy = false, _dnRev = 0, _dnMemo = {k:"", v:0};
@@ -15318,10 +15448,14 @@ async function dnSync(){
   _dnBusy = true; let changed = false;
   try{
     let rows = null;
-    try{ const r = await api(`${SHEETS}/${spreadsheetId}/values/Dienst!A2:F900`); rows = r.values||[]; }
+    try{ const r = await api(`${SHEETS}/${spreadsheetId}/values/Dienst!A2:H900`); rows = r.values||[]; }
     catch(e){ if(!String((e && e.message)||e).includes("Unable to parse range")) throw e; }
     if(rows){
-      const next = {};
+      const next = {}, za = {};
+      rows.forEach(r=>{ const d0 = String(r[0]||"").trim(); if(!/^\d{4}-\d{2}-\d{2}$/.test(d0)) return;
+        const k = String(r[6]||"").trim()==="1", e = String(r[7]||"").split(";").map(x=>dnMin(x)).filter(x=>x>=0);
+        if(k || e.length) za[d0] = k ? {k:true} : {e}; });
+      if(JSON.stringify(za)!==JSON.stringify(foZaus)){ foZaus = za; foStore("foZaus", foZaus); changed = true; }
       rows.forEach(r=>{ const d = String(r[0]||"").trim(); if(!/^\d{4}-\d{2}-\d{2}$/.test(d) || dnMin(r[1])<0) return;
         next[d] = {von:dnHM(dnMin(r[1])), bis:dnMin(r[2])>=0 ? dnHM(dnMin(r[2])) : "", pause:Math.max(0, parseInt(r[3])||0), belegt:dnParse(r[4]), mod:String(r[5]||"")}; });
       if(JSON.stringify(next)!==JSON.stringify(foDienst)){
@@ -15426,7 +15560,7 @@ async function logbookLoad(){
   if(view==="log") render();
 }
 function lbRows(){
-  const since = Date.now()-30*86400000, kinds = {todo:["ToDo","✅"], habit:["Gewohnheit","🔁"], duty:["Pflicht","📌"], burner:["Dauerbrenner","🔥"]}, rows = [];
+  const since = Date.now()-30*86400000, kinds = {todo:["ToDo","✅"], habit:["Gewohnheit","🔁"], duty:["Pflicht","📌"], burner:["Dauerbrenner","🔥"], short:["Kurzläufer","🏃"]}, rows = [];
   logs.forEach(l=>{
     if(!l.doneAt || String(l.itemId).startsWith("gt_")) return;
     const t = tasks.find(x=>x.id===l.itemId); if(!t) return;
@@ -15620,7 +15754,7 @@ $("fab").addEventListener("click",()=>{
   }
   if(view==="distractions") return openDistractionForm();
   if(view==="notes") return openNoteForm();
-  openForm(view==="habits"?"habit":view==="duties"?"duty":view==="burners"?"burner":"todo");
+  openForm(view==="habits"?"habit":view==="duties"?"duty":view==="burners"?"burner":view==="shorts"?"short":"todo");
 });
 /* Priorität direkt in der Liste ändern (Listen Prioritäten und Dauerbrenner) */
 main.addEventListener("change",e=>{
@@ -15628,6 +15762,7 @@ main.addEventListener("change",e=>{
   if(ps){ updateTask(ps.dataset.prioSet, {prio:ps.value}).catch(err=>{ logErr("Priorität", err); toast("Priorität nicht gespeichert"); }); }
 });
 main.addEventListener("click",e=>{
+  const kl=e.target.closest("[data-kl]"); if(kl){ e.stopPropagation(); klAct(kl.dataset.id, kl.dataset.kl).catch(err=>{ logErr("Kurzläufer", err); toast("Kurzläufer nicht gespeichert"); }); return; }
   const tg=e.target.closest("[data-toggle]"); if(tg){ toggleDone(tg.dataset.toggle, tg.dataset.key); return; }
   const rep=e.target.closest("[data-report]"); if(rep){ openReport(parseInt(rep.dataset.report)); return; }
   const srt=e.target.closest("[data-sort]"); if(srt){ openSortForm(srt.dataset.sort); return; }

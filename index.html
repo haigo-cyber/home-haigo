@@ -3253,6 +3253,40 @@ function shortCard(t){
     </div>
   </div>`;
 }
+function klSectionHtml(list, key, title){
+  if(!list.length) return "";
+  const open=list.filter(t=>!isDone(t.id,key));
+  let h=`<div class="section-title">${title} (${open.length} von ${list.length} offen)</div>`+open.map(shortCard).join("");
+  if(!open.length) h+=`<div class="muted center" style="padding:6px;font-size:13px">Heute an allen gearbeitet. Morgen liegen sie wieder vor. ✓</div>`;
+  if(!hideDoneAll()) h+=list.filter(t=>isDone(t.id,key)).map(shortCard).join("");
+  return h;
+}
+/* seit v348 (Wunsch Heiko 11.12.2026): Eine in Seifferts Zeit gemessene Sitzung (id "z|…") mit Verweis ref "task:<id>" auf einen offenen Kurzläufer
+   wirkt wie ein Druck auf B für den Tag der Sitzung: Stand "dran", begonnen (frühestes Datum), das Datum in kWork, Protokoll-Eintrag für den Tag (Wiedervorlage am Folgetag).
+   Gleichbleibend über Geräte: ein Tag wird nur ergänzt, wenn er in kWork noch fehlt. Bereits verarbeitete Sitzungen merkt sich das Gerät (klZDone), damit ein −1 nicht wieder überschrieben wird.
+   Nur Sitzungen der letzten 14 Tage; abgeschlossene Kurzläufer werden nicht wieder geöffnet. */
+function klFromZeit(){
+  if(!Array.isArray(tasks) || !tasks.length || !Array.isArray(foSessions)) return false;
+  const seenL = foLoad("klZDone", []), seen = new Set(Array.isArray(seenL) ? seenL : []), cut = dateKey(new Date(Date.now()-14*86400000));
+  let tch = false, lch = false, add = 0;
+  foSessions.forEach(x=>{
+    if(!x || x.del || !(+x.ms>0) || !String(x.id||"").startsWith("z|") || !/^task:/.test(x.ref||"") || seen.has(x.id)) return;
+    const t = tasks.find(y=>y.id===String(x.ref).slice(5)); if(!t) return;   // Aufgabe (noch) nicht geladen: später erneut prüfen
+    seen.add(x.id); add++;
+    if(t.type!=="short" || t.archived) return;
+    const st = new Date(x.start); if(isNaN(st)) return;
+    const d = dateKey(st); if(d<cut) return;
+    const w = klWork(t);
+    if(!w.includes(d)){ w.push(d); w.sort(); t.kWork = w.slice(-300).join(","); tch = true; }
+    if(!t.kBegun || t.kBegun>d){ t.kBegun = d; tch = true; }
+    if(t.kStage!=="dran"){ t.kStage = "dran"; tch = true; }
+    if(!isDone(t.id, d)){ logs.push({itemId:t.id, date:d, doneAt:x.end||x.start}); lch = true; }
+  });
+  if(add) foStore("klZDone", Array.from(seen).slice(-3000));
+  if(tch) saveTasks().catch(e=>logErr("Kurzläufer aus Zeit", e));
+  if(lch) saveLogs();
+  return tch || lch;
+}
 async function klAct(id, act){
   const t=tasks.find(x=>x.id===id); if(!t) return;
   const k=todayKey(), st=klStage(t), w=klWork(t);
@@ -3923,6 +3957,10 @@ function render(){
       h+=`<div class="g-list" data-gdate="${todayKey()}">`+goalTasks.filter(g=>!g.completed).map(g=>goalTaskCard(g,true)).join("")+`</div>`+(hideDoneAll()?"":goalTasks.filter(g=>g.completed).map(g=>goalTaskCard(g)).join(""));
     }
     h+=`<div class="section-title">${new Date().toLocaleDateString("de-DE",{weekday:"long",day:"numeric",month:"long"})}</div>`;
+    /* seit v347: Kurzläufer mit Priorität über 7 (8 bis 10) stehen über den Dauerbrennern, alle anderen darunter */
+    const shortsHi = shortsToday.filter(t=>{ const p=prioOf(t); return p!=null && p>7; }), shortsLo = shortsToday.filter(t=>!shortsHi.includes(t));
+    const openShorts = shortsToday.filter(t=>!isDone(t.id,key));
+    h+=klSectionHtml(shortsHi, key, "🏃 Wichtige Kurzläufer (Priorität 8 bis 10)");
     const openBurners = burnersToday.filter(t=>!isDone(t.id,key));
     if(burnersToday.length){
       h+=`<div class="section-title">🔥 Dauerbrenner (${openBurners.length} von ${burnersToday.length} offen)</div>`;
@@ -3930,13 +3968,7 @@ function render(){
       if(!openBurners.length) h+=`<div class="muted center" style="padding:6px;font-size:13px">Alle Dauerbrenner für heute erledigt. ✓</div>`;
       else if(!hideDoneAll()) h+=burnersToday.filter(t=>isDone(t.id,key)).map(burnerCard).join("");
     }
-    const openShorts = shortsToday.filter(t=>!isDone(t.id,key));
-    if(shortsToday.length){
-      h+=`<div class="section-title">🏃 Kurzläufer (${openShorts.length} von ${shortsToday.length} offen)</div>`;
-      h+=openShorts.map(shortCard).join("");
-      if(!openShorts.length) h+=`<div class="muted center" style="padding:6px;font-size:13px">Heute an allen Kurzläufern gearbeitet. Morgen liegen sie wieder vor. ✓</div>`;
-      if(!hideDoneAll()) h+=shortsToday.filter(t=>isDone(t.id,key)).map(shortCard).join("");
-    }
+    h+=klSectionHtml(shortsLo, key, shortsHi.length?"🏃 Weitere Kurzläufer":"🏃 Kurzläufer");
     if(topProjects.length){
       h+=`<div class="section-title">Wichtige Projekte</div>`;
       const colors=['#ff9800','#81d4fa','#2196f3','#ffab91','#f44336'];
@@ -4926,7 +4958,7 @@ function openMdImport(){
 /* ============ TAGESSTRUKTUR (eigener Reiter, eigene Datei in Google Drive) ============ */
 /* Alles, was hier geplant wird, liegt ausschließlich in der Drive-Datei "Tagesstruktur.json".
    ToDos und Ziele werden nur GELESEN und als Kopie auf die Zeitleiste gelegt; es gibt keine Schreibzugriffe auf Aufgaben, Ziele, Logs oder Kalender. */
-const APP_VER = "v346";   // gleich dem Cache-Namen in sw.js, zur Kontrolle der laufenden Version
+const APP_VER = "v348";   // gleich dem Cache-Namen in sw.js, zur Kontrolle der laufenden Version
 try{document.addEventListener("DOMContentLoaded",()=>{const v=document.getElementById("appVer");if(v)v.textContent=APP_VER});const v0=document.getElementById("appVer");if(v0)v0.textContent=APP_VER}catch(e){}
 const TP_FILE = "Tagesstruktur.json";
 const TP_FS = [0.85,1,1.15,1.3,1.5,1.75];
@@ -14631,6 +14663,7 @@ async function foSessSync(){
       await api(url, {method:"PUT", body});
       try{ await api(`${SHEETS}/${spreadsheetId}/values/Fokus!A${merged.length+2}:${FOS_COLS}${FOS_MAX+200}:clear`, {method:"POST", body:"{}"}); }catch(e){ logErr("stumm", e); }
     }
+    try{ if(klFromZeit()) changed = true; }catch(e){ logErr("Kurzläufer aus Zeit", e); }
     if(changed){ try{ render(); }catch(e){ logErr("stumm", e); } }
   }catch(e){ logErr("foSessSync", e); }
   finally{ _fosBusy = false; }

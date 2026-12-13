@@ -96,13 +96,15 @@ tr.addrow td{background:var(--bg)}tr.addrow input{border-color:var(--line);backg
 table.rt td,table.rt th{padding:4px 8px}.rtitle{margin:0 0 2px;font-size:20px}.rsub{margin:2px 0 6px}.gesamt{font-size:16px;margin-top:14px}.filebtn{display:inline-block}button:disabled{opacity:.4;cursor:default}
 .thw{display:flex;align-items:center;gap:2px}th.n .thw{flex-direction:row-reverse}button.sb{border:1px solid transparent;background:transparent;color:var(--mut);cursor:pointer;padding:1px 5px;border-radius:5px;font-size:12px;line-height:1.2;min-width:24px}button.sb:hover{border-color:var(--line);background:var(--bg)}button.sb.on{color:var(--acc);font-weight:700}
 th input.thin{font:inherit;font-size:13px;font-weight:600;color:var(--mut);border-color:transparent;background:transparent;padding:2px 4px;min-width:60px;width:100%}th.n input.thin{text-align:right}th input.thin:hover,th input.thin:focus{border-color:var(--line);background:var(--bg)}
-@media print{th input.thin{border:0}.tabs,.lhead button,.cfg{display:none}table.lt td input{border:0;background:none}.card{break-inside:auto}}
+table.lt th{position:relative}.rz{position:absolute;top:0;right:0;width:12px;height:100%;cursor:col-resize;touch-action:none;z-index:2;user-select:none;-webkit-user-select:none}.rz::after{content:"";position:absolute;right:2px;top:18%;bottom:18%;width:3px;border-radius:2px;background:var(--line)}.rz:hover::after,.rz.on::after{background:var(--acc)}@media(pointer:coarse){.rz{width:24px}.rz::after{right:4px;width:4px}}
+table.lt.fx{table-layout:fixed}table.lt.fx td,table.lt.fx th{overflow:hidden}table.lt.fx td input,table.lt.fx th input.thin{min-width:0!important}table.lt th .thw{padding-right:10px}@media(pointer:coarse){table.lt th .thw{padding-right:22px}}body.rzing,body.rzing *{cursor:col-resize!important;user-select:none!important}
+@media print{.rz{display:none}th input.thin{border:0}.tabs,.lhead button,.cfg{display:none}table.lt td input{border:0;background:none}.card{break-inside:auto}}
 </style></style>
 </head>
 <body>
 <div class="app">
 <aside class="side" id="side" aria-label="Seitenleiste">
- <div class="brand"><div class="logo"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01"/></svg></div><div><b>Seifferts Listen</b><span class="ver">Version 1.7</span></div></div>
+ <div class="brand"><div class="logo"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01"/></svg></div><div><b>Seifferts Listen</b><span class="ver">Version 1.8</span></div></div>
  <nav id="nav" aria-label="Hauptmenü"></nav>
  <div class="sidefoot" id="sidefoot"></div>
 </aside>
@@ -138,14 +140,15 @@ function sumOf(es){let c=0;es.forEach(e=>{if(e.amount!==null)c+=Math.round(e.amo
 function normLink(s){s=String(s||'').trim();if(!s)return'';if(/^(https?|file|mailto):/i.test(s))return s;if(s[0]==='/')return'file://'+encodeURI(s);if(/^~\//.test(s))return s;return'https://'+s}
 function openLink(u){u=normLink(u);if(!u)return;if(LX)location.assign(u);else window.open(u,'_blank','noopener')}
 
-/* Datenmodell: lists [{id,name,link,cols:{date,id,content,amount,link},sort,entries:[{id,eid,date,content,amount,link,t,mod,del}],mod,del}]
+/* Datenmodell: lists [{id,name,link,cols:{date,id,content,amount,link},w:{spalte:breite in px},sort,entries:[{id,eid,date,content,amount,link,t,mod,del}],mod,del}]
    Gelöschtes bleibt 90 Tage als Markierung (del), damit der Abgleich Handy und Laptop nichts wieder auftauchen lässt */
 function normEntry(e){const x={};if(e.x&&typeof e.x==='object')Object.keys(e.x).forEach(k=>{x[k]=e.x[k]});
  return{id:String(e.id),eid:String(e.eid||''),date:/^\d{4}-\d\d-\d\d$/.test(e.date||'')?e.date:'',content:String(e.content||''),amount:parseAmt(e.amount),link:String(e.link||''),x,t:+e.t||0,mod:+e.mod||0,del:e.del?true:undefined}}
 function normList(l,i){const c=l.cols&&typeof l.cols==='object'?l.cols:{},lb=l.labels&&typeof l.labels==='object'?l.labels:{},labels={};
  ['date','id','content','amount','link'].forEach(k=>{if(lb[k]&&String(lb[k]).trim())labels[k]=String(lb[k]).trim()});
  const extra=(Array.isArray(l.extra)?l.extra:[]).filter(c=>c&&c.id).map(c=>({id:String(c.id),name:String(c.name||'Spalte'),type:c.type==='zahl'?'zahl':'text',del:c.del?true:undefined}));
- return{id:String(l.id),name:String(l.name||'Liste'),link:String(l.link||''),cols:{date:c.date!==false,id:c.id!==false,content:c.content!==false,amount:c.amount!==false,link:c.link!==false},labels,extra,
+ const w={};if(l.w&&typeof l.w==='object')Object.keys(l.w).forEach(k=>{const v=Math.round(+l.w[k]);if(isFinite(v)&&v>=30)w[k]=Math.min(v,3000)});
+ return{id:String(l.id),name:String(l.name||'Liste'),link:String(l.link||''),w,cols:{date:c.date!==false,id:c.id!==false,content:c.content!==false,amount:c.amount!==false,link:c.link!==false},labels,extra,
   sort:['neu','alt','eingabe'].includes(l.sort)?l.sort:'neu',sortKey:typeof l.sortKey==='string'?l.sortKey:'',sortDir:l.sortDir===-1?-1:1,entries:(Array.isArray(l.entries)?l.entries:[]).filter(e=>e&&e.id).map(normEntry).filter(e=>!e.del||Date.now()-e.mod<DAY90),mod:+l.mod||0,del:l.del?true:undefined,pos:isFinite(+l.pos)?+l.pos:i}}
 function normRoot(j){j=j&&typeof j==='object'?j:{};const ls=(Array.isArray(j.lists)?j.lists:[]).filter(l=>l&&l.id).map(normList).filter(l=>!l.del||Date.now()-l.mod<DAY90);const rp=j.rep&&typeof j.rep==='object'?j.rep:{};return{format:1,app:'seifferts-listen',lists:ls,rep:{title:String(rp.title||''),sub:String(rp.sub||'')}}}
 function load(){try{if(LX)return normRoot(LX.init||{})}catch(e){}try{const j=JSON.parse(localStorage.getItem(KEY));if(j)return normRoot(j)}catch(e){}return normRoot({})}
@@ -233,15 +236,34 @@ function vListen(){const l=curList();let h=`<div class="tabs" id="tabs">${tabsHt
   <button class="g s" onclick="ui.cfg=!ui.cfg;render()">${ui.cfg?'Einstellungen schließen':'Rubriken und Einstellungen'}</button></div>`;
  if(ui.cfg){h+=`<div class="cfg"><div class="mut" style="margin-bottom:4px">Rubriken dieser Liste (abschaltbar):</div><div class="chk">${['date','id','content','amount','link'].map(k=>`<label><input type="checkbox" ${l.cols[k]?'checked':''} onchange="setCol('${k}',this.checked)"> ${esc(colName(l,k))}</label>`).join('')}</div>
   <div class="bar" style="margin-top:8px"><label style="margin:0">Reihenfolge</label><select onchange="setSort(this.value)"><option value="neu" ${l.sort==='neu'?'selected':''}>Datum, neueste zuerst</option><option value="alt" ${l.sort==='alt'?'selected':''}>Datum, älteste zuerst</option><option value="eingabe" ${l.sort==='eingabe'?'selected':''}>Reihenfolge der Eingabe</option>${colsOf(l).map(k=>`<option value="col:${k}" ${sortKeyOk(l)&&l.sortKey===k?'selected':''}>Spalte ${esc(colName(l,k))}</option>`).join('')}</select>${sortKeyOk(l)?`<select onchange="setSortDir(this.value)" aria-label="Richtung"><option value="1" ${l.sortDir!==-1?'selected':''}>aufsteigend</option><option value="-1" ${l.sortDir===-1?'selected':''}>absteigend</option></select>`:''}
-  <button class="g s" onclick="moveList(-1)">Reiter nach links</button><button class="g s" onclick="moveList(1)">Reiter nach rechts</button><button class="g s" onclick="delList()">Liste löschen</button></div>
+  <button class="g s" onclick="moveList(-1)">Reiter nach links</button><button class="g s" onclick="moveList(1)">Reiter nach rechts</button><button class="g s" onclick="delList()">Liste löschen</button>${Object.keys(l.w).length?'<button class="g s" onclick="rzResetAll()">Spaltenbreiten zurücksetzen</button>':''}</div>
+  <p class="mut" style="margin:6px 0 0">Spaltenbreite: am rechten Rand einer Spaltenüberschrift ziehen (mit Maus oder Finger). Die Breite wird pro Liste gemerkt.</p>
   ${numCols(l).length?'':'<p class="mut">Ohne Betrag oder Zahlen-Spalte gibt es keine Summe.</p>'}
   <div class="mut" style="margin:10px 0 4px">Eigene Spalten (die Überschriften aller Spalten änderst du direkt in der Tabellenkopfzeile):</div>${l.extra.filter(c=>!c.del).map(c=>`<div class="bar"><input value="${esc(c.name)}" onchange="setXName('${c.id}',this.value)" style="min-width:160px"><select onchange="setXType('${c.id}',this.value)"><option value="text" ${c.type==='text'?'selected':''}>Text</option><option value="zahl" ${c.type==='zahl'?'selected':''}>Zahl (mit Summe)</option></select><button class="g s" onclick="delX('${c.id}')">Spalte entfernen</button></div>`).join('')}<button class="g s" onclick="addX()">+ Spalte hinzufügen</button></div>`}
  h+=`<div class="bar noprint" style="margin-top:8px"><input id="fq" placeholder="Suchen" value="${esc(ui.q)}" oninput="ui.q=this.value;tbody()" style="min-width:160px">${l.cols.date?`<label style="margin:0">von</label><input type="date" value="${ui.from}" onchange="ui.from=this.value;tbody()"><label style="margin:0">bis</label><input type="date" value="${ui.to}" onchange="ui.to=this.value;tbody()">`:''}<button class="g s" onclick="ui.q=ui.from=ui.to='';render()">Filter zurücksetzen</button></div>`;
- h+=`<div class="tw"><table class="lt"><thead><tr>${cols.map(k=>`<th class="${isNum(l,k)?'n':''}" aria-sort="${sortKeyOk(l)&&l.sortKey===k?(l.sortDir===-1?'descending':'ascending'):'none'}"><div class="thw"><input class="thin" value="${esc(colName(l,k))}" onchange="setLabel('${k}',this.value)" aria-label="Spaltenüberschrift"><button type="button" class="sb noprint ${sortKeyOk(l)&&l.sortKey===k?'on':''}" onclick="sortBy('${k}')" title="${sortKeyOk(l)&&l.sortKey===k?(l.sortDir===-1?'Absteigend sortiert, Klick sortiert aufsteigend':'Aufsteigend sortiert, Klick sortiert absteigend'):'Nach dieser Spalte sortieren'}" aria-label="Nach ${esc(colName(l,k))} sortieren">${sortKeyOk(l)&&l.sortKey===k?(l.sortDir===-1?'▼':'▲'):'⇅'}</button></div></th>`).join('')}<th class="noprint"><button class="g s" onclick="addX()" title="Eigene Spalte hinzufügen">+ Spalte</button></th></tr></thead><tbody id="tb"></tbody><tfoot id="tf"></tfoot></table></div></div>`;
- $('#main').innerHTML=h;tbody()}
+ h+=`<div class="tw"><table class="lt" id="lt"><colgroup>${cols.map(k=>`<col data-k="${esc(k)}">`).join('')}<col data-k=""></colgroup><thead><tr>${cols.map(k=>`<th class="${isNum(l,k)?'n':''}" aria-sort="${sortKeyOk(l)&&l.sortKey===k?(l.sortDir===-1?'descending':'ascending'):'none'}"><div class="thw"><input class="thin" value="${esc(colName(l,k))}" onchange="setLabel('${k}',this.value)" aria-label="Spaltenüberschrift"><button type="button" class="sb noprint ${sortKeyOk(l)&&l.sortKey===k?'on':''}" onclick="sortBy('${k}')" title="${sortKeyOk(l)&&l.sortKey===k?(l.sortDir===-1?'Absteigend sortiert, Klick sortiert aufsteigend':'Aufsteigend sortiert, Klick sortiert absteigend'):'Nach dieser Spalte sortieren'}" aria-label="Nach ${esc(colName(l,k))} sortieren">${sortKeyOk(l)&&l.sortKey===k?(l.sortDir===-1?'▼':'▲'):'⇅'}</button></div><div class="rz noprint" data-k="${esc(k)}" onpointerdown="rzStart(event,this)" ondblclick="rzReset('${k}')" title="Ziehen ändert die Spaltenbreite, Doppelklick setzt sie zurück"></div></th>`).join('')}<th class="noprint"><button class="g s" onclick="addX()" title="Eigene Spalte hinzufügen">+ Spalte</button></th></tr></thead><tbody id="tb"></tbody><tfoot id="tf"></tfoot></table></div></div>`;
+ $('#main').innerHTML=h;tbody();applyW()}
 function cellIn(k,e,add){const l=curList(),num=isNum(l,k),v=add?(k==='date'?todayIso():k==='id'?nextEid(l):''):(k==='date'?e.date:k==='id'?e.eid:k==='content'?e.content:k==='amount'?fmtIn(e.amount):k==='link'?e.link:(num?fmtIn(nval(e,k)):String(cval(e,k)??'')));
  const ph=k==='content'?'Inhalt':num?'0,00':k==='link'?'Link':'',ty=k==='date'?'date':'text',ev=add?`onkeydown="if(event.key==='Enter')addEntry()"`:`onchange="upd('${e.id}','${k}',this.value,this)"`;
  return`<td class="${num?'n':''} c-${k.replace(':','_')}"><input ${add?`id="${eidOf(k)}"`:''} type="${ty}" ${num?'inputmode="decimal"':''} value="${esc(v)}" placeholder="${ph}" ${ev} ${k==='content'?'style="min-width:140px"':''}>${k==='link'&&!add?`<button class="g s" onclick="openLink(find('${e.id}').link)" ${e.link?'':'disabled'}>Öffnen</button>`:''}</td>`}
+/* Spaltenbreiten: Griff am rechten Rand jeder Überschrift. Breiten stehen pro Liste in l.w (px) und laufen mit dem Abgleich mit */
+function applyW(){const l=curList(),t=$('#lt');if(!l||!t)return;const ks=Object.keys(l.w);t.classList.remove('fx');t.style.width='';t.querySelectorAll('col').forEach(c=>c.style.width='');
+ if(!ks.length)return;rzFix(t,l)}
+function rzFix(t,l){const cs=[...t.querySelectorAll('col')],ths=[...t.querySelectorAll('thead th')],nat=ths.map(th=>th.getBoundingClientRect().width);let sum=0;
+ cs.forEach((c,i)=>{const k=c.dataset.k,v=k&&l.w[k]?l.w[k]:Math.max(40,Math.round(nat[i]||100));c.style.width=v+'px';sum+=v});t.style.width=sum+'px';t.classList.add('fx')}
+let RZ=null;
+function rzStart(ev,h){if(ev.button>0)return;ev.preventDefault();ev.stopPropagation();const l=curList(),t=$('#lt');if(!l||!t)return;
+ if(!t.classList.contains('fx'))rzFix(t,l);const k=h.dataset.k,col=[...t.querySelectorAll('col')].find(c=>c.dataset.k===k);if(!col)return;
+ RZ={k,col,t,h,x:ev.clientX,w:parseFloat(col.style.width)||col.getBoundingClientRect().width,tw:parseFloat(t.style.width)||t.getBoundingClientRect().width,id:ev.pointerId};
+ try{h.setPointerCapture(ev.pointerId)}catch(e){}h.classList.add('on');document.body.classList.add('rzing');
+ h.addEventListener('pointermove',rzMove);h.addEventListener('pointerup',rzEnd);h.addEventListener('pointercancel',rzEnd)}
+function rzMove(ev){if(!RZ||ev.pointerId!==RZ.id)return;ev.preventDefault();const nw=Math.max(40,Math.round(RZ.w+ev.clientX-RZ.x));RZ.col.style.width=nw+'px';RZ.t.style.width=(RZ.tw-RZ.w+nw)+'px'}
+function rzEnd(ev){if(!RZ)return;const r=RZ;RZ=null;r.h.classList.remove('on');document.body.classList.remove('rzing');
+ r.h.removeEventListener('pointermove',rzMove);r.h.removeEventListener('pointerup',rzEnd);r.h.removeEventListener('pointercancel',rzEnd);
+ const l=curList();if(!l)return;const nw=Math.round(parseFloat(r.col.style.width));if(Math.abs(nw-r.w)<2&&l.w[r.k])return;
+ r.t.querySelectorAll('col').forEach(c=>{if(c.dataset.k)l.w[c.dataset.k]=Math.round(parseFloat(c.style.width))});touchL(l)}
+function rzReset(k){const l=curList();if(!l||!(k in l.w))return;delete l.w[k];touchL(l);applyW()}
+function rzResetAll(){const l=curList();if(!l)return;l.w={};touchL(l);render()}
 function find(id){const l=curList();return l.entries.find(e=>e.id===id)}
 function tbody(){const l=curList();if(!l)return;const cols=colsOf(l),es=sorted(l,filtered(l));
  const add=`<tr class="addrow noprint">${cols.map(k=>cellIn(k,null,true)).join('')}<td><button class="b s" onclick="addEntry()">Hinzufügen</button></td></tr>`;

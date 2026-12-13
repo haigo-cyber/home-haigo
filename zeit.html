@@ -11,6 +11,15 @@
 @media(prefers-color-scheme:dark){:root{--bg:#1b1d20;--card:#25282c;--tx:#e6e6e6;--mut:#9aa1a9;--line:#3a3f45;--acc:#5aa3d6;--acc-ink:#101214;--ok:#5fc283;--bad:#ef7a68;--soll:#ef7a68}}
 *{box-sizing:border-box}
 body{margin:0;font:15px/1.45 system-ui,Segoe UI,sans-serif;background:var(--bg);color:var(--tx)}
+/* Sperre (ab 2.79): solange gesperrt, ist die App ausgeblendet */
+body.locked .app{display:none}
+#lkov{position:fixed;inset:0;z-index:99990;background:var(--bg);color:var(--tx);display:flex;align-items:center;justify-content:center;padding:20px}
+#lkov .lkbox{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:22px;max-width:420px;width:100%}
+#lkov input{width:100%;font:inherit;font-size:18px;padding:10px;margin:6px 0;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--tx)}
+#lkov button{font:inherit;padding:10px 16px;border-radius:8px;border:0;cursor:pointer}
+#lkov .lkgo{background:var(--acc);color:var(--acc-ink)}
+#lkov .lkalt{background:none;color:var(--mut);text-decoration:underline;padding:10px 0}
+#lkov .lkerr{color:var(--bad);min-height:1.4em}
 /* Layout: Seitenleiste links, Inhalt rechts; auf schmalen Fenstern fährt die Leiste von links ein */
 .app{display:grid;grid-template-columns:252px minmax(0,1fr);min-height:100vh}
 .side{position:sticky;top:0;height:100vh;overflow-y:auto;display:flex;flex-direction:column;gap:4px;padding:14px 10px 10px;background:var(--card);border-right:1px solid var(--line);z-index:30}
@@ -177,7 +186,7 @@ svg text{fill:var(--tx);font-size:11px}
 <body>
 <div class="app">
 <aside class="side" id="side" aria-label="Seitenleiste">
- <div class="brand"><div class="logo"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></div><div><b>Seifferts Zeit</b><span class="ver">Version 2.78</span></div></div>
+ <div class="brand"><div class="logo"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></div><div><b>Seifferts Zeit</b><span class="ver">Version 2.79</span></div></div>
  <div class="abrbar" id="abrbar"></div>
  <nav id="nav" aria-label="Hauptmenü"></nav>
  <div class="sidefoot" id="sidefoot"></div>
@@ -567,9 +576,96 @@ function kaDel(id){const x=R.ka.list.find(y=>y.id===id);if(!x||!confirm('Diesen 
 function kaCsv(){const Q=s=>'"'+String(s).replace(/"/g,'""')+'"';
  const txt='﻿Datum;Uhrzeit;Klasse;Fach;Art;Nr.;Thema;Stand;Rückgabe;Notiz\n'+R.ka.list.slice().sort((a,b)=>a.date<b.date?-1:1).map(x=>[x.date,x.time,x.klasse,x.fach,x.art,x.nr,x.thema,KA_ST[x.status],x.ret,x.note].map(Q).join(';')).join('\n');
  down(txt,'klassenarbeiten.csv','text/plain')}
+/* Sperre für Handy und Browser (ab 2.79): Die Daten liegen im Gerät nur noch verschlüsselt (AES-GCM 256, Schlüssel aus PIN oder Kennwort über PBKDF2-SHA-256).
+   Ohne PIN zeigt die Seite nichts an. Auch die Google-Anmeldung (Token) liegt nur verschlüsselt im Gerät. Die Linux-App ist nicht betroffen. */
+const LK={rec:KEY+'_lock',enc:KEY+'_enc',wenc:KEY+'_web_enc',fail:KEY+'_lockfail',key:null,open:!!LX,ws:{},chain:Promise.resolve(),idle:300000,hid:0,wsOn:false,CHK:'seifferts-zeit'};
+if(WEB)document.body.classList.add('locked');
+const lkB64=u=>{let t='';const a=new Uint8Array(u);for(let i=0;i<a.length;i+=32768)t+=String.fromCharCode.apply(null,a.subarray(i,i+32768));return btoa(t)};
+const lkUnb=t=>Uint8Array.from(atob(t),c=>c.charCodeAt(0));
+async function lkDerive(pin,salt,it){const m=await crypto.subtle.importKey('raw',new TextEncoder().encode(pin),'PBKDF2',false,['deriveKey']);return crypto.subtle.deriveKey({name:'PBKDF2',salt,iterations:it,hash:'SHA-256'},m,{name:'AES-GCM',length:256},false,['encrypt','decrypt'])}
+async function lkEnc(key,obj){const iv=crypto.getRandomValues(new Uint8Array(12));const ct=await crypto.subtle.encrypt({name:'AES-GCM',iv},key,new TextEncoder().encode(JSON.stringify(obj)));return JSON.stringify({v:1,iv:lkB64(iv),ct:lkB64(ct)})}
+async function lkDec(key,txt){const o=JSON.parse(txt);const pt=await crypto.subtle.decrypt({name:'AES-GCM',iv:lkUnb(o.iv)},key,lkUnb(o.ct));return JSON.parse(new TextDecoder().decode(pt))}
+function lkRec(){try{const r=JSON.parse(localStorage.getItem(LK.rec));return r&&r.salt&&r.chk?r:null}catch(e){return null}}
+function lkPlain(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}}
+/* Schreiben in fester Reihenfolge; verschlüsselt wird immer der neueste Stand */
+function lkWrite(slot,get){if(!LK.key)return;const k=LK.key;LK.chain=LK.chain.then(()=>lkEnc(k,get())).then(t=>{if(LK.key===k)localStorage.setItem(slot,t)}).catch(e=>{console.warn('Sperre: Speichern fehlgeschlagen',e)});return LK.chain}
+function lkSaveData(){return lkWrite(LK.enc,()=>R)}
+function lkSaveWs(){return lkWrite(LK.wenc,()=>LK.ws)}
+function lkFails(){return lkPlain(LK.fail)||{n:0,until:0}}
+async function lkNewRec(pin){const salt=crypto.getRandomValues(new Uint8Array(16)),it=310000,key=await lkDerive(pin,salt,it);return{key,rec:{v:1,salt:lkB64(salt),it,chk:await lkEnc(key,LK.CHK)}}}
+/* Erstes Einrichten: vorhandene Daten verschlüsseln, zurücklesen und prüfen, erst dann den Klartext löschen */
+async function lkSetup(pin){
+ const d=lkPlain(KEY),w=lkPlain(KEY+'_web')||{},{key,rec}=await lkNewRec(pin);
+ const td=d?await lkEnc(key,d):null,tw=await lkEnc(key,w);
+ if(td&&JSON.stringify(await lkDec(key,td))!==JSON.stringify(d))throw new Error('Prüfung der Verschlüsselung fehlgeschlagen, nichts geändert.');
+ try{if(td)localStorage.setItem(LK.enc,td);localStorage.setItem(LK.wenc,tw);localStorage.setItem(LK.rec,JSON.stringify(rec))}
+ catch(e){try{localStorage.removeItem(LK.rec)}catch(x){}throw new Error('Speicher des Geräts ist voll, nichts geändert ('+e.message+').')}
+ if(td&&JSON.stringify(await lkDec(key,localStorage.getItem(LK.enc)))!==JSON.stringify(d)){localStorage.removeItem(LK.rec);throw new Error('Gespeicherter Stand ließ sich nicht prüfen, nichts geändert.')}
+ localStorage.removeItem(KEY);localStorage.removeItem(KEY+'_web');
+ LK.key=key;lkOpen(d,w)}
+async function lkUnlock(pin){
+ const r=lkRec(),key=await lkDerive(pin,lkUnb(r.salt),r.it);
+ try{if(await lkDec(key,r.chk)!==LK.CHK)return false}catch(e){return false}
+ const t=localStorage.getItem(LK.enc),tw=localStorage.getItem(LK.wenc);
+ let d=t?await lkDec(key,t):null,w=tw?await lkDec(key,tw):{};
+ /* Falls eine ältere Fassung ohne Sperre zwischendurch Klartext abgelegt hat: zusammenführen, verschlüsseln, Klartext löschen */
+ const pd=lkPlain(KEY),pw=lkPlain(KEY+'_web');
+ if(pd)d=d?wsMerge(d,pd):pd;if(pw)w=Object.assign({},pw,w);
+ LK.key=key;
+ if(pd||pw){localStorage.setItem(LK.enc,await lkEnc(key,d));localStorage.setItem(LK.wenc,await lkEnc(key,w||{}));localStorage.removeItem(KEY);localStorage.removeItem(KEY+'_web')}
+ lkOpen(d,w);return true}
+function lkOpen(d,w){
+ LK.ws=w&&typeof w==='object'?w:{};LK.open=true;
+ R=normRoot(d||{});S=R.abr.find(a=>a.id===R.cur)||R.abr[0];istMap=null;_erf=null;
+ document.body.classList.remove('locked');const o=$('#lkov');if(o)o.remove();
+ ui.ay=ayOf(todayIso());render();
+ if(!LK.wsOn){LK.wsOn=true;setTimeout(wsInit,0)}}
+/* Sperren: letzten Stand sichern, dann neu laden (der Speicher der Seite wird damit geleert) */
+async function lkLock(){if(!WEB||!LK.open)return;LK.open=false;document.body.classList.add('locked');try{await LK.chain}catch(e){}location.reload()}
+document.addEventListener('visibilitychange',()=>{if(!WEB)return;if(document.hidden){LK.hid=Date.now();return}
+ if(LK.open&&LK.hid&&Date.now()-LK.hid>LK.idle)lkLock()});
+function lkReset(){
+ if(!confirm('PIN vergessen: Die Daten von Seifferts Zeit auf diesem Gerät werden gelöscht. Was schon in Google Drive liegt, holst du nach einer neuen PIN mit "Mit Google verbinden" zurück. Änderungen, die noch nicht in Drive waren, gehen verloren. Fortfahren?'))return;
+ [LK.enc,LK.wenc,LK.rec,LK.fail,KEY,KEY+'_web'].forEach(k=>{try{localStorage.removeItem(k)}catch(e){}});lkShow('setup','Gerätedaten gelöscht. Lege jetzt eine neue PIN fest und verbinde danach mit Google, um den Stand aus Drive zu laden.')}
+function lkShow(mode,note){
+ let o=$('#lkov');if(!o){o=document.createElement('div');o.id='lkov';document.body.appendChild(o)}
+ const has=!!lkPlain(KEY),t={unlock:'Seifferts Zeit ist gesperrt',setup:'Sperre einrichten',change:'PIN ändern'}[mode];
+ const info=mode==='unlock'?'Bitte PIN oder Kennwort eingeben.'
+  :mode==='setup'?(has?'Neu ab Version 2.79: Seifferts Zeit ist auf diesem Gerät nur noch mit PIN oder Kennwort zu öffnen. Deine vorhandenen Daten bleiben erhalten und werden damit verschlüsselt gespeichert.':'Lege eine PIN oder ein Kennwort für dieses Gerät fest. Danach kannst du mit Google verbinden und deinen Stand aus Drive laden.')+' Mindestens 6 Zeichen, ein längeres Kennwort schützt besser als eine kurze PIN.'
+  :'Neue PIN oder neues Kennwort festlegen, mindestens 6 Zeichen.';
+ const two=mode!=='unlock';
+ o.innerHTML=`<form class="lkbox" onsubmit="event.preventDefault();lkSubmit('${mode}')"><h2 style="margin-top:0">${t}</h2><p class="mut">${esc(note||info)}</p>
+ <input type="password" id="lkp1" autocomplete="${two?'new-password':'current-password'}" placeholder="${two?'Neue PIN oder Kennwort':'PIN oder Kennwort'}" autofocus>
+ ${two?'<input type="password" id="lkp2" autocomplete="new-password" placeholder="Noch einmal eingeben">':''}
+ <div class="lkerr" id="lkerr"></div>
+ <button class="lkgo" type="submit" id="lkgo">${mode==='unlock'?'Entsperren':'Festlegen'}</button>
+ ${mode==='unlock'?' <button type="button" class="lkalt" onclick="lkReset()">PIN vergessen?</button>':mode==='change'?' <button type="button" class="lkalt" onclick="$(\'#lkov\').remove()">Abbrechen</button>':''}
+ </form>`;
+ setTimeout(()=>{const i=$('#lkp1');if(i)i.focus()},50)}
+async function lkSubmit(mode){
+ const e=$('#lkerr'),b=$('#lkgo'),p1=($('#lkp1')||{}).value||'',p2=($('#lkp2')||{}).value;
+ const err=t=>{e.textContent=t;b.disabled=false};
+ if(mode==='unlock'){const f=lkFails();if(f.until>Date.now())return err('Zu viele Fehlversuche. Bitte in '+Math.ceil((f.until-Date.now())/1000)+' Sekunden noch einmal.')}
+ else{if(p1.length<6)return err('Bitte mindestens 6 Zeichen.');if(p1!==p2)return err('Die beiden Eingaben stimmen nicht überein.')}
+ b.disabled=true;e.textContent=mode==='unlock'?'Prüfe ...':'Verschlüssele ...';
+ try{
+  if(mode==='setup'){await lkSetup(p1);return}
+  if(mode==='change'){await lkChange(p1);$('#lkov').remove();alert('PIN geändert.');return}
+  if(await lkUnlock(p1)){localStorage.removeItem(LK.fail);return}
+  const f=lkFails();f.n++;if(f.n>=5)f.until=Date.now()+Math.min(3600,30*Math.pow(2,f.n-5))*1000;localStorage.setItem(LK.fail,JSON.stringify(f));
+  $('#lkp1').value='';err('PIN falsch'+(f.until>Date.now()?'. Nächster Versuch in '+Math.ceil((f.until-Date.now())/1000)+' Sekunden.':'.'))}
+ catch(x){err('Fehler: '+(x&&x.message||x))}}
+async function lkChange(pin){if(!LK.open||!LK.key)throw new Error('nicht entsperrt');await LK.chain;
+ const {key,rec}=await lkNewRec(pin),td=await lkEnc(key,R),tw=await lkEnc(key,LK.ws);
+ localStorage.setItem(LK.enc,td);localStorage.setItem(LK.wenc,tw);localStorage.setItem(LK.rec,JSON.stringify(rec));LK.key=key}
+function lkStart(){
+ const p=new URLSearchParams(location.search);if(p.get('linuxport')&&p.get('linuxstate'))return;
+ if(!(window.crypto&&crypto.subtle)){lkShow('unlock','Dieser Browser kann hier nicht verschlüsseln (Seite nicht über https geöffnet?). Bitte die Seite über https://haigo-cyber.github.io öffnen.');const g=$('#lkgo');if(g)g.disabled=true;return}
+ lkShow(lkRec()?'unlock':'setup')}
 function load(){
  try{if(LX)return normRoot(LX.init||{})}catch(e){}
- try{const j=JSON.parse(localStorage.getItem(KEY));if(j)return normRoot(j)}catch(e){}return normRoot({})}
+ /* Browser und Handy: Daten kommen erst nach dem Entsperren (lkOpen) */
+ return normRoot({})}
 let R=load();
 let S=R.abr.find(a=>a.id===R.cur)||R.abr[0];
 let ui={tab:'heute',edit:null,month:todayIso().slice(0,7),ay:0,fc:'',drive:null};
@@ -579,7 +675,8 @@ let saveT=null;
 function save(){
  istMap=null;_erf=null;
  if(LX){clearTimeout(saveT);saveT=setTimeout(()=>{fetch(LX.base+'/api/state',{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify(R)}).catch(()=>{})},400);return}
- try{localStorage.setItem(KEY,JSON.stringify(R))}catch(e){}
+ if(!LK.open)return;
+ lkSaveData();
  if(WEB)wsDirty()}
 if(LX)addEventListener('pagehide',()=>{if(saveT){clearTimeout(saveT);saveT=null;fetch(LX.base+'/api/state',{method:'PUT',keepalive:true,headers:{'Content-Type':'application/json'},body:JSON.stringify(R)})}});
 function pad(n){return String(n).padStart(2,'0')}
@@ -732,7 +829,7 @@ function tabCount(id){let n=0;if(id==='gespraeche')n=gsDue();else if(id==='planu
 function navItem(id){const on=ui.tab===id||(id==='liste'&&ui.tab==='erfassen'),n=tabCount(id);/* nur noch für Altaufrufe */return`<button type="button" class="item ${on?'on':''}" ${on?'aria-current="page"':''} onclick="go('${id}')"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true">${ICON[id]}</svg><span>${tabName(id)}</span>${n?`<span class="cnt" title="${n} offen">${n}</span>`:''}</button>`}
 function nav(){document.body.classList.remove('navopen');
  $('#nav').innerHTML=SECT.filter(x=>x.id!=='daten').map(secItem).join('');
- $('#sidefoot').innerHTML=secItem(SECT[4])+((LX||WEB)?`<button type="button" class="chip" id="chip" onclick="chipClick()">Drive: ...</button>`:'');
+ $('#sidefoot').innerHTML=secItem(SECT[4])+((LX||WEB)?`<button type="button" class="chip" id="chip" onclick="chipClick()">Drive: ...</button>`:'')+(WEB?`<button type="button" class="chip" onclick="lkLock()">Sperren</button>`:'');
  const tt=$('#toptitle');if(tt)tt.textContent=secOf(curSub()).name;chipShow()}
 function navToggle(f){document.body.classList.toggle('navopen',f===undefined?!document.body.classList.contains('navopen'):f)}
 addEventListener('keydown',e=>{if(e.key==='Escape')navToggle(false);if(e.altKey&&(e.key==='ArrowRight'||e.key==='ArrowLeft')&&ui.pedit&&ui.pedit.t==='std'&&ui.tab==='unterricht'&&ui.ur==='kalender'){e.preventDefault();plNav(e.key==='ArrowRight'?1:-1)}});
@@ -1810,8 +1907,9 @@ const WS_H={folder:'Seifferts Zeit',file:'zeit-daten.json',app:'seifferts-zeit',
    Alles wird sofort im Gerät gespeichert (auch ohne Netz). Sobald angemeldet und online, geht der Stand nach Drive (gleiche Datei wie die Linux-App). */
 const WS={cid:'22658520266-72537b3ef6bi63gmfaavt4r5snnjv0ln.apps.googleusercontent.com',key:KEY+'_web',busy:false,msg:'',err:false,quiet:false,timer:null};
 const WD_API='https://www.googleapis.com/drive/v3',WU_API='https://www.googleapis.com/upload/drive/v3',WSH_API='https://sheets.googleapis.com/v4/spreadsheets';
-function wsGet(){try{return JSON.parse(localStorage.getItem(WS.key))||{}}catch(e){return{}}}
-function wsSet(o){try{localStorage.setItem(WS.key,JSON.stringify(Object.assign(wsGet(),o)))}catch(e){}}
+/* ab 2.79: Anmeldedaten nur im Speicher der Seite, im Gerät verschlüsselt (siehe Sperre) */
+function wsGet(){return LK.ws||{}}
+function wsSet(o){if(!LK.open)return;LK.ws=Object.assign({},LK.ws,o);lkSaveWs()}
 function wsTok(){const s=wsGet();return s.tok&&s.exp>Date.now()?s.tok:null}
 function wsSid(){const v=String(wsGet().ssid||localStorage.getItem('ssid')||'').trim();return /^[A-Za-z0-9_-]{10,}$/.test(v)?v:''}
 function wsStatus(){const st=wsGet(),tok=wsTok();let label;
@@ -1884,7 +1982,7 @@ async function wsSync(){
   const r=await wsUpload(folder,rem.id,wsPayload());const keep=WS.msg;wsDone('Stand nach Drive geschrieben',r,true);if(keep)WS.msg=keep
  }catch(e){WS.err=true;WS.msg=e.message||String(e)}
  finally{WS.busy=false;wsRefresh()}}
-async function wsAuto(){if(!wsTok()||!navigator.onLine)return;await wsSync();if(wsSid())foPull()}
+async function wsAuto(){if(!LK.open||!wsTok()||!navigator.onLine)return;await wsSync();if(wsSid())foPull()}
 async function wsConnect(){let ok=!!wsTok();if(!ok)ok=await wsLogin();if(ok){await wsSync();if(wsSid())foPull();else wsMsg((WS.msg?WS.msg+' ':'')+'Für die Sitzungen aus dem ToDo bitte unten die Tabellen-ID eintragen (oder einmal das ToDo auf diesem Gerät öffnen).',false)}}
 function wsInit(){wsRefresh();
  setInterval(()=>{wsRefresh();if(wsTok()&&wsGet().dirty&&!WS.busy&&navigator.onLine)wsAuto()},20000);
@@ -1926,7 +2024,9 @@ function wsCard(){const el=$('#drivecard');if(!el)return;if(!ui.drive)ui.drive=w
  <button class="b" onclick="wsConnect()">Mit Google verbinden und abgleichen</button>
  <button class="g" onclick="wsSetSheet()">ToDo-Tabelle eintragen</button>
  <button class="g" onclick="wsSetClient()">Client-ID ändern</button>
- <button class="g" onclick="wsSet({tok:'',exp:0});wsRefresh()">Abmelden</button>`}
+ <button class="g" onclick="wsSet({tok:'',exp:0});wsRefresh()">Abmelden</button>
+ <h3>Sperre auf diesem Gerät</h3><p class="mut">Die Daten liegen in diesem Gerät nur verschlüsselt und sind nur mit deiner PIN zu öffnen. Nach 5 Minuten im Hintergrund sperrt sich die Seite von selbst.</p>
+ <button class="g" onclick="lkLock()">Jetzt sperren</button> <button class="g" onclick="lkShow('change')">PIN ändern</button>`}
 function wsSetSheet(){const c=prompt('Tabellen-ID der ToDo-Tabelle (der lange Teil der Adresse zwischen /d/ und /edit). Leer lassen für die Vorgabe vom ToDo auf diesem Gerät:');if(c!==null){wsSet({ssid:c.trim()});wsRefresh();if(wsTok())foPull()}}
 function wsSetClient(){const c=prompt('Google Client-ID (nur nötig, wenn die vorgegebene nicht passt):',wsGet().cid||WS.cid);if(c){wsSet({cid:c.trim(),tok:'',exp:0});wsRefresh()}}
 
@@ -1961,10 +2061,10 @@ async function setHandoff(){const u=prompt('Internetadresse der veröffentlichte
 async function setSheet(){const c=prompt('Tabellen-ID der ToDo-Tabelle (der lange Teil der Adresse zwischen /d/ und /edit). Leer lassen zum Abschalten:');if(c!==null){await api('settings','POST',{todo_sheet_id:c.trim()});alert('Gespeichert. Danach bitte einmal neu mit Google verbinden, damit der Zugriff auf Tabellen erteilt wird.');pollStatus()}}
 async function setClient(){const c=prompt('Google Client-ID:');if(c){await api('settings','POST',{client_id:c.trim()});pollStatus()}}
 if(LX){window.print=()=>{api('pdf','POST')};pollStatus();setInterval(pollStatus,3000);setTimeout(foPull,4000);setInterval(foPull,120000)}
-else{setTimeout(wsInit,0);setInterval(()=>{if(wsTok()&&wsSid()&&!document.hidden)foPull()},120000)}
+else{setInterval(()=>{if(LK.open&&wsTok()&&wsSid()&&!document.hidden)foPull()},120000)}
 
 ui.ay=ayOf(todayIso());
-render();
+if(LX)render();else lkStart();
 
 /* linuxHandOff: Anmeldung für die Linux-App (nur aktiv mit Parametern in der Adresse) */
 (function linuxHandOff(){

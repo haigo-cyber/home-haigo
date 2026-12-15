@@ -478,7 +478,7 @@ const GS_CAT='Beratung und Elterngespräche';
 const GS_ARTEN=['Elterngespräch','Fachgespräch','Teamgespräch','HPG'];
 function gsArten(){return[...GS_ARTEN,...[...new Set(R.gs.list.map(x=>x.art).filter(a=>a&&!GS_ARTEN.includes(a)))].sort()]}
 function normGs(g){g=g&&typeof g==='object'?g:{};const c=g.cal&&g.cal.id?{id:String(g.cal.id),name:String(g.cal.name||'')}:{id:'',name:''};
- return{cal:c,list:(Array.isArray(g.list)?g.list:[]).filter(x=>x&&x.id&&(/^\d{4}-\d{2}-\d{2}$/.test(x.date||'')||x.status==='offen')).map(x=>({id:String(x.id),date:x.status==='offen'?'':x.date,time:/^\d{2}:\d{2}$/.test(x.time||'')?x.time:'15:00',min:Math.max(1,Math.round(+x.min)||30),art:String(x.art||''),titel:String(x.titel||''),ort:String(x.ort||''),note:String(x.note||''),vm:String(x.vm||''),school:String(x.school||''),status:GS_ST[x.status]?x.status:'geplant',wv:/^\d{4}-\d{2}-\d{2}$/.test(x.wv||'')?x.wv:'',evId:String(x.evId||''),calId:String(x.calId||''),abrId:String(x.abrId||''),entryId:String(x.entryId||''),fo:x.fo==='ja'||x.fo==='nein'?x.fo:'',fow:Math.max(0,Math.min(104,Math.round(+x.fow)||0)),fid:String(x.fid||''),von:String(x.von||''),...(x.fav?{fav:true}:{})})),rules:normGsRules(g.rules)}}
+ return{cal:c,list:(Array.isArray(g.list)?g.list:[]).filter(x=>x&&x.id&&(/^\d{4}-\d{2}-\d{2}$/.test(x.date||'')||x.status==='offen')).map(x=>({id:String(x.id),date:x.status==='offen'?'':x.date,time:/^\d{2}:\d{2}$/.test(x.time||'')?x.time:'15:00',min:Math.max(1,Math.round(+x.min)||30),art:String(x.art||''),titel:String(x.titel||''),ort:String(x.ort||''),note:String(x.note||''),vm:String(x.vm||''),school:String(x.school||''),status:GS_ST[x.status]?x.status:'geplant',wv:/^\d{4}-\d{2}-\d{2}$/.test(x.wv||'')?x.wv:'',evId:String(x.evId||''),calId:String(x.calId||''),calH:String(x.calH||''),abrId:String(x.abrId||''),entryId:String(x.entryId||''),fo:x.fo==='ja'||x.fo==='nein'?x.fo:'',fow:Math.max(0,Math.min(104,Math.round(+x.fow)||0)),fid:String(x.fid||''),von:String(x.von||''),...(x.fav?{fav:true}:{})})),rules:normGsRules(g.rules)}}
 function normGsRules(o){o=o&&typeof o==='object'?o:{};const r={};Object.keys(o).slice(0,60).forEach(k=>{const v=o[k]||{};r[k]={auto:!!v.auto,wochen:Math.max(0,Math.min(104,Math.round(+v.wochen)||0))}});return r}
 /* Klassenarbeiten: Termine je Klasse und Fach, auf Wunsch im Google Kalender (derselbe Kalender wie bei den Gesprächen) */
 const KA_ST={geplant:'Geplant',geschrieben:'Geschrieben',korrigiert:'Korrigiert',zurueck:'Zurückgegeben',entfaellt:'Entfällt'};
@@ -495,7 +495,7 @@ function kaFaecher(){return[...new Set([...R.ka.list.map(x=>x.fach),...R.ur.stun
 function kaTitle(x){return[x.art+(x.nr?' '+x.nr:''),x.klasse,x.fach].filter(Boolean).join(' ')+(x.thema?': '+x.thema:'')}
 function kaEnd(x){const[h,m]=x.time.split(':').map(Number),t=h*60+m+(x.min||45);return String(Math.floor(t/60)%24).padStart(2,'0')+':'+String(t%60).padStart(2,'0')}
 function kaDays(d){return Math.round((new Date(d+'T12:00')-new Date(todayIso()+'T12:00'))/864e5)}
-function kaSync(x){const cal=R.gs.cal;if(!LX||!cal.id)return Promise.resolve();
+function kaSync(x){const cal=R.gs.cal;if(!kalOn())return Promise.resolve();
  const del=()=>x.evId&&x.calId?api('kal/del','POST',{calId:x.calId,evId:x.evId}).then(r=>{if(r&&r.ok){x.evId='';x.calId=''}else ui.kaMsg=(r&&r.msg)||'Kalender nicht erreicht'}):Promise.resolve();
  if(!x.cal||x.status==='entfaellt')return del().then(()=>{save();render()});
  const tz=Intl.DateTimeFormat().resolvedOptions().timeZone||'Europe/Berlin',next=new Date(x.date+'T12:00');next.setDate(next.getDate()+1);const nd=next.toISOString().slice(0,10);
@@ -522,7 +522,7 @@ function vKlassenarbeiten(){const K=R.ka,e=ui.kedit?K.list.find(x=>x.id===ui.ked
  <div class="bar"><input id="k_thema" value="${esc(v.thema)}" placeholder="Thema oder Inhalt" style="min-width:340px"><input id="k_note" value="${esc(v.note)}" placeholder="Notiz (Hilfsmittel, Nachschreiber …)" style="min-width:300px"></div>
  <div class="bar"><select id="k_status">${Object.entries(KA_ST).map(([k,n])=>`<option value="${k}" ${v.status===k?'selected':''}>${n}</option>`).join('')}</select><label>Rückgabe am <input type="date" id="k_ret" value="${v.ret}"></label><label><input type="checkbox" id="k_cal" ${v.cal?'checked':''}> in den Google Kalender</label></div>
  <button class="b" onclick="kaSave()">${e?'Änderung speichern':'Eintragen'}</button>${e?' <button class="g" onclick="ui.kedit=null;render()">Abbrechen</button>':''}
- <p class="mut">${LX?(R.gs.cal.id?'Kalender: <b>'+esc(R.gs.cal.name||R.gs.cal.id)+'</b> (wie bei den Gesprächen, dort änderbar). Ohne Uhrzeit wird der Termin ganztägig eingetragen.':'Für den Google Kalender unter Gespräche einen Kalender wählen.'):'Die Verbindung zum Google Kalender gibt es nur in der Linux-App.'} ${esc(ui.kaMsg||'')}</p></div>`;
+ <p class="mut">${(R.gs.cal.id?'Kalender: <b>'+esc(R.gs.cal.name||R.gs.cal.id)+'</b> (wie bei den Gesprächen, dort änderbar). Ohne Uhrzeit wird der Termin ganztägig eingetragen.':'Für den Google Kalender unter Gespräche einen Kalender wählen.')} ${esc(ui.kaMsg||'')}</p></div>`;
  const sub=e?'neu':(ui.ksub||'geplant'),ST={geplant:['geplant'],geschrieben:['geschrieben'],korrigiert:['korrigiert'],zurueck:['zurueck','entfaellt']},cnt=k=>K.list.filter(x=>ST[k].includes(x.status)).length;
  const SUB=[['neu','Anlegen'],['geplant','Geplant'],['geschrieben','Geschrieben'],['korrigiert','Korrigiert'],['zurueck','Zurückgegeben'],['ns','Notenspiegel']];
  const bar2=`<div class="bar" id="k_sub">${SUB.map(q=>`<button class="${sub===q[0]?'b':'g'}" onclick="ui.kedit=null;ui.ksub='${q[0]}';render()">${q[1]}${ST[q[0]]?' ('+cnt(q[0])+')':''}</button>`).join('')}</div>`;
@@ -572,7 +572,7 @@ function kaSave(){const g=i=>($('#'+i)||{}).value||'',date=g('k_date');if(!date)
 function kaEdit(id){ui.kedit=id;ui.ksub='neu';render();scrollTo(0,0)}
 function kaSet(id,st){const x=R.ka.list.find(y=>y.id===id);if(!x)return;x.status=st;if(st==='zurueck'&&!x.ret)x.ret=todayIso();save();render()}
 function kaDel(id){const x=R.ka.list.find(y=>y.id===id);if(!x||!confirm('Diesen Termin löschen?'+(x.evId?' Der Kalendereintrag wird mit entfernt.':'')))return;
- const ev=x.evId,cal=x.calId;R.ka.list=R.ka.list.filter(y=>y.id!==id);save();render();if(LX&&ev&&cal)api('kal/del','POST',{calId:cal,evId:ev}).then(r=>{if(!r||!r.ok){ui.kaMsg=(r&&r.msg)||'Kalendereintrag nicht gelöscht';render()}}).catch(()=>{})}
+ const ev=x.evId,cal=x.calId;R.ka.list=R.ka.list.filter(y=>y.id!==id);save();render();if(kalOn()&&ev&&cal)api('kal/del','POST',{calId:cal,evId:ev}).then(r=>{if(!r||!r.ok){ui.kaMsg=(r&&r.msg)||'Kalendereintrag nicht gelöscht';render()}}).catch(()=>{})}
 function kaCsv(){const Q=s=>'"'+String(s).replace(/"/g,'""')+'"';
  const txt='﻿Datum;Uhrzeit;Klasse;Fach;Art;Nr.;Thema;Stand;Rückgabe;Notiz\n'+R.ka.list.slice().sort((a,b)=>a.date<b.date?-1:1).map(x=>[x.date,x.time,x.klasse,x.fach,x.art,x.nr,x.thema,KA_ST[x.status],x.ret,x.note].map(Q).join(';')).join('\n');
  down(txt,'klassenarbeiten.csv','text/plain')}
@@ -1685,14 +1685,14 @@ function plSaveNav(dir){const pe=ui.pedit;if(!pe||pe.t!=='std')return;const id=p
  if(!R.ur.stunden.some(x=>x.id===id&&x.pl))return;ui.pedit={t:'std',id};plNav(dir)}
 /* Pausenaufsicht: hat Uhrzeit von/bis, steht im Kalender (wie Gespräche). Standard zählt sie nicht als Unterricht; mit zaehlt 0,5 zählt sie als halbe Stunde, sobald sie erledigt ist. Serien (wöchentlich) erzeugen Einzeltermine; Vertretungen sind einmalig. */
 function paNeu(o){return{id:uid(),status:'geplant',evId:'',calId:'',stdId:'',serie:'',...o}}
-function paSync(x){if(!LX||!R.gs.cal.id)return Promise.resolve();const cal=R.gs.cal,tz=Intl.DateTimeFormat().resolvedOptions().timeZone||'Europe/Berlin';
+function paSync(x){if(!kalOn())return Promise.resolve();const cal=R.gs.cal,tz=Intl.DateTimeFormat().resolvedOptions().timeZone||'Europe/Berlin';
  const del=()=>x.evId&&x.calId?api('kal/del','POST',{calId:x.calId,evId:x.evId}).then(r=>{if(r&&r.ok){x.evId='';x.calId=''}}):Promise.resolve();
  if(x.status!=='geplant')return del();
  const upd=!!(x.evId&&x.calId===cal.id);
  const ev={summary:'Pausenaufsicht'+(x.ort?' '+x.ort:''),description:x.note||'',start:{dateTime:x.date+'T'+x.von+':00',timeZone:tz},end:{dateTime:x.date+'T'+x.bis+':00',timeZone:tz}};
  return(x.evId&&x.calId&&x.calId!==cal.id?del():Promise.resolve()).then(()=>api('kal/put','POST',{calId:cal.id,evId:upd?x.evId:'',ev})).then(r=>{if(r&&r.ok){x.evId=r.evId;x.calId=cal.id}else ui.kaMsg=(r&&r.msg)||'Kalender nicht erreicht'}).catch(()=>{ui.kaMsg='Keine Verbindung zur App.'})}
 function paSyncAlle(list){return list.reduce((p,x)=>p.then(()=>paSync(x)),Promise.resolve()).then(()=>{save();render()})}
-function paDelKal(x){if(LX&&x.evId&&x.calId)api('kal/del','POST',{calId:x.calId,evId:x.evId})}
+function paDelKal(x){if(kalOn()&&x.evId&&x.calId)api('kal/del','POST',{calId:x.calId,evId:x.evId})}
 function paSerieAnlegen(wd,von,bis,ort,note,zaehlt,from,until){
  if(from<todayIso()){alert('Die Serie bitte ab heute beginnen lassen.');return}
  const end=until||addDays(from,182);if(end<from){alert('Das Ende liegt vor dem Start.');return}
@@ -1753,12 +1753,32 @@ function gsEntry(g){const old=g.entryId?R.abr.find(a=>a.id===g.abrId):null;
  const abr=old||S,unit=abr.set.unit||45,u=Math.max(1,Math.round(g.min/unit)),school=g.school||abr.set.schools[0]||'';
  const e={id:g.entryId||uid(),date:g.date,u,min:g.min,cat:gsCat(abr),school,note:('Gespräch: '+(g.titel||g.art||'')).slice(0,200)};
  const i=abr.entries.findIndex(x=>x.id===e.id);if(i>=0)abr.entries[i]={...abr.entries[i],...e};else abr.entries.push(e);g.entryId=e.id;g.abrId=abr.id}
-function gsSync(g){const cal=R.gs.cal;if(!LX||!cal.id)return Promise.resolve();
- const del=()=>g.evId&&g.calId?api('kal/del','POST',{calId:g.calId,evId:g.evId}).then(r=>{if(r&&r.ok){g.evId='';g.calId=''}else ui.gsMsg=(r&&r.msg)||'Kalender nicht erreicht'}):Promise.resolve();
- if(g.status==='ausgefallen'||g.status==='offen'||!g.date)return del().then(()=>{save();render()});
- const tz=Intl.DateTimeFormat().resolvedOptions().timeZone||'Europe/Berlin',ev={summary:g.titel||g.art||'Gespräch',location:g.ort,start:{dateTime:g.date+'T'+g.time+':00',timeZone:tz},end:{dateTime:g.date+'T'+gsEnd(g)+':00',timeZone:tz}};
- const go=()=>api('kal/put','POST',{calId:cal.id,evId:g.calId===cal.id?g.evId:'',ev}).then(r=>{if(r&&r.ok){g.evId=r.evId;g.calId=cal.id;ui.gsMsg=''}else ui.gsMsg=(r&&r.msg)||'Kalender nicht erreicht'});
- return(g.evId&&g.calId&&g.calId!==cal.id?del():Promise.resolve()).then(go).catch(()=>{ui.gsMsg='Keine Verbindung zur App.'}).then(()=>{save();render()})}
+/* Google Kalender (2.81): Linux-App über den lokalen Dienst, Handy und Browser direkt mit der Google-Anmeldung.
+   Jedes Gespräch merkt sich, welcher Stand im Kalender steht (calH). Der Abgleich holt alles nach, was dort fehlt oder veraltet ist,
+   auch Gespräche, die auf einem anderen Gerät eingetragen wurden. Feste Termin-IDs (sg0...) verhindern doppelte Einträge. */
+function kalOn(){return!!(R.gs.cal&&R.gs.cal.id)&&(!!LX||(WEB&&LK.open))}
+function kalDetId(p,id){let h='';for(const c of String(id))h+=c.charCodeAt(0).toString(16).padStart(2,'0');return p+h}
+function gsKalWant(g){return(g.status==='geplant'||g.status==='gefuehrt')&&!!g.date}
+function gsEv(g){const tz=Intl.DateTimeFormat().resolvedOptions().timeZone||'Europe/Berlin';return{summary:g.titel||g.art||'Gespräch',location:g.ort,start:{dateTime:g.date+'T'+g.time+':00',timeZone:tz},end:{dateTime:g.date+'T'+gsEnd(g)+':00',timeZone:tz}}}
+function gsKalH(g){return R.gs.cal.id+'|'+JSON.stringify(gsEv(g))}
+function gsKalOk(g){return gsKalWant(g)?g.calH===gsKalH(g):!g.evId}
+function gsPush(g){const cal=R.gs.cal;if(!kalOn())return Promise.resolve(true);
+ const del=()=>g.evId&&g.calId?api('kal/del','POST',{calId:g.calId,evId:g.evId}).then(r=>{if(r&&r.ok){g.evId='';g.calId='';g.calH='';return true}ui.gsMsg=(r&&r.msg)||'Kalender nicht erreicht';return false}):Promise.resolve(true);
+ if(!gsKalWant(g))return del().catch(()=>{ui.gsMsg='Keine Verbindung zum Kalender.';return false});
+ const ev=gsEv(g),h=gsKalH(g);
+ const go=()=>api('kal/put','POST',{calId:cal.id,evId:g.calId===cal.id&&g.evId?g.evId:kalDetId('sg0',g.id),ev}).then(r=>{if(r&&r.ok){g.evId=r.evId;g.calId=cal.id;g.calH=h;ui.gsMsg='';return true}ui.gsMsg=(r&&r.msg)||'Kalender nicht erreicht';return false});
+ return(g.evId&&g.calId&&g.calId!==cal.id?del():Promise.resolve(true)).then(go).catch(()=>{ui.gsMsg='Keine Verbindung zum Kalender.';return false})}
+function gsSync(g){if(!kalOn())return Promise.resolve();return gsPush(g).then(()=>{save();render()})}
+/* Was fehlt im Kalender? Terminierte Gespräche immer, geführte nur der letzten 14 Tage, wenn sie noch nie im Kalender waren */
+function gsKalOffen(){if(!R.gs.cal.id)return[];const lim=addDays(todayIso(),-14);
+ return R.gs.list.filter(g=>!gsKalOk(g)&&(!gsKalWant(g)||g.evId||g.status==='geplant'||g.date>=lim))}
+let _gsKal={busy:false,fail:0};
+function gsKalAbgleich(manual){if(_gsKal.busy||!kalOn())return Promise.resolve();
+ if(!manual&&(document.hidden||Date.now()-_gsKal.fail<1800000))return Promise.resolve();
+ const L=gsKalOffen();if(!L.length){if(manual){ui.gsMsg='Alle Gesprächstermine stehen im Kalender.';render()}return Promise.resolve()}
+ _gsKal.busy=true;let n=0,bad=0;
+ return L.reduce((p,g)=>p.then(()=>bad>1?null:gsPush(g).then(ok=>{if(ok)n++;else bad++})),Promise.resolve()).then(()=>{_gsKal.busy=false;if(bad)_gsKal.fail=Date.now();else _gsKal.fail=0;
+  if(n)save();if(!bad&&manual)ui.gsMsg=n+' Termin'+(n===1?'':'e')+' im Kalender abgeglichen.';if(manual||ui.tab==='termine'&&!ui.gedit)render()})}
 function gsRule(x){const r=(R.gs.rules||{})[x.art]||{auto:false,wochen:0};return x.fo==='ja'?{auto:true,wochen:x.fow>0?x.fow:r.wochen}:x.fo==='nein'?{auto:false,wochen:0}:r}
 function gsFollow(x){const old=x.fid?R.gs.list.find(y=>y.id===x.fid&&y.status==='offen'):null;if(old)return old;const r=gsRule(x),base=x.date||todayIso();
  const n={id:uid(),date:'',time:x.time,min:x.min,art:x.art,titel:x.titel,ort:x.ort,note:x.note,school:x.school,status:'offen',wv:r.wochen>0?addDays(base,7*r.wochen):'',evId:'',calId:'',abrId:'',entryId:'',fo:'',fow:0,fid:'',von:x.id};
@@ -1795,7 +1815,7 @@ function vGespraeche(){const G=R.gs,e=ui.gedit?G.list.find(x=>x.id===ui.gedit):n
  <div class="bar"><input id="g_note" value="${esc(v.note)}" placeholder="Inoffizielle Notiz (nur für mich, bleibt in Zeit)" style="min-width:520px"></div>
  <button class="b" onclick="gsSave()">${e?'Änderung speichern':'Eintragen'}</button>${e?' <button class="g" onclick="ui.gedit=null;render()">Abbrechen</button>':''}<p class="mut">Nur Gespräche mit Termin gehen in den Google Kalender. Die Warteliste bleibt in Zeit, zählt nicht in den Berichten und nicht als Arbeitszeit. Ein geführtes Gespräch erscheint mit seiner Dauer in der Arbeitszeit (Kategorie ${esc(GS_CAT)}).</p></div>`}
  else if(sub==='regeln'){const rr=G.rules||{};body=`<div class="card"><h3>Wiedervorlage-Regeln je Art des Gesprächs</h3><p class="mut">Ist eine Art angehakt, kommt jedes Gespräch dieser Art, sobald es als geführt gilt, sofort als neuer Eintrag auf die Warteliste. Mit Wochen wird dazu eine Erinnerung gesetzt (Datum des Gesprächs plus diese Wochen). Das geführte Gespräch selbst bleibt unverändert in Arbeitszeit und Berichten. Beim einzelnen Gespräch lässt sich die Regel überstimmen.</p><table><tr><th>Art</th><th>Sofort auf Wiedervorlage</th><th>Erinnerung nach (Wochen)</th></tr>${gsArten().map(a=>{const r=rr[a]||{auto:false,wochen:0};return`<tr><td>${esc(a)}</td><td><input type="checkbox" ${r.auto?'checked':''} onchange="gsRegelSet(this.dataset.k,'auto',this.checked)" data-k="${esc(a)}"></td><td><input type="number" min="0" max="104" value="${r.wochen||''}" style="width:80px" data-k="${esc(a)}" onchange="gsRegelSet(this.dataset.k,'wochen',this.value)"></td></tr>`}).join('')}</table></div>`}
- else if(sub==='kalender'){body=`<div class="card"><h3>Google Kalender</h3>${LX?`<div class="bar"><span>${G.cal.id?'Termine gehen in: <b>'+esc(G.cal.name||G.cal.id)+'</b>':'Noch kein Kalender gewählt.'}</span><button class="g" onclick="gsCals()">Kalender wählen</button></div>${ui.gcals?`<div class="bar"><select id="g_cal">${ui.gcals.map(c=>`<option value="${esc(c.id)}" ${c.id===G.cal.id?'selected':''}>${esc(c.name)}</option>`).join('')}</select><button class="b" onclick="gsPickCal()">Übernehmen</button></div>`:''}`:'<p class="mut">Die Verbindung zum Google Kalender gibt es nur in der Linux-App.</p>'}<p class="mut">Nur Gespräche mit Termin gehen in den Kalender (und Klassenarbeiten, wenn Sie es wünschen).</p><p class="mut">${esc(ui.gsMsg||'')}</p></div>`}
+ else if(sub==='kalender'){const off=gsKalOffen().length;body=`<div class="card"><h3>Google Kalender</h3><div class="bar"><span>${G.cal.id?'Termine gehen in: <b>'+esc(G.cal.name||G.cal.id)+'</b>':'Noch kein Kalender gewählt.'}</span><button class="g" onclick="gsCals()">Kalender wählen</button>${G.cal.id?'<button class="b" onclick="gsKalAbgleich(true)">Jetzt abgleichen</button>':''}</div>${ui.gcals?`<div class="bar"><select id="g_cal">${ui.gcals.map(c=>`<option value="${esc(c.id)}" ${c.id===G.cal.id?'selected':''}>${esc(c.name)}</option>`).join('')}</select><button class="b" onclick="gsPickCal()">Übernehmen</button></div>`:''}${G.cal.id?`<p class="mut">${off?'<b>'+off+' Gespräch'+(off===1?' wartet':'e warten')+' noch auf den Kalender.</b> ':'Alle Gesprächstermine stehen im Kalender. '}Der Abgleich läuft auch von selbst beim Öffnen und alle 5 Minuten, auf jedem Gerät, auch für Gespräche, die auf einem anderen Gerät eingetragen wurden.</p>`:''}${WEB?'<p class="mut">Auf dem Handy und im Browser: einmal oben auf den Drive-Knopf tippen und bei Google den Zugriff auf den Kalender erlauben (alle Häkchen setzen).</p>':''}<p class="mut">Terminierte und geführte Gespräche stehen im Kalender (Titel, Ort, Uhrzeit, keine Notizen), dazu Klassenarbeiten, wenn Sie es wünschen. Auf die Warteliste gesetzte, ausgefallene und gelöschte Gespräche werden aus dem Kalender entfernt.</p><p class="mut">${esc(ui.gsMsg||'')}</p></div>`}
  else{const k=sub,F=filt(k);let L=F.src.filter(gsFOk);
   if(k==='warte'){L.sort((a,b)=>(a.wv||'9999')<(b.wv||'9999')?-1:(a.wv||'9999')>(b.wv||'9999')?1:0);body=F.html+`<div class="card"><h3>Warteliste (${L.length})</h3>${L.length?`<table><tr><th>Wiedervorlage</th><th>Min.</th><th>Art</th><th>Titel</th><th>Schule</th><th>Termin festlegen</th><th></th></tr>${L.map(wrow).join('')}</table>`:'<p class="mut">Keine Gespräche auf der Warteliste.</p>'}</div>`}
   else{const titles={terminiert:'Terminierte Gespräche',gehalten:'Geführte Gespräche',ausgefallen:'Ausgefallene Gespräche'};L.sort(k==='terminiert'?sd:(a,b)=>sd(b,a));const mn=k==='gehalten'?L.reduce((a,x)=>a+x.min,0):0;
@@ -1815,9 +1835,9 @@ function gsToWait(id){const x=R.gs.list.find(y=>y.id===id);if(!x||!confirm('Den 
 function gsEdit(id){ui.gedit=id;ui.gsub='neu';render();scrollTo(0,0)}
 function gsSet(id,st){const x=R.gs.list.find(y=>y.id===id);if(!x)return;if(!x.date&&(st==='gefuehrt'||st==='geplant')){alert('Bitte zuerst einen Termin festlegen.');gsEdit(id);return}if(st==='gefuehrt'||st==='ausgefallen')x.wv='';const was=x.status;x.status=st;if(st==='gefuehrt'&&was!=='gefuehrt')gsAutoFolge(x);gsEntry(x);save();render();gsSync(x)}
 function gsDel(id){const x=R.gs.list.find(y=>y.id===id);if(!x||!confirm('Dieses Gespräch löschen? Der Kalendereintrag und der Eintrag in der Arbeitszeit werden mit entfernt.'))return;
- x.status='ausgefallen';gsEntry(x);const ev=x.evId,cal=x.calId;R.gs.list=R.gs.list.filter(y=>y.id!==id);save();render();if(LX&&ev&&cal)api('kal/del','POST',{calId:cal,evId:ev}).then(r=>{if(!r||!r.ok){ui.gsMsg=(r&&r.msg)||'Kalendereintrag nicht gelöscht';render()}}).catch(()=>{})}
+ x.status='ausgefallen';gsEntry(x);const ev=x.evId,cal=x.calId;R.gs.list=R.gs.list.filter(y=>y.id!==id);save();render();if(kalOn()&&ev&&cal)api('kal/del','POST',{calId:cal,evId:ev}).then(r=>{if(!r||!r.ok){ui.gsMsg=(r&&r.msg)||'Kalendereintrag nicht gelöscht';render()}}).catch(()=>{})}
 function gsCals(){ui.gsMsg='Kalender werden geladen …';render();api('kal/cals','POST').then(r=>{if(r&&r.ok){ui.gcals=r.cals;ui.gsMsg=''}else ui.gsMsg=(r&&r.msg)||'Nicht gelesen';render()}).catch(()=>{ui.gsMsg='Keine Verbindung zur App.';render()})}
-function gsPickCal(){const id=($('#g_cal')||{}).value,c=(ui.gcals||[]).find(x=>x.id===id);if(!c)return;R.gs.cal={id:c.id,name:c.name};ui.gcals=null;save();render()}
+function gsPickCal(){const id=($('#g_cal')||{}).value,c=(ui.gcals||[]).find(x=>x.id===id);if(!c)return;R.gs.cal={id:c.id,name:c.name};ui.gcals=null;save();render();gsKalAbgleich(true)}
 
 /* Berichte nur über Gespräche oder nur über Unterrichtsstunden */
 function repSel(){ui.rep=ui.rep||'az';const sc=ui.rep==='az'||ui.rep==='gliste'||ui.rep==='sliste'||ui.rep==='tag'?'':`<select onchange="ui.rsch=this.value;render()" title="Bericht für eine Schule oder gesamt"><option value="">Alle Schulen</option>${S.set.schools.map(x=>`<option ${x===ui.rsch?'selected':''}>${esc(x)}</option>`).join('')}</select>`;return sc+`<select onchange="ui.rep=this.value;render()" title="Worüber der Bericht geht">${[['az','Arbeitszeit'],['gespraeche','Gespräche'],['gliste','Gesprächsliste (Formular)'],['unterricht','Unterrichtsstunden'],['sliste','Stundenliste (Formular)'],['tag','Tagesplanung (Formular)']].map(x=>`<option value="${x[0]}" ${ui.rep===x[0]?'selected':''}>Bericht: ${x[1]}</option>`).join('')}</select>`}
@@ -1958,9 +1978,9 @@ function wsGis(){return new Promise((res,rej)=>{if(window.google&&google.account
 async function wsLogin(){
  try{await wsGis()}catch(e){wsMsg(e.message,true);return false}
  return new Promise(res=>{
-  try{google.accounts.oauth2.initTokenClient({client_id:wsGet().cid||WS.cid,scope:'https://www.googleapis.com/auth/drive.file https://www.googleapis.com/auth/spreadsheets',
+  try{google.accounts.oauth2.initTokenClient({client_id:wsGet().cid||WS.cid,scope:'https://www.googleapis.com/auth/drive.file https://www.googleapis.com/auth/spreadsheets'+WS_CAL,include_granted_scopes:true,
    callback:r=>{if(r.error||!r.access_token){wsMsg('Anmeldung fehlgeschlagen: '+(r.error||'kein Token'),true);res(false);return}
-    wsSet({tok:r.access_token,exp:Date.now()+((+r.expires_in||3300)-120)*1000});wsMsg('',false);res(true)},
+    wsSet({tok:r.access_token,exp:Date.now()+((+r.expires_in||3300)-120)*1000,scope:String(r.scope||'')});wsMsg('',false);res(true)},
    error_callback:e=>{wsMsg('Anmeldung abgebrochen oder blockiert ('+((e&&e.type)||'')+')',true);res(false)}}).requestAccessToken({prompt:''})}
   catch(e){wsMsg('Anmeldung nicht möglich: '+e,true);res(false)}})}
 async function wsReq(method,url,body,ctype,raw){
@@ -2015,8 +2035,8 @@ async function wsSync(){
   const r=await wsUpload(folder,rem.id,wsPayload());const keep=WS.msg;wsDone('Stand nach Drive geschrieben',r,true);if(keep)WS.msg=keep
  }catch(e){WS.err=true;WS.msg=e.message||String(e)}
  finally{WS.busy=false;wsRefresh()}}
-async function wsAuto(){if(!LK.open||!wsTok()||!navigator.onLine)return;await wsSync();if(wsSid())foPull()}
-async function wsConnect(){let ok=!!wsTok();if(!ok)ok=await wsLogin();if(ok){await wsSync();if(wsSid())foPull();else wsMsg((WS.msg?WS.msg+' ':'')+'Für die Sitzungen aus dem ToDo bitte unten die Tabellen-ID eintragen (oder einmal das ToDo auf diesem Gerät öffnen).',false)}}
+async function wsAuto(){if(!LK.open||!wsTok()||!navigator.onLine)return;await wsSync();gsKalAbgleich();if(wsSid())foPull()}
+async function wsConnect(){let ok=!!wsTok()&&(!R.gs.cal.id||wsHasCal());if(!ok)ok=await wsLogin();if(ok){await wsSync();gsKalAbgleich();if(wsSid())foPull();else wsMsg((WS.msg?WS.msg+' ':'')+'Für die Sitzungen aus dem ToDo bitte unten die Tabellen-ID eintragen (oder einmal das ToDo auf diesem Gerät öffnen).',false)}}
 function wsInit(){wsRefresh();
  setInterval(()=>{wsRefresh();if(wsTok()&&wsGet().dirty&&!WS.busy&&navigator.onLine)wsAuto()},20000);
  document.addEventListener('visibilitychange',()=>{if(!document.hidden)wsAuto()});addEventListener('online',()=>wsAuto());
@@ -2026,7 +2046,23 @@ function wsInit(){wsRefresh();
 /* Sitzungen aus der ToDo-Tabelle lesen und schreiben (Blatt Fokus), gleiche Regeln wie die Linux-App */
 const wsRow=x=>{const ms=x.del?0:Math.round(+x.ms||0);return[String(x.id),x.ref||'',x.title||'',x.meta||'',(x.tags||[]).join(','),x.next?'1':'0',x.start,x.end||'',String(ms),x.mod||'']};
 async function wsFokusRead(sid){const r=await wsReq('GET',WSH_API+'/'+encodeURIComponent(sid)+'/values/'+encodeURIComponent('Fokus!A2:J'));return(r.values||[]).map(c=>c.concat(Array(Math.max(0,10-c.length)).fill('')))}
+const WS_CAL=' https://www.googleapis.com/auth/calendar.events https://www.googleapis.com/auth/calendar.calendarlist.readonly',WSC_API='https://www.googleapis.com/calendar/v3';
+function wsHasCal(){return/calendar\.events/.test(wsGet().scope||'')}
+async function wsKalPut(base,ei,ev){const u=base+'/'+encodeURIComponent(ei);
+ if(ei){try{return(await wsReq('PATCH',u,{...ev,status:'confirmed'})).id}catch(e){if(e.status!==404&&e.status!==410)throw e}}
+ if(/^s[a-v]0[0-9a-f]{2,}$/.test(ei)){try{return(await wsReq('POST',base,{...ev,id:ei})).id}catch(e){if(e.status!==409)throw e;return(await wsReq('PUT',u,{...ev,id:ei,status:'confirmed'})).id}}
+ return(await wsReq('POST',base,ev)).id}
+async function wsKal(path,j){
+ if(!wsTok())return{ok:false,wait:true,msg:'Google Kalender: nicht bei Google angemeldet. Oben auf den Drive-Knopf tippen.'};
+ if(!wsHasCal())return{ok:false,msg:'Google Kalender: Der Zugriff auf den Kalender fehlt noch. Oben auf den Drive-Knopf tippen und bei Google alle Häkchen setzen.'};
+ try{if(path==='kal/cals'){const r=await wsReq('GET',WSC_API+'/users/me/calendarList?minAccessRole=writer&fields='+encodeURIComponent('items(id,summary,summaryOverride,primary)'));return{ok:true,cals:(r.items||[]).map(c=>({id:c.id,name:c.summaryOverride||c.summary||c.id,primary:!!c.primary}))}}
+  const cal=String(j.calId||'');if(!cal)return{ok:false,msg:'Kein Kalender gewählt.'};const base=WSC_API+'/calendars/'+encodeURIComponent(cal)+'/events',ei=String(j.evId||'');
+  if(path==='kal/del'){if(ei)try{await wsReq('DELETE',base+'/'+encodeURIComponent(ei))}catch(e){if(e.status!==404&&e.status!==410)throw e}return{ok:true}}
+  if(!j.ev||typeof j.ev!=='object')return{ok:false,msg:'Termin fehlt.'};
+  return{ok:true,evId:await wsKalPut(base,ei,j.ev)}}
+ catch(e){return{ok:false,msg:'Google Kalender: '+(e.message||e)+(e.status===403?' – meist fehlt der Kalender-Zugriff: oben auf den Drive-Knopf tippen und bei Google alle Häkchen setzen (die Kalender-Schnittstelle muss im Google-Projekt freigeschaltet sein).':'')}}}
 async function wsApi(path,method,body){
+ if(path==='kal/cals'||path==='kal/put'||path==='kal/del')return wsKal(path,body||{});
  if(path==='kurz/pull'){const sid=wsSid();if(!sid)return{ok:false,msg:'Kurzläufer aus dem ToDo werden nicht gelesen: Die Tabellen-ID der ToDo-Tabelle ist nicht eingetragen (unter Einstellungen und Daten).'};
   if(!wsTok())return{ok:false,wait:true,msg:'Kurzläufer aus dem ToDo: nicht bei Google angemeldet. Oben auf den Drive-Knopf tippen.'};
   try{const r=await wsReq('GET',WSH_API+'/'+encodeURIComponent(sid)+'/values/'+encodeURIComponent('Tasks!A1:AZ'));return{ok:true,values:r.values||[]}}
@@ -2095,6 +2131,7 @@ async function setSheet(){const c=prompt('Tabellen-ID der ToDo-Tabelle (der lang
 async function setClient(){const c=prompt('Google Client-ID:');if(c){await api('settings','POST',{client_id:c.trim()});pollStatus()}}
 if(LX){window.print=()=>{api('pdf','POST')};pollStatus();setInterval(pollStatus,3000);setTimeout(foPull,4000);setInterval(foPull,120000)}
 else{setInterval(()=>{if(LK.open&&wsTok()&&wsSid()&&!document.hidden)foPull()},120000)}
+setTimeout(()=>gsKalAbgleich(),7000);setInterval(()=>gsKalAbgleich(),300000)
 
 ui.ay=ayOf(todayIso());
 if(LX)render();else lkStart();

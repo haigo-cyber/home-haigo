@@ -4963,7 +4963,7 @@ function openMdImport(){
 /* ============ TAGESSTRUKTUR (eigener Reiter, eigene Datei in Google Drive) ============ */
 /* Alles, was hier geplant wird, liegt ausschließlich in der Drive-Datei "Tagesstruktur.json".
    ToDos und Ziele werden nur GELESEN und als Kopie auf die Zeitleiste gelegt; es gibt keine Schreibzugriffe auf Aufgaben, Ziele, Logs oder Kalender. */
-const APP_VER = "v350";   // gleich dem Cache-Namen in sw.js, zur Kontrolle der laufenden Version
+const APP_VER = "v351";   // gleich dem Cache-Namen in sw.js, zur Kontrolle der laufenden Version
 try{document.addEventListener("DOMContentLoaded",()=>{const v=document.getElementById("appVer");if(v)v.textContent=APP_VER});const v0=document.getElementById("appVer");if(v0)v0.textContent=APP_VER}catch(e){}
 const TP_FILE = "Tagesstruktur.json";
 const TP_FS = [0.85,1,1.15,1.3,1.5,1.75];
@@ -16155,7 +16155,7 @@ function clDefault(){ return {v:1, lists:[], tpls:[], del:{}}; }
 function clNormItem(x, tpl){
   if(!x || typeof x!=="object") return null;
   const o = {id:clStr(x.id||uid(), 40), t:clStr(x.t, 500), h:!!x.h};
-  if(!tpl){ o.d = !!x.d && !o.h; o.da = o.d ? clNum(x.da) : 0; o.u = clNum(x.u); }
+  if(!tpl){ o.d = !!x.d && !o.h; o.da = o.d ? clNum(x.da) : 0; o.u = clNum(x.u); if(!o.h && /^task:[^\s]{1,60}$/.test(x.ref||"")) o.ref = x.ref; }
   return o;
 }
 function clNorm(d){
@@ -16167,7 +16167,7 @@ function clNorm(d){
     const ids = new Set(), items = [];
     (Array.isArray(l.items)?l.items:[]).forEach(x=>{ const i = clNormItem(x, false); if(i && !ids.has(i.id)){ ids.add(i.id); items.push(i); } });
     o.lists.push({id:clStr(l.id, 40), title:clStr(l.title, 200), note:clStr(l.note, 4000), due:/^\d{4}-\d{2}-\d{2}$/.test(l.due||"")?l.due:"",
-      pin:!!l.pin, arch:!!l.arch, archAt:clNum(l.archAt), tpl:clStr(l.tpl, 40), created:clNum(l.created), u:clNum(l.u), items});
+      pin:!!l.pin, master:/^(task|meta):[^\s]{1,60}$/.test(l.master||"") ? l.master : "", arch:!!l.arch, archAt:clNum(l.archAt), tpl:clStr(l.tpl, 40), created:clNum(l.created), u:clNum(l.u), items});
   });
   (Array.isArray(d.tpls)?d.tpls:[]).forEach(t=>{
     if(!t || typeof t!=="object" || !t.id || seen.has(String(t.id))) return; seen.add(String(t.id));
@@ -16296,7 +16296,7 @@ document.addEventListener("visibilitychange", ()=>{ if(document.visibilityState=
 /* ---- Zugriff und Änderungen ---- */
 const clList = id=>cl.data.lists.find(l=>l.id===id);
 const clTpl = id=>cl.data.tpls.find(t=>t.id===id);
-function clProg(l){ const s = l.items.filter(x=>!x.h); return {n:s.length, d:s.filter(x=>x.d).length}; }
+function clProg(l){ clSyncList(l); const s = l.items.filter(x=>!x.h); return {n:s.length, d:s.filter(x=>x.d).length}; }
 function clFromLines(txt, tpl){
   return String(txt||"").split(/\r?\n/).map(s=>s.replace(/\s+$/,"")).filter(s=>s.trim()).map(s=>{
     let t = s.trim(), h = false, d = false;
@@ -16390,7 +16390,7 @@ function clCardHtml(l){
   const p = clProg(l), today = todayKey();
   const due = l.due ? `<span${l.due<today && p.d<p.n ? ' style="color:var(--red)"' : ''}>bis ${esc(clFmtDate(l.due))}</span>` : "";
   return `<div class="cl-box cl-card" data-cla="open" data-id="${esc(l.id)}"><div class="cl-h">${l.pin?'<span title="Steht in Heute">📌</span>':''}<span style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis">${esc(l.title||"(ohne Titel)")}</span><span style="font-size:13px;font-weight:500;color:var(--muted)">${p.d} von ${p.n}</span></div>
-    <div class="cl-sub">${due}${l.arch?`<span>abgeschlossen ${esc(clFmtTs(l.archAt))}</span>`:""}${p.n && p.d===p.n && !l.arch?'<span style="color:var(--green)">alle Schritte erledigt</span>':""}</div>${clProgHtml(l)}</div>`;
+    <div class="cl-sub">${(()=>{ const mi = clMasterInfo(l.master); return mi ? `<span>${mi.icon} ${esc(mi.kind)}: ${esc(mi.title)}</span>` : ""; })()}${due}${l.arch?`<span>abgeschlossen ${esc(clFmtTs(l.archAt))}</span>`:""}${p.n && p.d===p.n && !l.arch?'<span style="color:var(--green)">alle Schritte erledigt</span>':""}</div>${clProgHtml(l)}</div>`;
 }
 function clTplOptions(sel){ return `<option value="">leer beginnen</option>`+cl.data.tpls.slice().sort((a,b)=>a.title.localeCompare(b.title,"de")).map(t=>`<option value="${esc(t.id)}"${t.id===sel?" selected":""}>Vorlage: ${esc(t.title||"(ohne Titel)")} (${t.items.filter(x=>!x.h).length})</option>`).join(""); }
 function clStatusHtml(){
@@ -16428,11 +16428,14 @@ function clMenu(l, x, i){
   const o = (v,t,dis)=>`<option value="${v}"${dis?" disabled":""}>${t}</option>`;
   return `<select class="cl-menu" data-clm="${esc(x.id)}" title="Auswahlmenü" aria-label="Auswahlmenü"><option value="" selected>⋯</option>`
     + (x.h ? o("step","In Schritt umwandeln") : o("head","In Zwischenüberschrift umwandeln"))
+    + (x.ref ? (clTask(x.ref) ? o("tedit","ToDo bearbeiten") : "") + o("unlink","Verknüpfung lösen (nur noch Text)") : o("mktodo","Auch als ToDo anlegen und verknüpfen"))
     + o("up","Nach oben", i===0) + o("down","Nach unten", i===last) + o("first","Ganz nach oben", i===0) + o("last","Ganz nach unten", i===last)
     + o("del", x.h ? "Überschrift löschen" : "Schritt löschen") + `</select>`;
 }
 function clItemRow(l, x, i){
   if(x.h) return `<div class="cl-row head" data-iid="${esc(x.id)}"><input type="text" data-clt="${esc(x.id)}" value="${esc(x.t)}" aria-label="Überschrift" maxlength="500">${clMenu(l, x, i)}<button class="cl-ic" data-cla="up" data-iid="${esc(x.id)}" title="Nach oben"${i===0?" disabled":""}>↑</button><button class="cl-ic" data-cla="down" data-iid="${esc(x.id)}" title="Nach unten"${i===l.items.length-1?" disabled":""}>↓</button><button class="cl-ic" data-cla="idel" data-iid="${esc(x.id)}" title="Überschrift entfernen">✕</button></div>`;
+  if(x.ref){ const tk = clTask(x.ref);
+    return `<div class="cl-row${x.d?" done":""}" data-iid="${esc(x.id)}"><input type="checkbox" data-clc="${esc(x.id)}"${x.d?" checked":""} aria-label="erledigt"><span class="cl-link" title="${tk?"Verknüpftes ToDo: Abhaken gilt hier und im ToDo":"Das verknüpfte ToDo gibt es nicht mehr"}">📝</span><input type="text" value="${esc(x.t)}" readonly aria-label="verknüpftes ToDo" style="cursor:default">${tk?"":`<span class="cl-da">ToDo gelöscht</span>`}${x.d&&x.da?`<span class="cl-da" title="erledigt am">${esc(clFmtTs(x.da))}</span>`:""}${clMenu(l, x, i)}<button class="cl-ic" data-cla="up" data-iid="${esc(x.id)}" title="Nach oben"${i===0?" disabled":""}>↑</button><button class="cl-ic" data-cla="down" data-iid="${esc(x.id)}" title="Nach unten"${i===l.items.length-1?" disabled":""}>↓</button><button class="cl-ic" data-cla="idel" data-iid="${esc(x.id)}" title="Aus der Checkliste nehmen (das ToDo bleibt)">✕</button></div>`; }
   return `<div class="cl-row${x.d?" done":""}" data-iid="${esc(x.id)}"><input type="checkbox" data-clc="${esc(x.id)}"${x.d?" checked":""} aria-label="erledigt"><input type="text" data-clt="${esc(x.id)}" value="${esc(x.t)}" aria-label="Schritt" maxlength="500">${x.d&&x.da?`<span class="cl-da" title="erledigt am">${esc(clFmtTs(x.da))}</span>`:""}${clMenu(l, x, i)}<button class="cl-ic" data-cla="up" data-iid="${esc(x.id)}" title="Nach oben"${i===0?" disabled":""}>↑</button><button class="cl-ic" data-cla="down" data-iid="${esc(x.id)}" title="Nach unten"${i===l.items.length-1?" disabled":""}>↓</button><button class="cl-ic" data-cla="idel" data-iid="${esc(x.id)}" title="Schritt löschen">✕</button></div>`;
 }
 function clPrintPanel(kind, id){
@@ -16452,15 +16455,17 @@ function clDetailHtml(l){
   let h = `<div class="cl-bar"><button class="cl-btn" data-cla="back">‹ Alle Checklisten</button><span style="flex:1"></span>
     <button class="cl-btn pri" data-cla="print">🖨 Drucken</button><button class="cl-btn" data-cla="astpl">Als Vorlage speichern</button></div>`;
   h += `<div class="cl-box"><input class="cl-in" type="text" data-clf="title" value="${esc(l.title)}" placeholder="Titel" maxlength="200" style="font-size:18px;font-weight:600">
-    <div class="cl-sub" style="font-size:14px;margin-top:8px"><b style="color:var(--text)">${p.d} von ${p.n} erledigt</b>${p.n && p.d===p.n ? '<span style="color:var(--green)">fertig</span>' : ""}${l.tpl && clTpl(l.tpl) ? `<span>aus Vorlage „${esc(clTpl(l.tpl).title)}“</span>` : ""}</div>${clProgHtml(l)}
+    <div class="cl-sub" style="font-size:14px;margin-top:8px"><b style="color:var(--text)">${p.d} von ${p.n} erledigt</b>${p.n && p.d===p.n ? '<span style="color:var(--green)">fertig</span>' : ""}${(()=>{ const mi = clMasterInfo(l.master); return mi ? `<span>${mi.icon} ${esc(mi.kind)}: ${esc(mi.title)}</span>` : ""; })()}${l.tpl && clTpl(l.tpl) ? `<span>aus Vorlage „${esc(clTpl(l.tpl).title)}“</span>` : ""}</div>${clProgHtml(l)}
     <div class="cl-grid"><div><label class="cl-lab">Fertig bis (optional)</label><input class="cl-in" type="date" data-clf="due" value="${esc(l.due)}"></div>
     <div><label class="cl-opt" style="margin-top:22px"><input type="checkbox" data-clf="pin"${l.pin?" checked":""}> In Heute zeigen</label></div></div>
+    <label class="cl-lab">Gehört zu (Kopf-Eintrag: Kurzläufer, Dauerbrenner, Metaprojekt oder ToDo)</label><div style="display:flex;gap:6px;align-items:center"><select class="cl-in" data-clmst="1">${clMasterOptionsHtml(l.master)}</select>${l.master && l.master.startsWith("task:") && clTask(l.master) ? `<button class="cl-btn" data-clmedit="1" title="Kopf-Eintrag bearbeiten">✎</button>` : ""}</div>
     <label class="cl-lab">Notiz</label><textarea class="cl-in" data-clf="note" placeholder="Worum geht es, Ansprechpartner, Fundorte …" maxlength="4000">${esc(l.note)}</textarea></div>`;
   if(cl.printOpen) h += clPrintPanel("list", l.id);
   h += `<div class="cl-box"><div class="cl-bar" style="margin-bottom:4px"><span class="cl-h" style="flex:1">Schritte</span>
     <label class="cl-opt" style="font-size:13px"><input type="checkbox" data-cla="hidedone"${cl.hideDone?" checked":""}> Erledigte ausblenden</label></div>`;
   h += shown.length ? shown.map(x=>clItemRow(l, x, l.items.indexOf(x))).join("") : `<div class="muted" style="padding:10px 2px;font-size:14px">${l.items.length ? "Alle Schritte erledigt." : "Noch keine Schritte. Unten eingeben und mit Enter hinzufügen."}</div>`;
   h += `<div style="display:flex;gap:6px;margin-top:10px"><input class="cl-in" type="text" id="clNew" placeholder="Neuer Schritt, Enter fügt hinzu" maxlength="500"><button class="cl-btn pri" data-cla="add">＋</button><button class="cl-btn" data-cla="addh" title="Als Zwischenüberschrift einfügen">Überschrift</button></div>
+    <div style="display:flex;gap:6px;margin-top:8px">${clTodoPickHtml(l)}</div>
     <details style="margin-top:10px"><summary class="muted" style="cursor:pointer;font-size:13px">Mehrere Schritte auf einmal einfügen</summary>
     <div class="muted" style="font-size:12px;margin:6px 0">Eine Zeile je Schritt. Eine Zeile mit # am Anfang wird zur Zwischenüberschrift. Aufzählungszeichen und [x] für Erledigtes werden erkannt.</div>
     <textarea class="cl-in" id="clBulk" style="min-height:120px"></textarea><div class="cl-bar" style="margin:6px 0 0"><button class="cl-btn pri" data-cla="bulk">Einfügen</button></div></details></div>`;
@@ -16509,6 +16514,7 @@ function clTodayHtml(){
 /* ---- Drucken ---- */
 function clPrintDoc(kind, id, opt){
   const src = kind==="tpl" ? clTpl(id) : clList(id); if(!src) return;
+  if(kind!=="tpl") clSyncList(src);
   const mode = kind==="tpl" ? "blank" : opt.mode;
   let items = src.items.map(x=>kind==="tpl" ? Object.assign({d:false, da:0}, x) : x);
   if(mode==="open") items = items.filter(x=>x.h || !x.d);
@@ -16604,7 +16610,7 @@ main.addEventListener("click", e=>{
     const t = {id:uid(), title:l.title, note:l.note, u:now, items:l.items.map(x=>({id:uid(), t:x.t, h:!!x.h}))};
     cl.data.tpls.push(t); clCommit(); toast("Vorlage „"+(l.title||"ohne Titel")+"“ gespeichert (unter Vorlagen)"); return;
   }
-  if(a==="reset"){ const n = l.items.filter(x=>x.d).length; if(!n){ toast("Es ist nichts abgehakt"); return; } if(!confirm(n+" Haken entfernen?")) return; l.items.forEach(x=>{ if(x.d){ x.d = false; x.da = 0; x.u = now; } }); clCommit(); clRender(); return; }
+  if(a==="reset"){ const n = l.items.filter(x=>x.d && !x.ref).length; if(!n){ toast(l.items.some(x=>x.d) ? "Nur verknüpfte ToDos sind abgehakt, die bleiben unverändert" : "Es ist nichts abgehakt"); return; } if(!confirm(n+" Haken entfernen?")) return; l.items.forEach(x=>{ if(x.d && !x.ref){ x.d = false; x.da = 0; x.u = now; } }); clCommit(); clRender(); return; }
   if(a==="arch"){ l.arch = true; l.archAt = now; l.pin = false; l.u = now; clCommit(); cl.open = ""; top(); toast("Checkliste abgeschlossen (unter Abgeschlossen)"); return; }
   if(a==="unarch"){ l.arch = false; l.archAt = 0; l.u = now; clCommit(); clRender(); return; }
   if(a==="dup"){
@@ -16621,7 +16627,10 @@ main.addEventListener("change", e=>{
     const k = el.value, idx = l.items.findIndex(y=>y.id===el.dataset.clm); el.value = "";
     if(!k || idx<0) return;
     const x = l.items[idx];
-    if(k==="head" || k==="step"){ x.h = (k==="head"); x.d = false; x.da = 0; x.u = now; toast(x.h ? "In Zwischenüberschrift umgewandelt" : "In Schritt umgewandelt"); }
+    if(k==="head" || k==="step"){ delete x.ref; x.h = (k==="head"); x.d = false; x.da = 0; x.u = now; toast(x.h ? "In Zwischenüberschrift umgewandelt" : "In Schritt umgewandelt"); }
+    else if(k==="unlink"){ delete x.ref; x.u = now; toast("Verknüpfung gelöst, das ToDo bleibt bestehen"); }
+    else if(k==="tedit"){ const tk = clTask(x.ref); if(tk) clOpenTaskEdit(tk.id); return; }
+    else if(k==="mktodo"){ clMakeTodo(l, x); return; }
     else if(k==="del"){ l.items.splice(idx, 1); cl.data.del[x.id] = now; }
     else{
       const j = k==="up" ? idx-1 : k==="down" ? idx+1 : k==="first" ? 0 : l.items.length-1;
@@ -16630,7 +16639,9 @@ main.addEventListener("change", e=>{
     }
     clCommit(); clRender(); return;
   }
-  if(el.dataset.clc){ const x = l.items.find(y=>y.id===el.dataset.clc); if(!x) return; x.d = el.checked; x.da = x.d ? now : 0; x.u = now; clCommit(); clRender(); return; }
+  if(el.dataset.clc){ const x = l.items.find(y=>y.id===el.dataset.clc); if(!x) return;
+    if(x.ref){ const tk = clTask(x.ref); if(tk){ if(!!el.checked!==isEverDone(tk.id)) toggleDone(tk.id, "once"); return; } }
+    x.d = el.checked; x.da = x.d ? now : 0; x.u = now; clCommit(); clRender(); return; }
   if(el.dataset.clt){ const x = l.items.find(y=>y.id===el.dataset.clt); if(!x) return; const v = el.value.trim();
     if(!v){ el.value = x.t; return; } if(v!==x.t){ x.t = v.slice(0,500); x.u = now; clCommit(); } return; }
   const f = el.dataset.clf; if(!f) return;
@@ -16646,6 +16657,138 @@ main.addEventListener("keydown", e=>{
   if(el.id==="clNew"){ e.preventDefault(); const l = clList(cl.open); if(l) clAddStep(l, false); return; }
   if(el.id==="clNewTitle"){ e.preventDefault(); const b = document.querySelector('[data-cla="new"]'); if(b) b.click(); return; }
   if(el.dataset && el.dataset.clt){ e.preventDefault(); el.blur(); }
+});
+/* ---- Kopf-Eintrag und verknüpfte ToDos (seit v351) ----
+   list.master = "task:<id>" (Kurzläufer, Dauerbrenner, ToDo, Pflicht, Gewohnheit) oder "meta:<Knoten-id>" (Metaprojekt): die Checkliste gehört zu diesem Eintrag.
+   item.ref = "task:<id>": der Schritt ist ein vorhandenes ToDo. Haken gilt in beiden Richtungen (Protokoll des ToDos), Titel kommt aus dem ToDo. */
+const clTask = ref=>{ const m = /^task:(.+)$/.exec(ref||""); return m && typeof tasks!=="undefined" ? tasks.find(t=>t.id===m[1] && !t.deleted) : null; };
+function clSyncList(l){
+  l.items.forEach(x=>{
+    if(!x.ref) return;
+    const tk = clTask(x.ref); if(!tk) return;
+    const d = isEverDone(tk.id);
+    if(tk.title && x.t!==tk.title) x.t = String(tk.title).slice(0,500);
+    if(x.d!==d){ x.d = d; let lg = null; try{ lg = logs.filter(z=>z.itemId===tk.id).sort((a,b)=>String(b.doneAt||b.date).localeCompare(String(a.doneAt||a.date)))[0]; }catch(e){ lg = null; } x.da = d ? ((lg && Date.parse(lg.doneAt||lg.date)) || Date.now()) : 0; }
+  });
+}
+const CL_KIND = {short:"Kurzläufer", burner:"Dauerbrenner", todo:"ToDo", duty:"Pflicht", habit:"Gewohnheit"};
+function clMasterInfo(ref){
+  if(!ref) return null;
+  if(ref.startsWith("task:")){ const t = clTask(ref); return t ? {title:t.title||"(ohne Titel)", kind:CL_KIND[t.type]||"Eintrag", icon:t.type==="short"?"🏃":t.type==="burner"?"🔥":"📝"} : {title:"(Eintrag gelöscht)", kind:"", icon:"❔", gone:true}; }
+  if(ref.startsWith("meta:")){ let h = null; try{ h = wsFindNodeAnyDoc(ref.slice(5)); }catch(e){ h = null; } return h ? {title:wsTitleOf(h.node)||"(ohne Titel)", kind:"Metaprojekt", icon:"🏛️"} : {title:"(Metaprojekt nicht geladen)", kind:"Metaprojekt", icon:"🏛️", gone:true}; }
+  return null;
+}
+function clListsOf(ref){ return cl.data ? cl.data.lists.filter(l=>l.master===ref && !l.arch) : []; }
+function clMasterOptionsHtml(cur){
+  const act = typeof tasks!=="undefined" ? tasks.filter(t=>!t.archived && !t.deleted) : [];
+  const grp = (label, arr)=>arr.length ? `<optgroup label="${esc(label)}">${arr.map(([v,t])=>`<option value="${esc(v)}"${v===cur?" selected":""}>${esc(t)}</option>`).join("")}</optgroup>` : "";
+  const by = ty=>act.filter(t=>t.type===ty).sort((a,b)=>String(a.title||"").localeCompare(String(b.title||""),"de")).map(t=>["task:"+t.id, t.title||"(ohne Titel)"]);
+  let metas = []; try{ metas = wsMetaNodes().map(h=>["meta:"+h.node.id, wsTitleOf(h.node)||"(ohne Titel)"]).sort((a,b)=>a[1].localeCompare(b[1],"de")); }catch(e){ metas = []; }
+  const todos = act.filter(t=>t.type==="todo" && !isEverDone(t.id)).sort((a,b)=>String(a.title||"").localeCompare(String(b.title||""),"de")).map(t=>["task:"+t.id, t.title||"(ohne Titel)"]);
+  let h = `<option value=""${cur?"":" selected"}>keinem (frei stehende Checkliste)</option>`;
+  h += grp("🏃 Kurzläufer", by("short")) + grp("🔥 Dauerbrenner", by("burner")) + grp("🏛️ Metaprojekte", metas) + grp("📝 ToDos", todos) + grp("🔁 Pflicht und Gewohnheiten", by("duty").concat(by("habit")));
+  if(cur && !h.includes(`value="${esc(cur)}"`)){ const mi = clMasterInfo(cur); h += `<option value="${esc(cur)}" selected>${esc(mi ? mi.title : cur)}</option>`; }
+  return h;
+}
+function clTodoPickHtml(l){
+  const inList = new Set(l.items.filter(x=>x.ref).map(x=>x.ref));
+  const todos = (typeof tasks!=="undefined" ? tasks : []).filter(t=>t.type==="todo" && !t.archived && !t.deleted && !isEverDone(t.id) && !inList.has("task:"+t.id) && "task:"+t.id!==l.master)
+    .sort((a,b)=>String(a.startDate||"9999").localeCompare(String(b.startDate||"9999")) || String(a.title||"").localeCompare(String(b.title||""),"de"));
+  return `<select class="cl-in" data-cltodo="1" style="flex:1"><option value="">📝 Vorhandenes ToDo als Unterpunkt aufnehmen …</option>${todos.map(t=>`<option value="${esc(t.id)}">${esc(t.title||"(ohne Titel)")}${t.startDate?" · "+esc(clFmtDate(t.startDate)):""}</option>`).join("")}</select>`;
+}
+function clAddTodoItem(l, tid){
+  const t = tasks.find(x=>x.id===tid); if(!t) return false;
+  if(l.items.some(x=>x.ref==="task:"+tid)) return false;
+  l.items.push({id:uid(), t:String(t.title||"").slice(0,500), h:false, d:isEverDone(t.id), da:0, u:Date.now(), ref:"task:"+tid}); clSyncList(l);
+  clCommit(); return true;
+}
+function clOpenTaskEdit(id){ const t = tasks.find(x=>x.id===id); if(t) openForm(t.type, t); }
+async function clMakeTodo(l, x){
+  try{
+    const t = await addTask({type:"todo", title:x.t, notes:"", scheduleType:"once", startDate:"", weekday:"", syncCalendar:false});
+    if(t && t.id){ x.ref = "task:"+t.id; x.u = Date.now(); if(x.d && !isEverDone(t.id)) toggleDone(t.id, "once"); clCommit(); clRender(); toast("Als ToDo angelegt und verknüpft"); }
+  }catch(e){ logErr("Checkliste ToDo", e); toast("ToDo konnte nicht angelegt werden"); }
+}
+function clOpenFor(ref, title){
+  let l = clListsOf(ref)[0];
+  if(!l){ l = clNewList(title || ((clMasterInfo(ref)||{}).title) || "Checkliste", ""); l.master = ref; l.u = Date.now(); clCommit(); toast("Checkliste angelegt"); }
+  cl.open = l.id; cl.tplEdit = ""; cl.printOpen = false; view = "checklists"; render(); window.scrollTo(0,0);
+}
+/* Kleine Anzeige an Karten: Fortschritt der zugehörigen Checkliste, und bei ToDos, in welcher Checkliste sie stehen */
+function clChipHtml(ref){
+  if(!cl.data) return "";
+  let h = clListsOf(ref).map(l=>{ const p = clProg(l); return `<button class="mini" data-clopen="${esc(l.id)}" title="Checkliste öffnen" style="${p.n && p.d===p.n ? "background:#bbf7d0;" : ""}">☑ ${p.d}/${p.n} ${esc(String(l.title||"Checkliste").slice(0,40))}</button>`; }).join("");
+  cl.data.lists.forEach(l=>{ if(!l.arch && l.items.some(x=>x.ref===ref)) h += `<button class="mini" data-clopen="${esc(l.id)}" title="Steht als Unterpunkt in dieser Checkliste">↳ ☑ ${esc(String(l.title||"Checkliste").slice(0,40))}</button>`; });
+  return h ? `<div class="cl-chips" style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px">${h}</div>` : "";
+}
+/* Einträge für das Auswahlmenü ⋯ der Karten (wsCmOpen liest die Knöpfe in row-actions und nimmt deren title als Beschriftung) */
+function clCardMenuHtml(t){
+  const ref = "task:"+t.id, mine = clListsOf(ref);
+  const bt = (v, txt)=>`<button class="mini" data-clmenu="${esc(v)}" title="${esc(txt)}">☑</button>`;
+  let h = mine.map(l=>bt("open:"+l.id, "☑ Checkliste öffnen: "+(l.title||"ohne Titel"))).join("");
+  h += bt("new:"+t.id, mine.length ? "☑ Weitere Checkliste zu diesem Eintrag" : "☑ Checkliste zu diesem Eintrag anlegen");
+  if(t.type==="todo" && cl.data){
+    const inn = cl.data.lists.filter(l=>!l.arch && l.items.some(x=>x.ref===ref));
+    const cand = cl.data.lists.filter(l=>!l.arch && l.master!==ref && !inn.includes(l)).sort((x,y)=>(y.u||0)-(x.u||0)).slice(0, 8);
+    h += cand.map(l=>bt("add:"+l.id+":"+t.id, "☑ Als Unterpunkt in „"+(l.title||"ohne Titel")+"“ aufnehmen")).join("");
+    h += inn.map(l=>bt("rm:"+l.id+":"+t.id, "☑ Aus Checkliste „"+(l.title||"ohne Titel")+"“ nehmen")).join("");
+  }
+  return h;
+}
+function clDecorate(html, t){
+  if(!t || !t.id || typeof html!=="string") return html;
+  const chip = clChipHtml("task:"+t.id), menu = clCardMenuHtml(t);
+  const i = html.lastIndexOf('<div class="row-actions">');
+  if(i<0) return html;
+  let pre = html.slice(0, i), post = html.slice(i);
+  if(chip){ const j = pre.lastIndexOf("</div>"); if(j>=0) pre = pre.slice(0, j) + chip + pre.slice(j); }
+  post = post.replace('<div class="row-actions">', '<div class="row-actions">'+menu);
+  return pre + post;
+}
+["taskCard","burnerCard","shortCard","habitCard"].forEach(fn=>{
+  const orig = window[fn]; if(typeof orig!=="function") return;
+  window[fn] = function(t){ const h = orig.apply(this, arguments); try{ return clDecorate(h, t); }catch(e){ logErr("stumm", e); return h; } };
+});
+/* Metaprojekte in Heute (Kacheln): Knopf ☑ und Fortschritt */
+(function(){
+  const orig = window.wsMetaTodayHtml; if(typeof orig!=="function") return;
+  window.wsMetaTodayHtml = function(){
+    const h = orig.apply(this, arguments);
+    try{
+      return h.replace(/(<div class="fo-kachel" data-wsact="meta-edit" data-nid="([^"]+)"[\s\S]*?<span class="hz-acts">)/g, (m, all, nid)=>{
+        const ls = clListsOf("meta:"+nid), p = ls[0] ? clProg(ls[0]) : null;
+        return all + `<button class="mini" data-clmaster="meta:${nid}" title="${ls.length?"Checkliste öffnen":"Checkliste zu diesem Metaprojekt anlegen"}">☑${p?" "+p.d+"/"+p.n:""}</button>`;
+      });
+    }catch(e){ logErr("stumm", e); return h; }
+  };
+})();
+main.addEventListener("click", e=>{
+  if(!e.target.closest) return;
+  const cm = e.target.closest("[data-clmenu]");
+  if(cm){
+    e.stopPropagation(); e.preventDefault();
+    const [k, a1, a2] = cm.dataset.clmenu.split(":");
+    const go = id=>{ cl.open = id; cl.tplEdit = ""; cl.printOpen = false; view = "checklists"; render(); window.scrollTo(0,0); };
+    if(k==="new"){ const t = tasks.find(x=>x.id===a1); if(!t) return; const l = clNewList(t.title||"Checkliste", ""); l.master = "task:"+a1; l.u = Date.now(); clCommit(); go(l.id); return; }
+    const l = clList(a1); if(!l) return;
+    if(k==="open"){ go(a1); return; }
+    if(k==="add"){ if(clAddTodoItem(l, a2)) toast("In „"+(l.title||"Checkliste")+"“ aufgenommen"); render(); return; }
+    if(k==="rm"){ const now = Date.now(); l.items = l.items.filter(x=>{ if(x.ref==="task:"+a2){ cl.data.del[x.id] = now; return false; } return true; }); clCommit(); render(); toast("Aus der Checkliste genommen, das ToDo bleibt"); return; }
+    return;
+  }
+  const me = e.target.closest("[data-clmedit]");
+  if(me){ e.stopPropagation(); const l = clList(cl.open), tk = l && clTask(l.master); if(tk) clOpenTaskEdit(tk.id); return; }
+  const a = e.target.closest("[data-clopen]") || e.target.closest("[data-clmaster]"); if(!a) return;
+  e.stopPropagation(); e.preventDefault();
+  if(a.dataset.clmaster) clOpenFor(a.dataset.clmaster);
+  else{ cl.open = a.dataset.clopen; cl.tplEdit = ""; cl.printOpen = false; view = "checklists"; render(); window.scrollTo(0,0); }
+}, true);
+main.addEventListener("change", e=>{
+  const el = e.target; if(!el || !el.dataset) return;
+  if(view!=="checklists") return;
+  const l = cl.open ? clList(cl.open) : null; if(!l) return;
+  if(el.dataset.cltodo){ const v = el.value; el.value = ""; if(v && clAddTodoItem(l, v)){ clRender(); toast("ToDo als Unterpunkt aufgenommen"); } return; }
+  if(el.dataset.clmst!==undefined){ l.master = el.value; l.u = Date.now(); if(l.master && (!l.title || l.title==="Neue Checkliste")){ const mi = clMasterInfo(l.master); if(mi && !mi.gone) l.title = mi.title.slice(0,200); } clCommit(); clRender(); return; }
 });
 </script>
 <!-- linuxHandOff: Übergabe der Google-Anmeldung an die Linux-App (Seifferts ToDo). Ohne ?linuxport=…&linuxstate=… in der Adresse wirkungslos. Diesen Block nicht entfernen. -->

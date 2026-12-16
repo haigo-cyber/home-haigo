@@ -3943,7 +3943,7 @@ function render(){
     const key=todayKey();
     const topProjects=projects.filter(p=>!p.archived&&p.priority>=4).sort((a,b)=>b.priority-a.priority);
     const activeNotes=notes.filter(n=>!n.archived);
-    const tasks=active.filter(t=>t.type!=="goal" && isDue(t,new Date()));
+    const tasks=active.filter(t=>t.type!=="goal" && isDue(t,new Date()) && !(typeof clHiddenToday==="function" && clHiddenToday(t)));   // ToDos in einer Checkliste erscheinen nur über ihre Checkliste
     const sorted=sortTasksForToday(tasks, key);
     const burnersToday = sorted.filter(t=>t.type==="burner").sort(prioCmp);
     const shortsToday = sorted.filter(t=>t.type==="short").sort(prioCmp);
@@ -4963,7 +4963,7 @@ function openMdImport(){
 /* ============ TAGESSTRUKTUR (eigener Reiter, eigene Datei in Google Drive) ============ */
 /* Alles, was hier geplant wird, liegt ausschließlich in der Drive-Datei "Tagesstruktur.json".
    ToDos und Ziele werden nur GELESEN und als Kopie auf die Zeitleiste gelegt; es gibt keine Schreibzugriffe auf Aufgaben, Ziele, Logs oder Kalender. */
-const APP_VER = "v352";   // gleich dem Cache-Namen in sw.js, zur Kontrolle der laufenden Version
+const APP_VER = "v353";   // gleich dem Cache-Namen in sw.js, zur Kontrolle der laufenden Version
 try{document.addEventListener("DOMContentLoaded",()=>{const v=document.getElementById("appVer");if(v)v.textContent=APP_VER});const v0=document.getElementById("appVer");if(v0)v0.textContent=APP_VER}catch(e){}
 const TP_FILE = "Tagesstruktur.json";
 const TP_FS = [0.85,1,1.15,1.3,1.5,1.75];
@@ -15006,7 +15006,7 @@ function foItems(){
     });
   }catch(e){ logErr("stumm", e); }
   goalTasks.forEach(g=>add({ref:"goal:"+g.id, group:"goal", title:g.title||"(ohne Titel)", done:!!g.completed, tags:foGoalTags(g.id), taggable:true, card:goalTaskCard(g,false)}));
-  sorted.filter(t=>t.type==="todo").forEach(t=>add({ref:"task:"+t.id, group:"todo", title:t.title||"(ohne Titel)", done:isEverDone(t.id), tags:foTaskTags(t), taggable:true, card:taskCard(t,{key,oneTime:true})}));
+  sorted.filter(t=>t.type==="todo" && !(typeof clHiddenToday==="function" && clHiddenToday(t))).forEach(t=>add({ref:"task:"+t.id, group:"todo", title:t.title||"(ohne Titel)", done:isEverDone(t.id), tags:foTaskTags(t), taggable:true, card:taskCard(t,{key,oneTime:true})}));
   gtasks.filter(t=>!isGoalTask(t) && !isMetaTask(t)).sort((a,b)=>(a.due||"").localeCompare(b.due||"")).forEach(t=>add({ref:"gtask:"+t.id, group:"gtask", title:t.title||"(ohne Titel)", done:false, tags:foGTagsGet(t.id), taggable:true, card:gTaskCardHtml(t,key,"#d4f1c5")}));
   sorted.filter(t=>t.type==="burner").sort(prioCmp).forEach(t=>add({ref:"task:"+t.id, group:"burner", title:"🔥 "+(t.title||"(ohne Titel)"), done:isDone(t.id,key), tags:foTaskTags(t), taggable:true, card:burnerCard(t)}));
   sorted.filter(t=>t.type==="short").sort(prioCmp).forEach(t=>add({ref:"task:"+t.id, group:"short", title:"🏃 "+(t.title||"(ohne Titel)"), done:isDone(t.id,key), tags:foTaskTags(t), taggable:true, card:shortCard(t)}));
@@ -16500,14 +16500,34 @@ function clRender(focusSel){
   if(focusSel){ const el = document.querySelector(focusSel); if(el){ try{ el.focus({preventScroll:true}); }catch(e){ el.focus(); } } }
 }
 /* Heute: angeheftete Checklisten als kurze Karten */
+/* ToDos, die als Unterpunkt in einer offenen Checkliste stehen, erscheinen in Heute und im Fokus nur über ihre Checkliste (Wunsch Heiko, v353).
+   Ist der Reiter Checklisten ausgeblendet, bleiben sie normal sichtbar. */
+function clInSet(){
+  const s0 = new Set();
+  (cl.data ? cl.data.lists : []).forEach(l=>{ if(!l.arch) l.items.forEach(x=>{ if(x.ref && x.ref.startsWith("task:")) s0.add(x.ref.slice(5)); }); });
+  return s0;
+}
+function clHiddenToday(t){
+  if(!t || t.type!=="todo" || !cl.data) return false;
+  if(typeof viHidden==="function" && viHidden("checklists")) return false;
+  return clInSet().has(t.id);
+}
+function clDueToday(l){
+  const now = new Date();
+  return l.items.filter(x=>x.ref).map(x=>clTask(x.ref)).filter(t=>t && !t.archived && !isEverDone(t.id) && (()=>{ try{ return isDue(t, now); }catch(e){ return false; } })());
+}
+/* Heute: angeheftete Checklisten und alle, in denen heute fällige oder überfällige ToDos stehen */
 function clTodayHtml(){
   if(typeof viHidden==="function" && viHidden("checklists")) return "";
-  const ls = (cl.data ? cl.data.lists : []).filter(l=>l.pin && !l.arch);
+  const ls = (cl.data ? cl.data.lists : []).filter(l=>!l.arch).map(l=>({l, due:clDueToday(l)})).filter(o=>o.l.pin || o.due.length)
+    .sort((a,b)=>b.due.length-a.due.length || (a.l.due||"9999").localeCompare(b.l.due||"9999"));
   if(!ls.length) return "";
-  return `<div class="section-title">Checklisten</div>`+ls.map(l=>{
-    const p = clProg(l), pc = p.n ? Math.round(100*p.d/p.n) : 0, late = l.due && l.due<todayKey() && p.d<p.n;
+  return `<div class="section-title">☑ Checklisten (${ls.length})</div>`+ls.map(({l, due})=>{
+    const p = clProg(l), pc = p.n ? Math.round(100*p.d/p.n) : 0, late = l.due && l.due<todayKey() && p.d<p.n, mi = clMasterInfo(l.master);
+    const dueTxt = due.length ? `<span style="color:#b45309;font-weight:600">${due.length===1?"1 ToDo heute dran":due.length+" ToDos heute dran"}: ${esc(due.slice(0,3).map(t=>t.title||"").join(", "))}${due.length>3?" …":""}</span>` : "";
     return `<div class="card cl-today" data-clopen="${esc(l.id)}"><div class="body cl-tp"><div class="title">☑ ${esc(l.title||"(ohne Titel)")}</div>
-      <div class="sub"><span>${p.d} von ${p.n} erledigt</span>${l.due?`<span${late?' style="color:var(--red)"':''}>bis ${esc(clFmtDate(l.due))}</span>`:""}</div>
+      <div class="sub">${mi?`<span>${mi.icon} ${esc(mi.title)}</span>`:""}<span>${p.d} von ${p.n} erledigt</span>${l.due?`<span${late?' style="color:var(--red)"':''}>bis ${esc(clFmtDate(l.due))}</span>`:""}</div>
+      ${dueTxt?`<div class="sub">${dueTxt}</div>`:""}
       <div style="height:5px;border-radius:3px;background:rgba(0,0,0,.15);margin-top:6px;overflow:hidden"><i style="display:block;height:100%;width:${pc}%;background:var(--green)"></i></div></div></div>`;
   }).join("");
 }

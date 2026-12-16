@@ -4963,7 +4963,7 @@ function openMdImport(){
 /* ============ TAGESSTRUKTUR (eigener Reiter, eigene Datei in Google Drive) ============ */
 /* Alles, was hier geplant wird, liegt ausschließlich in der Drive-Datei "Tagesstruktur.json".
    ToDos und Ziele werden nur GELESEN und als Kopie auf die Zeitleiste gelegt; es gibt keine Schreibzugriffe auf Aufgaben, Ziele, Logs oder Kalender. */
-const APP_VER = "v349";   // gleich dem Cache-Namen in sw.js, zur Kontrolle der laufenden Version
+const APP_VER = "v350";   // gleich dem Cache-Namen in sw.js, zur Kontrolle der laufenden Version
 try{document.addEventListener("DOMContentLoaded",()=>{const v=document.getElementById("appVer");if(v)v.textContent=APP_VER});const v0=document.getElementById("appVer");if(v0)v0.textContent=APP_VER}catch(e){}
 const TP_FILE = "Tagesstruktur.json";
 const TP_FS = [0.85,1,1.15,1.3,1.5,1.75];
@@ -16351,6 +16351,7 @@ function clFmtTs(n){ if(!n) return ""; const d = new Date(n); return d.toLocaleD
   #clView .cl-row.head{padding-top:14px}
   #clView .cl-row .cl-ic{background:none;border:0;color:var(--muted);cursor:pointer;font-size:15px;padding:4px 6px;flex:none}
   #clView .cl-row .cl-ic:hover{color:var(--text)}
+  #clView .cl-menu{flex:none;width:auto;background:var(--surface2);border:1px solid var(--line);color:var(--text);border-radius:8px;padding:3px 4px;font-size:14px;cursor:pointer;max-width:44px}
   #clView .cl-row .cl-da{font-size:11px;color:var(--muted);flex:none}
   #clView .cl-in{width:100%;background:var(--surface2);border:1px solid var(--line);color:var(--text);border-radius:10px;padding:9px 10px;font-size:15px;box-sizing:border-box}
   #clView textarea.cl-in{min-height:70px;resize:vertical;font-size:14px}
@@ -16422,9 +16423,17 @@ function clOverviewHtml(){
   const ls = cl.data.lists.filter(l=>!l.arch).sort((a,b)=>(b.pin-a.pin) || ((a.due||"9999")<(b.due||"9999")?-1:(a.due||"9999")>(b.due||"9999")?1:0) || b.created-a.created);
   return h + (ls.length ? ls.map(clCardHtml).join("") : empty("Noch keine Checklisten. Oben einen Titel eingeben und anlegen."));
 }
+function clMenu(l, x, i){
+  const last = l.items.length-1;
+  const o = (v,t,dis)=>`<option value="${v}"${dis?" disabled":""}>${t}</option>`;
+  return `<select class="cl-menu" data-clm="${esc(x.id)}" title="Auswahlmenü" aria-label="Auswahlmenü"><option value="" selected>⋯</option>`
+    + (x.h ? o("step","In Schritt umwandeln") : o("head","In Zwischenüberschrift umwandeln"))
+    + o("up","Nach oben", i===0) + o("down","Nach unten", i===last) + o("first","Ganz nach oben", i===0) + o("last","Ganz nach unten", i===last)
+    + o("del", x.h ? "Überschrift löschen" : "Schritt löschen") + `</select>`;
+}
 function clItemRow(l, x, i){
-  if(x.h) return `<div class="cl-row head" data-iid="${esc(x.id)}"><input type="text" data-clt="${esc(x.id)}" value="${esc(x.t)}" aria-label="Überschrift" maxlength="500"><button class="cl-ic" data-cla="up" data-iid="${esc(x.id)}" title="Nach oben"${i===0?" disabled":""}>↑</button><button class="cl-ic" data-cla="down" data-iid="${esc(x.id)}" title="Nach unten"${i===l.items.length-1?" disabled":""}>↓</button><button class="cl-ic" data-cla="idel" data-iid="${esc(x.id)}" title="Überschrift entfernen">✕</button></div>`;
-  return `<div class="cl-row${x.d?" done":""}" data-iid="${esc(x.id)}"><input type="checkbox" data-clc="${esc(x.id)}"${x.d?" checked":""} aria-label="erledigt"><input type="text" data-clt="${esc(x.id)}" value="${esc(x.t)}" aria-label="Schritt" maxlength="500">${x.d&&x.da?`<span class="cl-da" title="erledigt am">${esc(clFmtTs(x.da))}</span>`:""}<button class="cl-ic" data-cla="up" data-iid="${esc(x.id)}" title="Nach oben"${i===0?" disabled":""}>↑</button><button class="cl-ic" data-cla="down" data-iid="${esc(x.id)}" title="Nach unten"${i===l.items.length-1?" disabled":""}>↓</button><button class="cl-ic" data-cla="idel" data-iid="${esc(x.id)}" title="Schritt löschen">✕</button></div>`;
+  if(x.h) return `<div class="cl-row head" data-iid="${esc(x.id)}"><input type="text" data-clt="${esc(x.id)}" value="${esc(x.t)}" aria-label="Überschrift" maxlength="500">${clMenu(l, x, i)}<button class="cl-ic" data-cla="up" data-iid="${esc(x.id)}" title="Nach oben"${i===0?" disabled":""}>↑</button><button class="cl-ic" data-cla="down" data-iid="${esc(x.id)}" title="Nach unten"${i===l.items.length-1?" disabled":""}>↓</button><button class="cl-ic" data-cla="idel" data-iid="${esc(x.id)}" title="Überschrift entfernen">✕</button></div>`;
+  return `<div class="cl-row${x.d?" done":""}" data-iid="${esc(x.id)}"><input type="checkbox" data-clc="${esc(x.id)}"${x.d?" checked":""} aria-label="erledigt"><input type="text" data-clt="${esc(x.id)}" value="${esc(x.t)}" aria-label="Schritt" maxlength="500">${x.d&&x.da?`<span class="cl-da" title="erledigt am">${esc(clFmtTs(x.da))}</span>`:""}${clMenu(l, x, i)}<button class="cl-ic" data-cla="up" data-iid="${esc(x.id)}" title="Nach oben"${i===0?" disabled":""}>↑</button><button class="cl-ic" data-cla="down" data-iid="${esc(x.id)}" title="Nach unten"${i===l.items.length-1?" disabled":""}>↓</button><button class="cl-ic" data-cla="idel" data-iid="${esc(x.id)}" title="Schritt löschen">✕</button></div>`;
 }
 function clPrintPanel(kind, id){
   let po = {}; try{ po = JSON.parse(localStorage.getItem("clPrintOpt")||"{}")||{}; }catch(e){ po = {}; }
@@ -16608,6 +16617,19 @@ main.addEventListener("change", e=>{
   if(view!=="checklists") return;
   const el = e.target, l = cl.open ? clList(cl.open) : null, now = Date.now();
   if(!l || !el.dataset) return;
+  if(el.dataset.clm){
+    const k = el.value, idx = l.items.findIndex(y=>y.id===el.dataset.clm); el.value = "";
+    if(!k || idx<0) return;
+    const x = l.items[idx];
+    if(k==="head" || k==="step"){ x.h = (k==="head"); x.d = false; x.da = 0; x.u = now; toast(x.h ? "In Zwischenüberschrift umgewandelt" : "In Schritt umgewandelt"); }
+    else if(k==="del"){ l.items.splice(idx, 1); cl.data.del[x.id] = now; }
+    else{
+      const j = k==="up" ? idx-1 : k==="down" ? idx+1 : k==="first" ? 0 : l.items.length-1;
+      if(j<0 || j>=l.items.length || j===idx) return;
+      l.items.splice(idx, 1); l.items.splice(j, 0, x); l.u = now;
+    }
+    clCommit(); clRender(); return;
+  }
   if(el.dataset.clc){ const x = l.items.find(y=>y.id===el.dataset.clc); if(!x) return; x.d = el.checked; x.da = x.d ? now : 0; x.u = now; clCommit(); clRender(); return; }
   if(el.dataset.clt){ const x = l.items.find(y=>y.id===el.dataset.clt); if(!x) return; const v = el.value.trim();
     if(!v){ el.value = x.t; return; } if(v!==x.t){ x.t = v.slice(0,500); x.u = now; clCommit(); } return; }

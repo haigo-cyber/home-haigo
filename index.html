@@ -4963,7 +4963,7 @@ function openMdImport(){
 /* ============ TAGESSTRUKTUR (eigener Reiter, eigene Datei in Google Drive) ============ */
 /* Alles, was hier geplant wird, liegt ausschließlich in der Drive-Datei "Tagesstruktur.json".
    ToDos und Ziele werden nur GELESEN und als Kopie auf die Zeitleiste gelegt; es gibt keine Schreibzugriffe auf Aufgaben, Ziele, Logs oder Kalender. */
-const APP_VER = "v351";   // gleich dem Cache-Namen in sw.js, zur Kontrolle der laufenden Version
+const APP_VER = "v352";   // gleich dem Cache-Namen in sw.js, zur Kontrolle der laufenden Version
 try{document.addEventListener("DOMContentLoaded",()=>{const v=document.getElementById("appVer");if(v)v.textContent=APP_VER});const v0=document.getElementById("appVer");if(v0)v0.textContent=APP_VER}catch(e){}
 const TP_FILE = "Tagesstruktur.json";
 const TP_FS = [0.85,1,1.15,1.3,1.5,1.75];
@@ -16237,7 +16237,7 @@ async function clFetch(id){
   try{ return clNorm(JSON.parse(await blob.text())); }catch(e){ throw new Error("Datei Checklisten.json ist nicht lesbar"); }
 }
 function clBusyTyping(){ const a = document.activeElement; return !!(a && a.closest && a.closest("#clView") && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName) && a.type!=="checkbox"); }
-function clRefresh(){ if(view==="checklists" && !clBusyTyping()) render(); else if(view==="today" && !(document.activeElement && /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName))){ try{ render(); }catch(e){ logErr("stumm", e); } } }
+function clRefresh(){ if(view==="checklists" && !clBusyTyping() && !cl.pick) render(); else if(view==="today" && !(document.activeElement && /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName))){ try{ render(); }catch(e){ logErr("stumm", e); } } }
 async function clLoad(){
   if(cl.loading || cl.saving || !clOnline()) return;
   cl.loading = true; cl.err = "";
@@ -16568,7 +16568,7 @@ main.addEventListener("click", e=>{
   const top = ()=>{ render(); window.scrollTo(0,0); };
   if(a==="tab"){ cl.tab = b.dataset.k; cl.printOpen = false; top(); return; }
   if(a==="open"){ cl.open = b.dataset.id; cl.printOpen = false; top(); return; }
-  if(a==="back"){ cl.open = ""; cl.printOpen = false; top(); return; }
+  if(a==="back"){ cl.open = ""; cl.printOpen = false; cl.pick = false; top(); return; }
   if(a==="new"){
     const t = (document.getElementById("clNewTitle")||{}).value||"", tp0 = (document.getElementById("clNewTpl")||{}).value||"";
     if(!t.trim() && !tp0){ const i = document.getElementById("clNewTitle"); if(i) i.focus(); toast("Bitte einen Titel eingeben"); return; }
@@ -16593,6 +16593,15 @@ main.addEventListener("click", e=>{
   if(a==="doprint"){ const o = clReadPrintOpt(); clPrintDoc(b.dataset.kind, b.dataset.id, o); cl.printOpen = false; cl.printTpl = ""; setTimeout(()=>clRender(), 100); return; }
   if(!l) return;
   if(a==="hidedone"){ cl.hideDone = !cl.hideDone; try{ localStorage.setItem("clHideDone", cl.hideDone?"1":"0"); }catch(_){ logErr("stumm", _); } clRender(); return; }
+  if(a==="pick"){ cl.pick = true; clRender(); setTimeout(()=>{ const q = document.getElementById("clPickQ"); if(q) q.focus({preventScroll:true}); const p0 = document.getElementById("clPick"); if(p0) p0.scrollIntoView({block:"nearest"}); }, 30); return; }
+  if(a==="pickx"){ cl.pick = false; clRender(); return; }
+  if(a==="pickall" || a==="picknone"){ document.querySelectorAll("#clPick .cl-pk").forEach(r=>{ if(r.style.display!=="none" || a==="picknone"){ const c = r.querySelector("input"); if(c) c.checked = (a==="pickall"); } }); clPickCount(); return; }
+  if(a==="pickok"){
+    const ids = [...document.querySelectorAll("#clPick input[data-clpick]:checked")].map(x=>x.dataset.clpick);
+    let n = 0; ids.forEach(id=>{ const t = tasks.find(x=>x.id===id); if(t && !l.items.some(x=>x.ref==="task:"+id)){ l.items.push({id:uid(), t:String(t.title||"").slice(0,500), h:false, d:false, da:0, u:Date.now(), ref:"task:"+id}); n++; } });
+    if(n){ clSyncList(l); clCommit(); }
+    cl.pick = false; clRender(); toast(n ? (n===1 ? "1 ToDo aufgenommen" : n+" ToDos aufgenommen") : "Nichts markiert"); return;
+  }
   if(a==="add"){ clAddStep(l, false); return; }
   if(a==="addh"){ clAddStep(l, true); return; }
   if(a==="bulk"){
@@ -16651,8 +16660,16 @@ main.addEventListener("change", e=>{
   else if(f==="pin") l.pin = el.checked;
   l.u = now; clCommit(); if(f!=="note" && f!=="title") clRender();
 });
+main.addEventListener("input", e=>{
+  if(view!=="checklists" || !e.target || e.target.id!=="clPickQ") return;
+  const q = e.target.value.trim().toLowerCase();
+  document.querySelectorAll("#clPick .cl-pk").forEach(r=>{ r.style.display = !q || r.dataset.q.includes(q) ? "" : "none"; });
+  document.querySelectorAll("#clPick .cl-pg").forEach(g=>{ g.style.display = [...g.querySelectorAll(".cl-pk")].some(r=>r.style.display!=="none") ? "" : "none"; });
+});
+main.addEventListener("change", e=>{ if(view==="checklists" && e.target && e.target.dataset && e.target.dataset.clpick) clPickCount(); });
 main.addEventListener("keydown", e=>{
   if(view!=="checklists" || e.key!=="Enter" || e.isComposing) return;
+  if(e.target && e.target.id==="clPickQ"){ e.preventDefault(); return; }
   const el = e.target;
   if(el.id==="clNew"){ e.preventDefault(); const l = clList(cl.open); if(l) clAddStep(l, false); return; }
   if(el.id==="clNewTitle"){ e.preventDefault(); const b = document.querySelector('[data-cla="new"]'); if(b) b.click(); return; }
@@ -16690,11 +16707,30 @@ function clMasterOptionsHtml(cur){
   if(cur && !h.includes(`value="${esc(cur)}"`)){ const mi = clMasterInfo(cur); h += `<option value="${esc(cur)}" selected>${esc(mi ? mi.title : cur)}</option>`; }
   return h;
 }
-function clTodoPickHtml(l){
+function clTodoCands(l){
   const inList = new Set(l.items.filter(x=>x.ref).map(x=>x.ref));
-  const todos = (typeof tasks!=="undefined" ? tasks : []).filter(t=>t.type==="todo" && !t.archived && !t.deleted && !isEverDone(t.id) && !inList.has("task:"+t.id) && "task:"+t.id!==l.master)
+  return (typeof tasks!=="undefined" ? tasks : []).filter(t=>t.type==="todo" && !t.archived && !t.deleted && !isEverDone(t.id) && !inList.has("task:"+t.id) && "task:"+t.id!==l.master)
     .sort((a,b)=>String(a.startDate||"9999").localeCompare(String(b.startDate||"9999")) || String(a.title||"").localeCompare(String(b.title||""),"de"));
-  return `<select class="cl-in" data-cltodo="1" style="flex:1"><option value="">📝 Vorhandenes ToDo als Unterpunkt aufnehmen …</option>${todos.map(t=>`<option value="${esc(t.id)}">${esc(t.title||"(ohne Titel)")}${t.startDate?" · "+esc(clFmtDate(t.startDate)):""}</option>`).join("")}</select>`;
+}
+/* Mehrfachauswahl: Liste mit Kästchen und Suche, alle markierten ToDos auf einmal aufnehmen */
+function clTodoPickHtml(l){
+  const c = clTodoCands(l);
+  if(!cl.pick) return `<button class="cl-btn" data-cla="pick" style="flex:1;text-align:left">📝 Vorhandene ToDos auswählen und aufnehmen …${c.length?` (${c.length} offen)`:""}</button>`;
+  const k = todayKey(), other = cl.data.lists.filter(x=>x.id!==l.id && !x.arch);
+  const where = t=>other.filter(x=>x.items.some(y=>y.ref==="task:"+t.id)).map(x=>x.title||"Checkliste");
+  const groups = [["Überfällig und heute", t=>t.startDate && t.startDate<=k], ["Demnächst", t=>t.startDate && t.startDate>k], ["Ohne Datum", t=>!t.startDate]];
+  const row = t=>{ const w = where(t); return `<label class="cl-opt cl-pk" data-q="${esc(String(t.title||"").toLowerCase())}" style="border-bottom:1px solid var(--line);padding:7px 2px"><input type="checkbox" data-clpick="${esc(t.id)}" style="width:20px;height:20px;flex:none"><span style="flex:1;min-width:0">${esc(t.title||"(ohne Titel)")}${w.length?`<span class="cl-da"> · steht schon in: ${esc(w.join(", "))}</span>`:""}</span><span class="cl-da">${t.startDate?esc(clFmtDate(t.startDate)):""}</span></label>`; };
+  let body = groups.map(([g, f])=>{ const arr = c.filter(f); return arr.length ? `<div class="cl-pg"><div class="cl-lab" style="margin-top:10px">${g} (${arr.length})</div>${arr.map(row).join("")}</div>` : ""; }).join("");
+  if(!c.length) body = `<div class="muted" style="padding:8px 2px;font-size:14px">Keine offenen ToDos, die noch nicht in dieser Checkliste stehen.</div>`;
+  return `<div class="cl-box" id="clPick" style="flex:1;border-color:var(--accent2);margin:0">
+    <div class="cl-h">ToDos als Unterpunkte aufnehmen</div>
+    <div style="display:flex;gap:6px;margin-top:8px;flex-wrap:wrap"><input class="cl-in" type="text" id="clPickQ" placeholder="Suchen …" style="flex:1;min-width:160px"><button class="cl-btn" data-cla="pickall">Alle sichtbaren</button><button class="cl-btn" data-cla="picknone">Keine</button></div>
+    <div style="max-height:52vh;overflow:auto;margin-top:4px">${body}</div>
+    <div class="cl-bar" style="margin:10px 0 0;position:sticky;bottom:0"><button class="cl-btn pri" data-cla="pickok" id="clPickOk" disabled>Markierte aufnehmen (0)</button><button class="cl-btn" data-cla="pickx">Schließen</button></div></div>`;
+}
+function clPickCount(){
+  const n = document.querySelectorAll("#clPick input[data-clpick]:checked").length, b = document.getElementById("clPickOk");
+  if(b){ b.textContent = "Markierte aufnehmen ("+n+")"; b.disabled = !n; }
 }
 function clAddTodoItem(l, tid){
   const t = tasks.find(x=>x.id===tid); if(!t) return false;

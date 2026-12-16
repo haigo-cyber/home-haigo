@@ -981,6 +981,7 @@
     <button data-view="today" class="active"><span class="nico">📅</span>Heute</button>
     <button data-view="grp_plan"><span class="nico">🧭</span>Struktur</button>
     <button data-view="grp_lists"><span class="nico">✓</span>Listen</button>
+    <button data-view="checklists"><span class="nico">☑</span>Checklisten</button>
     <button data-view="grp_acc"><span class="nico">⚙️</span>Konto</button>
   </nav>
 </div>
@@ -3827,7 +3828,7 @@ const NAV_GROUPS = {
 };
 /* Ansichten ein- und ausblenden (seit v309): betrifft nur Navigation und Umschalter, nie Daten oder Funktionen.
    Heute und Konto lassen sich nicht ausblenden. Gespeichert lokal (viHide, viT) und über das Tabellenblatt "Ansicht". */
-const VI_TOP = [["focus","Fokus"],["log","Logbuch"],["grp_plan","Struktur (ganzer Reiter)"],["grp_lists","Listen (ganzer Reiter)"]];
+const VI_TOP = [["focus","Fokus"],["log","Logbuch"],["grp_plan","Struktur (ganzer Reiter)"],["grp_lists","Listen (ganzer Reiter)"],["checklists","Checklisten"]];
 const VI_DEFAULT = {kalender:true, day:true, job:true, meta:true, deadlines:true, gantt:true, docs:true};   // Grundeinstellung: in Struktur nur Dokumente
 let viHide = (()=>{ try{ const v = JSON.parse(localStorage.getItem("viHide")||"null"); if(v && typeof v==="object") return v; }catch(_){} return Object.assign({}, VI_DEFAULT); })();
 let viT = (()=>{ try{ return +localStorage.getItem("viT")||0; }catch(_){ return 0; } })();
@@ -3905,7 +3906,7 @@ function navFsApply(){ if(typeof main==="undefined") return; if(navKey(view)==="
     const g = navKey(view);
     if(NAV_GROUPS[g]){ const k = navItemKey(g); if(k){ try{ localStorage.setItem("navLast_"+g, k); }catch(_){ logErr("stumm", _); } } }
     navFsApply();
-    if((view==="focus" || view==="log") && viHidden(view)) view = "today";
+    if((view==="focus" || view==="log" || view==="checklists") && viHidden(view)) view = "today";
     const res = r0.apply(this, arguments);
     viApplyNav();
     if(NAV_GROUPS[g] && main && !main.querySelector(".nav-sub")) main.insertAdjacentHTML("afterbegin", navBarHtml(g));
@@ -3932,7 +3933,7 @@ function render(){
   wsTopBarUpdate();
   $("nav").querySelectorAll("button").forEach(b=>b.classList.toggle("active",b.dataset.view===navKey(view==="notes"?"plan":view)));
   setNavH();
-  const titles={focus:"Fokus",log:"Logbuch",today:"Heute",distractions:"Ablenkungen",goals:"Tages-Ziele",habits:"Gewohnheiten",duties:"Pflichtaufgaben",burners:"Dauerbrenner",shorts:"Kurzläufer",prios:"Prioritäten",todos:"ToDos",migrate:"Offene Punkte",stats:"Statistik",notes:"Struktur",kalender:"Kalender",plan:"Struktur",mlist:"Metaprojekte",jlist:"Jobs",settings:"Konto"};
+  const titles={focus:"Fokus",log:"Logbuch",today:"Heute",distractions:"Ablenkungen",goals:"Tages-Ziele",habits:"Gewohnheiten",duties:"Pflichtaufgaben",burners:"Dauerbrenner",shorts:"Kurzläufer",prios:"Prioritäten",todos:"ToDos",migrate:"Offene Punkte",stats:"Statistik",notes:"Struktur",kalender:"Kalender",plan:"Struktur",mlist:"Metaprojekte",jlist:"Jobs",settings:"Konto",checklists:"Checklisten"};
   $("hTitle").textContent=titles[view]||"ToDo";
   $("fab").style.display="none";                                              // der Plus-Knopf ist im Blitz-Knopf aufgegangen (Mehr … im Schnellformular)
   $("fabQuick").style.display=(view==="settings")?"none":"block";
@@ -3951,6 +3952,7 @@ function render(){
     h+=wsUrgentDeadlinesHtml();
     h+=wsTodayHtml();
     h+=wsMetaTodayHtml();
+    if(typeof clTodayHtml==="function") h+=clTodayHtml();
     if(goalTasks.length){
       const gd=goalTasks.filter(g=>g.completed).length;
       h+=`<div class="section-title">Tages-Ziele</div>`+pieBlock(gd,goalTasks.length);
@@ -4057,6 +4059,9 @@ function render(){
   }
   else if(view==="log"){
     main.innerHTML=logbookHtml(); logbookEnsure();
+  }
+  else if(view==="checklists"){
+    main.innerHTML=(typeof clHtml==="function") ? clHtml() : "";
   }
   else if(view==="burners"){
     const list=active.filter(t=>t.type==="burner" && !(hideDoneAll() && isDone(t.id,todayKey()))).sort(prioCmp);
@@ -4958,7 +4963,7 @@ function openMdImport(){
 /* ============ TAGESSTRUKTUR (eigener Reiter, eigene Datei in Google Drive) ============ */
 /* Alles, was hier geplant wird, liegt ausschließlich in der Drive-Datei "Tagesstruktur.json".
    ToDos und Ziele werden nur GELESEN und als Kopie auf die Zeitleiste gelegt; es gibt keine Schreibzugriffe auf Aufgaben, Ziele, Logs oder Kalender. */
-const APP_VER = "v348";   // gleich dem Cache-Namen in sw.js, zur Kontrolle der laufenden Version
+const APP_VER = "v350";   // gleich dem Cache-Namen in sw.js, zur Kontrolle der laufenden Version
 try{document.addEventListener("DOMContentLoaded",()=>{const v=document.getElementById("appVer");if(v)v.textContent=APP_VER});const v0=document.getElementById("appVer");if(v0)v0.textContent=APP_VER}catch(e){}
 const TP_FILE = "Tagesstruktur.json";
 const TP_FS = [0.85,1,1.15,1.3,1.5,1.75];
@@ -15997,7 +16002,7 @@ async function signIn(){
 function signOut(){
   if(accessToken){ try{ google.accounts.oauth2.revoke(accessToken,()=>{}); }catch(e){ logErr("stumm", e); } }
   tpReset(); accessToken=null; wsDocs=[]; wsLoaded=false; wsTabOk=false; wsDirty.clear(); wsDeleted.clear(); tasks=[]; logs=[]; gtasks=[]; goalTasks=[]; allOpenGoals=[]; allGTasks=[]; todayCalendarEvents=[];
-  localStorage.removeItem("ssid"); spreadsheetId=null; qsClear();
+  localStorage.removeItem("ssid"); spreadsheetId=null; qsClear(); try{ clSignOut(); }catch(e){ logErr("stumm", e); }
   $("nav").style.display="none"; $("fab").style.display="none";
   $("acctBtn").textContent="Anmelden"; setSync("");
   showSignin();
@@ -16132,6 +16137,516 @@ setInterval(async()=>{ const k=todayKey(); if(k!==_curDay){ _curDay=k; if(access
 if("serviceWorker" in navigator){
   window.addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));
 }
+</script>
+<script id="checklisten">
+/* ============ CHECKLISTEN (seit v349) ============
+   Eigener Reiter "Checklisten": ein Projekt = eine Checkliste mit Schritten zum Abhaken, statt vieler einzelner ToDos.
+   Daten in der eigenen Drive-Datei "Checklisten.json" (im Ordner des Arbeitsbereichs), dazu eine Kopie im Gerät (localStorage clCache),
+   damit die Listen auch ohne Verbindung sichtbar und bearbeitbar sind. Abgleich: Zusammenführen nach Kennung und Änderungszeit (u)
+   je Liste und je Schritt, Löschungen über Grabsteine (del). Drucken: A4-Seite mit Kästchen über window.print().
+   Datenmodell: {v:1, lists:[{id,title,note,due,pin,arch,archAt,tpl,created,u,items:[{id,t,h,d,da,u}]}], tpls:[{id,title,note,u,items:[{id,t,h}]}], del:{id:zeit}} */
+const CL_FILE = "Checklisten.json";
+const cl = {data:null, fileId:"", loading:false, saving:false, again:false, pending:false, saveT:null, loadedAt:0, err:"", failN:0,
+  open:"", tab:"lists", tplEdit:"", printOpen:false, focusNew:false,
+  hideDone:(function(){ try{ return localStorage.getItem("clHideDone")==="1"; }catch(e){ return false; } })()};
+const clStr = (s, n)=>String(s==null?"":s).slice(0, n);
+const clNum = v=>{ const n = +v; return isFinite(n) && n>0 ? Math.round(n) : 0; };
+function clDefault(){ return {v:1, lists:[], tpls:[], del:{}}; }
+function clNormItem(x, tpl){
+  if(!x || typeof x!=="object") return null;
+  const o = {id:clStr(x.id||uid(), 40), t:clStr(x.t, 500), h:!!x.h};
+  if(!tpl){ o.d = !!x.d && !o.h; o.da = o.d ? clNum(x.da) : 0; o.u = clNum(x.u); }
+  return o;
+}
+function clNorm(d){
+  const o = clDefault();
+  if(!d || typeof d!=="object") return o;
+  const seen = new Set();
+  (Array.isArray(d.lists)?d.lists:[]).forEach(l=>{
+    if(!l || typeof l!=="object" || !l.id || seen.has(String(l.id))) return; seen.add(String(l.id));
+    const ids = new Set(), items = [];
+    (Array.isArray(l.items)?l.items:[]).forEach(x=>{ const i = clNormItem(x, false); if(i && !ids.has(i.id)){ ids.add(i.id); items.push(i); } });
+    o.lists.push({id:clStr(l.id, 40), title:clStr(l.title, 200), note:clStr(l.note, 4000), due:/^\d{4}-\d{2}-\d{2}$/.test(l.due||"")?l.due:"",
+      pin:!!l.pin, arch:!!l.arch, archAt:clNum(l.archAt), tpl:clStr(l.tpl, 40), created:clNum(l.created), u:clNum(l.u), items});
+  });
+  (Array.isArray(d.tpls)?d.tpls:[]).forEach(t=>{
+    if(!t || typeof t!=="object" || !t.id || seen.has(String(t.id))) return; seen.add(String(t.id));
+    const items = (Array.isArray(t.items)?t.items:[]).map(x=>clNormItem(x, true)).filter(Boolean);
+    o.tpls.push({id:clStr(t.id, 40), title:clStr(t.title, 200), note:clStr(t.note, 4000), u:clNum(t.u), items});
+  });
+  if(d.del && typeof d.del==="object") Object.keys(d.del).forEach(k=>{ const n = clNum(d.del[k]); if(n) o.del[clStr(k, 40)] = n; });
+  return o;
+}
+/* Zusammenführen zweier Stände: was zuletzt geändert wurde, gewinnt (je Liste die Kopfdaten und die Reihenfolge, je Schritt der Schritt) */
+function clMergeOne(a, b, kids){
+  const w = (b.u>a.u) ? b : a, o = (w===a) ? b : a, res = Object.assign({}, w);
+  const om = new Map(o.items.map(x=>[x.id, x])), wm = new Set(w.items.map(x=>x.id));
+  res.items = w.items.map(x=>{ const y = om.get(x.id); return (kids && y && y.u>x.u) ? y : x; });
+  o.items.forEach((x, i)=>{
+    if(wm.has(x.id)) return;
+    let at = res.items.length;                                   // neuen Schritt des anderen Geräts hinter seinen Vorgänger setzen
+    for(let j = i-1; j>=0; j--){ const k = res.items.findIndex(z=>z.id===o.items[j].id); if(k>=0){ at = k+1; break; } }
+    res.items.splice(at, 0, x); wm.add(x.id);
+  });
+  return res;
+}
+function clMerge(A, B){
+  const r = clDefault();
+  [A.del||{}, B.del||{}].forEach(d=>Object.keys(d).forEach(k=>{ if(!(r.del[k]>=d[k])) r.del[k] = d[k]; }));
+  const live = x=>!(r.del[x.id]>=(x.u||0));
+  ["lists","tpls"].forEach(key=>{
+    const m = new Map(), order = [];
+    [A[key]||[], B[key]||[]].forEach(arr=>arr.forEach(x=>{
+      if(!m.has(x.id)){ m.set(x.id, x); order.push(x.id); }
+      else m.set(x.id, clMergeOne(m.get(x.id), x, key==="lists"));
+    }));
+    r[key] = order.map(id=>m.get(id)).filter(live).map(x=>key==="lists" ? Object.assign({}, x, {items:x.items.filter(live)}) : x);
+  });
+  return r;
+}
+function clPrune(){
+  if(!cl.data) return;
+  const lim = Date.now()-200*864e5;
+  Object.keys(cl.data.del).forEach(k=>{ if(cl.data.del[k]<lim) delete cl.data.del[k]; });
+}
+/* ---- Gerätekopie ---- */
+function clCacheSave(){
+  try{ localStorage.setItem("clCache", JSON.stringify({d:cl.data, p:cl.pending?1:0, f:cl.fileId})); }catch(e){ logErr("stumm", e); }
+}
+(function(){
+  try{
+    const c = JSON.parse(localStorage.getItem("clCache")||"null");
+    if(c && c.d){ cl.data = clNorm(c.d); cl.pending = !!c.p; cl.fileId = String(c.f||""); }
+  }catch(e){ logErr("stumm", e); }
+  if(!cl.data) cl.data = clDefault();
+})();
+/* ---- Drive ---- */
+const clOnline = ()=>!!accessToken && !(typeof QS!=="undefined" && QS.local);
+async function clFind(){
+  let id = cl.fileId;
+  if(id){
+    try{ const f = await api("https://www.googleapis.com/drive/v3/files/"+encodeURIComponent(id)+"?fields=id,trashed"); if(f && f.id && !f.trashed) return id; }catch(e){ logErr("stumm", e); }
+  }
+  const q = encodeURIComponent(`name='${CL_FILE}' and trashed=false`);
+  const r = await api(`https://www.googleapis.com/drive/v3/files?q=${q}&spaces=drive&orderBy=${encodeURIComponent("modifiedTime desc")}&fields=files(id,modifiedTime)`);
+  cl.fileId = (r && r.files && r.files.length) ? r.files[0].id : "";
+  return cl.fileId;
+}
+async function clFetch(id){
+  const blob = await wsDriveFetch(id);
+  try{ return clNorm(JSON.parse(await blob.text())); }catch(e){ throw new Error("Datei Checklisten.json ist nicht lesbar"); }
+}
+function clBusyTyping(){ const a = document.activeElement; return !!(a && a.closest && a.closest("#clView") && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName) && a.type!=="checkbox"); }
+function clRefresh(){ if(view==="checklists" && !clBusyTyping()) render(); else if(view==="today" && !(document.activeElement && /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName))){ try{ render(); }catch(e){ logErr("stumm", e); } } }
+async function clLoad(){
+  if(cl.loading || cl.saving || !clOnline()) return;
+  cl.loading = true; cl.err = "";
+  try{
+    const id = await clFind();
+    const before = JSON.stringify(cl.data);
+    if(id){
+      const remote = await clFetch(id);
+      cl.data = clMerge(cl.data, remote);
+      if(JSON.stringify(cl.data)!==JSON.stringify(remote)) cl.pending = true;   // Gerät hatte Neues: zurückschreiben
+    }else if(cl.data.lists.length || cl.data.tpls.length) cl.pending = true;
+    cl.loadedAt = Date.now(); clCacheSave();
+    if(JSON.stringify(cl.data)!==before) clRefresh();
+  }catch(e){ cl.err = String(e.message||e).slice(0,200); logErr("Checklisten laden", e); }
+  finally{ cl.loading = false; }
+  if(cl.pending) clSave();
+}
+async function clSave(){
+  if(!cl.data || !cl.pending || !clOnline()) return;
+  if(cl.saving || cl.loading){ cl.again = true; return; }
+  cl.saving = true; cl.pending = false; setSync("busy");
+  const before = JSON.stringify(cl.data);
+  try{
+    if(!cl.fileId) await clFind();
+    if(cl.fileId){ const remote = await clFetch(cl.fileId); cl.data = clMerge(cl.data, remote); }
+    clPrune();
+    const json = JSON.stringify(cl.data);
+    if(!cl.fileId){
+      const f = await wsDriveUpload(new File([json], CL_FILE, {type:"application/json"}));
+      cl.fileId = f.id;
+    }else{
+      await api("https://www.googleapis.com/upload/drive/v3/files/"+encodeURIComponent(cl.fileId)+"?uploadType=media&fields=modifiedTime", {method:"PATCH", body:json});
+    }
+    cl.loadedAt = Date.now(); cl.failN = 0; cl.err = "";
+    if(json!==before) clRefresh();
+  }catch(e){
+    cl.pending = true; cl.failN++; cl.err = String(e.message||e).slice(0,200); logErr("Checklisten speichern", e);
+    if(cl.failN===1) toast("Checklisten: Speichern in Drive fehlgeschlagen, neuer Versuch folgt");
+    clearTimeout(cl.saveT); cl.saveT = setTimeout(clSave, 20000);
+  }finally{
+    cl.saving = false; clCacheSave(); setSync("on");
+    if(cl.again){ cl.again = false; if(cl.pending) clSave(); }
+  }
+}
+function clSignOut(){ clearTimeout(cl.saveT); cl.data = clDefault(); cl.fileId = ""; cl.pending = false; cl.loadedAt = 0; cl.open = ""; cl.tplEdit = ""; try{ localStorage.removeItem("clCache"); }catch(e){ logErr("stumm", e); } }
+function clCommit(){
+  cl.pending = true; clCacheSave();
+  clearTimeout(cl.saveT); cl.saveT = setTimeout(clSave, 1200);
+}
+setInterval(()=>{
+  if(!clOnline()) return;
+  if(cl.pending && !cl.saving) clSave();
+  else if(!cl.loadedAt || (view==="checklists" && Date.now()-cl.loadedAt>60000) || Date.now()-cl.loadedAt>10*60000) clLoad();
+}, 20000);
+document.addEventListener("visibilitychange", ()=>{ if(document.visibilityState==="visible" && view==="checklists" && Date.now()-cl.loadedAt>15000) clLoad(); });
+/* ---- Zugriff und Änderungen ---- */
+const clList = id=>cl.data.lists.find(l=>l.id===id);
+const clTpl = id=>cl.data.tpls.find(t=>t.id===id);
+function clProg(l){ const s = l.items.filter(x=>!x.h); return {n:s.length, d:s.filter(x=>x.d).length}; }
+function clFromLines(txt, tpl){
+  return String(txt||"").split(/\r?\n/).map(s=>s.replace(/\s+$/,"")).filter(s=>s.trim()).map(s=>{
+    let t = s.trim(), h = false, d = false;
+    if(/^#+\s*/.test(t)){ h = true; t = t.replace(/^#+\s*/, ""); }
+    else{
+      const m = t.match(/^(?:[-*•]\s*)?\[( |x|X)\]\s*/) || t.match(/^[-*•]\s+/);
+      if(m){ d = /x/i.test(m[1]||""); t = t.slice(m[0].length); }
+    }
+    const o = {id:uid(), t:t.slice(0,500), h};
+    if(!tpl){ o.d = d && !h; o.da = o.d ? Date.now() : 0; o.u = Date.now(); }
+    return o;
+  }).filter(x=>x.t);
+}
+function clToLines(items){ return items.map(x=>(x.h?"# ":"")+x.t).join("\n"); }
+function clNewList(title, tplId){
+  const now = Date.now(), t = tplId ? clTpl(tplId) : null;
+  const l = {id:uid(), title:clStr(title || (t ? t.title : "") || "Neue Checkliste", 200), note:t ? t.note : "", due:"", pin:false, arch:false, archAt:0,
+    tpl:t ? t.id : "", created:now, u:now, items:t ? t.items.map(x=>({id:uid(), t:x.t, h:!!x.h, d:false, da:0, u:now})) : []};
+  cl.data.lists.unshift(l); clCommit(); return l;
+}
+function clDelete(id){
+  const now = Date.now();
+  cl.data.del[id] = now;
+  cl.data.lists = cl.data.lists.filter(l=>l.id!==id);
+  cl.data.tpls = cl.data.tpls.filter(t=>t.id!==id);
+  clCommit();
+}
+function clFmtDate(k){ if(!k) return ""; const p = k.split("-"); return p[2]+"."+p[1]+"."+p[0]; }
+function clFmtTs(n){ if(!n) return ""; const d = new Date(n); return d.toLocaleDateString("de-DE", {day:"2-digit", month:"2-digit"}); }
+/* ---- Anzeige ---- */
+(function(){
+  const css = `
+  #clView .cl-bar{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin:0 0 10px}
+  #clView .cl-btn{background:var(--surface2);border:1px solid var(--line);color:var(--text);border-radius:10px;padding:7px 12px;font-size:13px;cursor:pointer}
+  #clView .cl-btn.on{background:var(--accent2);color:#fff;border-color:var(--accent2)}
+  #clView .cl-btn.pri{background:var(--accent2);color:#fff;border-color:var(--accent2);font-weight:600}
+  #clView .cl-btn.warn{color:var(--red)}
+  #clView .cl-box{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin-bottom:10px}
+  #clView .cl-card{cursor:pointer}
+  #clView .cl-card:hover{border-color:var(--muted)}
+  #clView .cl-h{font-size:16px;font-weight:600;color:var(--text);display:flex;gap:8px;align-items:center}
+  #clView .cl-sub{font-size:12px;color:var(--muted);margin-top:4px;display:flex;gap:10px;flex-wrap:wrap}
+  #clView .cl-prog{height:6px;border-radius:3px;background:var(--surface2);margin-top:8px;overflow:hidden}
+  #clView .cl-prog>i{display:block;height:100%;background:var(--green)}
+  #clView .cl-row{display:flex;align-items:center;gap:8px;padding:5px 0;border-bottom:1px solid var(--line)}
+  #clView .cl-row:last-child{border-bottom:0}
+  #clView .cl-row input[type=checkbox]{width:22px;height:22px;flex:none;accent-color:var(--green);cursor:pointer}
+  #clView .cl-row input[type=text]{flex:1;min-width:0;background:transparent;border:1px solid transparent;color:var(--text);padding:6px 6px;border-radius:8px;font-size:15px}
+  #clView .cl-row input[type=text]:focus{border-color:var(--line);background:var(--surface2)}
+  #clView .cl-row.done input[type=text]{text-decoration:line-through;color:var(--muted)}
+  #clView .cl-row.head input[type=text]{font-weight:700;font-size:13px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted)}
+  #clView .cl-row.head{padding-top:14px}
+  #clView .cl-row .cl-ic{background:none;border:0;color:var(--muted);cursor:pointer;font-size:15px;padding:4px 6px;flex:none}
+  #clView .cl-row .cl-ic:hover{color:var(--text)}
+  #clView .cl-menu{flex:none;width:auto;background:var(--surface2);border:1px solid var(--line);color:var(--text);border-radius:8px;padding:3px 4px;font-size:14px;cursor:pointer;max-width:44px}
+  #clView .cl-row .cl-da{font-size:11px;color:var(--muted);flex:none}
+  #clView .cl-in{width:100%;background:var(--surface2);border:1px solid var(--line);color:var(--text);border-radius:10px;padding:9px 10px;font-size:15px;box-sizing:border-box}
+  #clView textarea.cl-in{min-height:70px;resize:vertical;font-size:14px}
+  #clView .cl-lab{font-size:12px;color:var(--muted);margin:8px 0 3px;display:block}
+  #clView .cl-grid{display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end}
+  #clView .cl-grid>div{flex:1;min-width:160px}
+  #clView .cl-opt{display:flex;gap:8px;align-items:center;font-size:14px;padding:4px 0;color:var(--text)}
+  .cl-today{display:flex;gap:10px;align-items:center;cursor:pointer}
+  .cl-today .cl-tp{flex:1;min-width:0}
+  #clPrint{display:none}
+  @media print{
+    body.cl-printing > *:not(#clPrint){display:none !important}
+    body.cl-printing{background:#fff !important}
+    body.cl-printing #clPrint{display:block !important}
+    @page{size:A4 portrait;margin:15mm 14mm 15mm 16mm}
+  }
+  #clPrint{color:#000;background:#fff;font-family:"Helvetica Neue",Arial,sans-serif;font-size:11.5pt}
+  #clPrint h1{font-size:19pt;margin:0 0 2mm;font-weight:700}
+  #clPrint .cp-meta{font-size:9.5pt;color:#333;margin-bottom:4mm;display:flex;gap:6mm;flex-wrap:wrap}
+  #clPrint .cp-note{font-size:10.5pt;white-space:pre-wrap;border-left:2px solid #999;padding-left:3mm;margin:0 0 4mm}
+  #clPrint table{width:100%;border-collapse:collapse}
+  #clPrint td{border-bottom:0.3mm solid #bbb;padding:2.2mm 1.5mm;vertical-align:top}
+  #clPrint tr{page-break-inside:avoid;break-inside:avoid}
+  #clPrint td.cp-b{width:7mm}
+  #clPrint .cp-k{display:inline-block;width:4.6mm;height:4.6mm;border:0.45mm solid #000;border-radius:0.6mm;text-align:center;line-height:4.4mm;font-size:10pt;font-weight:700}
+  #clPrint td.cp-dt{width:26mm;color:#444;font-size:9.5pt;border-left:0.3mm dotted #bbb}
+  #clPrint tr.cp-head td{border-bottom:0.5mm solid #000;font-weight:700;font-size:10pt;text-transform:uppercase;letter-spacing:.05em;padding-top:5mm}
+  #clPrint tr.cp-done td.cp-t{color:#555;text-decoration:line-through}
+  #clPrint .cp-th td{font-size:8.5pt;color:#555;border-bottom:0.5mm solid #000;padding-bottom:1mm}
+  #clPrint .cp-lines div{border-bottom:0.3mm solid #bbb;height:8mm}
+  #clPrint .cp-foot{margin-top:6mm;font-size:8.5pt;color:#555;display:flex;justify-content:space-between}`;
+  const st = document.createElement("style"); st.id = "clStyle"; st.textContent = css; document.head.appendChild(st);
+})();
+function clProgHtml(l){ const p = clProg(l), pc = p.n ? Math.round(100*p.d/p.n) : 0; return `<div class="cl-prog" title="${pc} %"><i style="width:${pc}%"></i></div>`; }
+function clCardHtml(l){
+  const p = clProg(l), today = todayKey();
+  const due = l.due ? `<span${l.due<today && p.d<p.n ? ' style="color:var(--red)"' : ''}>bis ${esc(clFmtDate(l.due))}</span>` : "";
+  return `<div class="cl-box cl-card" data-cla="open" data-id="${esc(l.id)}"><div class="cl-h">${l.pin?'<span title="Steht in Heute">📌</span>':''}<span style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis">${esc(l.title||"(ohne Titel)")}</span><span style="font-size:13px;font-weight:500;color:var(--muted)">${p.d} von ${p.n}</span></div>
+    <div class="cl-sub">${due}${l.arch?`<span>abgeschlossen ${esc(clFmtTs(l.archAt))}</span>`:""}${p.n && p.d===p.n && !l.arch?'<span style="color:var(--green)">alle Schritte erledigt</span>':""}</div>${clProgHtml(l)}</div>`;
+}
+function clTplOptions(sel){ return `<option value="">leer beginnen</option>`+cl.data.tpls.slice().sort((a,b)=>a.title.localeCompare(b.title,"de")).map(t=>`<option value="${esc(t.id)}"${t.id===sel?" selected":""}>Vorlage: ${esc(t.title||"(ohne Titel)")} (${t.items.filter(x=>!x.h).length})</option>`).join(""); }
+function clStatusHtml(){
+  if(cl.err) return `<div class="muted" style="font-size:12px;margin:6px 4px;color:var(--amber)">Abgleich mit Drive: ${esc(cl.err)}. Die Änderungen bleiben auf diesem Gerät und werden später übertragen.</div>`;
+  if(!clOnline()) return `<div class="muted" style="font-size:12px;margin:6px 4px">Nicht mit Google verbunden: Änderungen bleiben auf diesem Gerät und gehen nach dem Verbinden nach Drive.</div>`;
+  if(cl.pending) return `<div class="muted" style="font-size:12px;margin:6px 4px">Wird gespeichert …</div>`;
+  return "";
+}
+function clOverviewHtml(){
+  const tabs = [["lists","Checklisten"],["tpls","Vorlagen"],["arch","Abgeschlossen"]];
+  let h = `<div class="cl-bar">${tabs.map(([k,t])=>`<button class="cl-btn${cl.tab===k?" on":""}" data-cla="tab" data-k="${k}">${t}</button>`).join("")}</div>`;
+  if(cl.tab==="tpls"){
+    h += `<div class="muted" style="padding:0 4px 10px;font-size:13px">Vorlagen für wiederkehrende Abläufe. Aus einer Vorlage entsteht mit einem Tippen eine neue Checkliste mit allen Schritten. Eine Vorlage lässt sich auch leer drucken.</div>`;
+    h += `<div class="cl-bar"><button class="cl-btn pri" data-cla="tplnew">＋ Neue Vorlage</button></div>`;
+    const ts = cl.data.tpls.slice().sort((a,b)=>a.title.localeCompare(b.title,"de"));
+    h += ts.length ? ts.map(t=>`<div class="cl-box"><div class="cl-h"><span style="flex:1">${esc(t.title||"(ohne Titel)")}</span><span style="font-size:13px;font-weight:500;color:var(--muted)">${t.items.filter(x=>!x.h).length} Schritte</span></div>
+      ${t.note?`<div class="cl-sub" style="white-space:pre-wrap">${esc(t.note)}</div>`:""}
+      <div class="cl-bar" style="margin:10px 0 0"><button class="cl-btn pri" data-cla="fromtpl" data-id="${esc(t.id)}">Checkliste daraus anlegen</button><button class="cl-btn" data-cla="tpledit" data-id="${esc(t.id)}">Bearbeiten</button><button class="cl-btn" data-cla="tplprint" data-id="${esc(t.id)}">Leer drucken</button><button class="cl-btn warn" data-cla="tpldel" data-id="${esc(t.id)}">Löschen</button></div></div>`).join("")
+      : empty("Noch keine Vorlagen. Eine Vorlage entsteht über „Neue Vorlage“ oder in einer Checkliste über „Als Vorlage speichern“.");
+    return h;
+  }
+  if(cl.tab==="arch"){
+    const ls = cl.data.lists.filter(l=>l.arch).sort((a,b)=>b.archAt-a.archAt);
+    return h + (ls.length ? ls.map(clCardHtml).join("") : empty("Noch keine abgeschlossenen Checklisten."));
+  }
+  h += `<div class="muted" style="padding:0 4px 10px;font-size:13px">Eine Checkliste je Projekt, mit allen Schritten zum Abhaken. Jede Checkliste lässt sich als A4-Seite mit Kästchen drucken. Was auf Papier abgehakt wurde, hier kurz nachtragen, dann bleibt die App die verlässliche Quelle.</div>`;
+  h += `<div class="cl-box"><div class="cl-grid"><div style="flex:2"><label class="cl-lab" for="clNewTitle">Neue Checkliste</label><input class="cl-in" id="clNewTitle" type="text" placeholder="Titel, z. B. Zeugniskonferenz vorbereiten" maxlength="200"></div>
+    <div><label class="cl-lab" for="clNewTpl">Beginnen mit</label><select class="cl-in" id="clNewTpl">${clTplOptions("")}</select></div>
+    <div style="flex:0 0 auto;min-width:0"><button class="cl-btn pri" data-cla="new" style="padding:10px 16px">Anlegen</button></div></div></div>`;
+  const ls = cl.data.lists.filter(l=>!l.arch).sort((a,b)=>(b.pin-a.pin) || ((a.due||"9999")<(b.due||"9999")?-1:(a.due||"9999")>(b.due||"9999")?1:0) || b.created-a.created);
+  return h + (ls.length ? ls.map(clCardHtml).join("") : empty("Noch keine Checklisten. Oben einen Titel eingeben und anlegen."));
+}
+function clMenu(l, x, i){
+  const last = l.items.length-1;
+  const o = (v,t,dis)=>`<option value="${v}"${dis?" disabled":""}>${t}</option>`;
+  return `<select class="cl-menu" data-clm="${esc(x.id)}" title="Auswahlmenü" aria-label="Auswahlmenü"><option value="" selected>⋯</option>`
+    + (x.h ? o("step","In Schritt umwandeln") : o("head","In Zwischenüberschrift umwandeln"))
+    + o("up","Nach oben", i===0) + o("down","Nach unten", i===last) + o("first","Ganz nach oben", i===0) + o("last","Ganz nach unten", i===last)
+    + o("del", x.h ? "Überschrift löschen" : "Schritt löschen") + `</select>`;
+}
+function clItemRow(l, x, i){
+  if(x.h) return `<div class="cl-row head" data-iid="${esc(x.id)}"><input type="text" data-clt="${esc(x.id)}" value="${esc(x.t)}" aria-label="Überschrift" maxlength="500">${clMenu(l, x, i)}<button class="cl-ic" data-cla="up" data-iid="${esc(x.id)}" title="Nach oben"${i===0?" disabled":""}>↑</button><button class="cl-ic" data-cla="down" data-iid="${esc(x.id)}" title="Nach unten"${i===l.items.length-1?" disabled":""}>↓</button><button class="cl-ic" data-cla="idel" data-iid="${esc(x.id)}" title="Überschrift entfernen">✕</button></div>`;
+  return `<div class="cl-row${x.d?" done":""}" data-iid="${esc(x.id)}"><input type="checkbox" data-clc="${esc(x.id)}"${x.d?" checked":""} aria-label="erledigt"><input type="text" data-clt="${esc(x.id)}" value="${esc(x.t)}" aria-label="Schritt" maxlength="500">${x.d&&x.da?`<span class="cl-da" title="erledigt am">${esc(clFmtTs(x.da))}</span>`:""}${clMenu(l, x, i)}<button class="cl-ic" data-cla="up" data-iid="${esc(x.id)}" title="Nach oben"${i===0?" disabled":""}>↑</button><button class="cl-ic" data-cla="down" data-iid="${esc(x.id)}" title="Nach unten"${i===l.items.length-1?" disabled":""}>↓</button><button class="cl-ic" data-cla="idel" data-iid="${esc(x.id)}" title="Schritt löschen">✕</button></div>`;
+}
+function clPrintPanel(kind, id){
+  let po = {}; try{ po = JSON.parse(localStorage.getItem("clPrintOpt")||"{}")||{}; }catch(e){ po = {}; }
+  const mode = po.mode||"all", dt = po.dt!==false, nt = po.nt!==false, ex = [0,3,5,10].includes(+po.ex) ? +po.ex : 3;
+  const r = (v,t)=>`<label class="cl-opt"><input type="radio" name="clpMode" value="${v}"${mode===v?" checked":""}> ${t}</label>`;
+  return `<div class="cl-box" style="border-color:var(--accent2)"><div class="cl-h">Drucken</div>
+    ${kind==="list" ? r("all","Alle Schritte, Erledigtes angehakt")+r("open","Nur offene Schritte")+r("blank","Alle Schritte mit leeren Kästchen") : ""}
+    <label class="cl-opt"><input type="checkbox" id="clpDt"${dt?" checked":""}> Spalte „Erledigt am“ zum Eintragen</label>
+    <label class="cl-opt"><input type="checkbox" id="clpNt"${nt?" checked":""}> Notiz mitdrucken</label>
+    <label class="cl-opt">Leere Zeilen für weitere Schritte <select id="clpEx" class="cl-in" style="width:auto;padding:4px 8px">${[0,3,5,10].map(n=>`<option${n===ex?" selected":""}>${n}</option>`).join("")}</select></label>
+    <div class="cl-bar" style="margin:8px 0 0"><button class="cl-btn pri" data-cla="doprint" data-kind="${kind}" data-id="${esc(id)}">Drucken</button><button class="cl-btn" data-cla="noprint">Abbrechen</button></div>
+    <div class="muted" style="font-size:12px;margin-top:6px">Eine A4-Seite (bei langen Listen mehrere) mit Kästchen zum Abhaken. Im Druckfenster lässt sich statt eines Druckers auch „Als PDF speichern“ wählen.</div></div>`;
+}
+function clDetailHtml(l){
+  const p = clProg(l), shown = cl.hideDone ? l.items.filter(x=>x.h || !x.d) : l.items;
+  let h = `<div class="cl-bar"><button class="cl-btn" data-cla="back">‹ Alle Checklisten</button><span style="flex:1"></span>
+    <button class="cl-btn pri" data-cla="print">🖨 Drucken</button><button class="cl-btn" data-cla="astpl">Als Vorlage speichern</button></div>`;
+  h += `<div class="cl-box"><input class="cl-in" type="text" data-clf="title" value="${esc(l.title)}" placeholder="Titel" maxlength="200" style="font-size:18px;font-weight:600">
+    <div class="cl-sub" style="font-size:14px;margin-top:8px"><b style="color:var(--text)">${p.d} von ${p.n} erledigt</b>${p.n && p.d===p.n ? '<span style="color:var(--green)">fertig</span>' : ""}${l.tpl && clTpl(l.tpl) ? `<span>aus Vorlage „${esc(clTpl(l.tpl).title)}“</span>` : ""}</div>${clProgHtml(l)}
+    <div class="cl-grid"><div><label class="cl-lab">Fertig bis (optional)</label><input class="cl-in" type="date" data-clf="due" value="${esc(l.due)}"></div>
+    <div><label class="cl-opt" style="margin-top:22px"><input type="checkbox" data-clf="pin"${l.pin?" checked":""}> In Heute zeigen</label></div></div>
+    <label class="cl-lab">Notiz</label><textarea class="cl-in" data-clf="note" placeholder="Worum geht es, Ansprechpartner, Fundorte …" maxlength="4000">${esc(l.note)}</textarea></div>`;
+  if(cl.printOpen) h += clPrintPanel("list", l.id);
+  h += `<div class="cl-box"><div class="cl-bar" style="margin-bottom:4px"><span class="cl-h" style="flex:1">Schritte</span>
+    <label class="cl-opt" style="font-size:13px"><input type="checkbox" data-cla="hidedone"${cl.hideDone?" checked":""}> Erledigte ausblenden</label></div>`;
+  h += shown.length ? shown.map(x=>clItemRow(l, x, l.items.indexOf(x))).join("") : `<div class="muted" style="padding:10px 2px;font-size:14px">${l.items.length ? "Alle Schritte erledigt." : "Noch keine Schritte. Unten eingeben und mit Enter hinzufügen."}</div>`;
+  h += `<div style="display:flex;gap:6px;margin-top:10px"><input class="cl-in" type="text" id="clNew" placeholder="Neuer Schritt, Enter fügt hinzu" maxlength="500"><button class="cl-btn pri" data-cla="add">＋</button><button class="cl-btn" data-cla="addh" title="Als Zwischenüberschrift einfügen">Überschrift</button></div>
+    <details style="margin-top:10px"><summary class="muted" style="cursor:pointer;font-size:13px">Mehrere Schritte auf einmal einfügen</summary>
+    <div class="muted" style="font-size:12px;margin:6px 0">Eine Zeile je Schritt. Eine Zeile mit # am Anfang wird zur Zwischenüberschrift. Aufzählungszeichen und [x] für Erledigtes werden erkannt.</div>
+    <textarea class="cl-in" id="clBulk" style="min-height:120px"></textarea><div class="cl-bar" style="margin:6px 0 0"><button class="cl-btn pri" data-cla="bulk">Einfügen</button></div></details></div>`;
+  h += `<div class="cl-bar"><button class="cl-btn" data-cla="reset" title="Alle Haken entfernen, zum Beispiel für den nächsten Durchgang">Alle Haken entfernen</button>
+    ${l.arch ? `<button class="cl-btn" data-cla="unarch">Wieder öffnen</button>` : `<button class="cl-btn" data-cla="arch">Abschließen</button>`}
+    <button class="cl-btn" data-cla="dup">Kopie anlegen</button><span style="flex:1"></span><button class="cl-btn warn" data-cla="del">Löschen</button></div>`;
+  return h;
+}
+function clTplEditHtml(t){
+  return `<div class="cl-bar"><button class="cl-btn" data-cla="tplback">‹ Vorlagen</button></div>
+    <div class="cl-box"><label class="cl-lab">Name der Vorlage</label><input class="cl-in" type="text" id="clTplTitle" value="${esc(t.title)}" maxlength="200">
+    <label class="cl-lab">Notiz (wird in neue Checklisten übernommen)</label><textarea class="cl-in" id="clTplNote" maxlength="4000">${esc(t.note)}</textarea>
+    <label class="cl-lab">Schritte, eine Zeile je Schritt, # am Anfang für eine Zwischenüberschrift</label><textarea class="cl-in" id="clTplItems" style="min-height:260px;font-family:inherit">${esc(clToLines(t.items))}</textarea>
+    <div class="cl-bar" style="margin:10px 0 0"><button class="cl-btn pri" data-cla="tplsave" data-id="${esc(t.id)}">Speichern</button><button class="cl-btn" data-cla="tplback">Abbrechen</button><span style="flex:1"></span><button class="cl-btn" data-cla="tplprint" data-id="${esc(t.id)}">Leer drucken</button></div>
+    <div class="muted" style="font-size:12px;margin-top:6px">Änderungen an der Vorlage wirken nur auf Checklisten, die danach aus ihr entstehen.</div></div>`;
+}
+function clHtml(){
+  if(!cl.loadedAt && clOnline() && !cl.loading) clLoad();
+  else if(clOnline() && Date.now()-cl.loadedAt>30000 && !cl.loading && !cl.saving) clLoad();
+  let inner;
+  if(cl.tplEdit){
+    const t = cl.tplEdit==="new" ? {id:"new", title:"", note:"", items:[]} : clTpl(cl.tplEdit);
+    if(t) inner = clTplEditHtml(t); else cl.tplEdit = "";
+  }
+  if(!inner && cl.open){ const l = clList(cl.open); if(l) inner = clDetailHtml(l); else { cl.open = ""; cl.printOpen = false; } }
+  if(!inner) inner = (cl.printOpen && cl.printTpl && clTpl(cl.printTpl) ? clPrintPanel("tpl", cl.printTpl) : "") + clOverviewHtml();
+  return `<div id="clView">${inner}${clStatusHtml()}</div>`;
+}
+function clRender(focusSel){
+  if(view!=="checklists") return;
+  const y = window.scrollY; render(); window.scrollTo(0, y);
+  if(focusSel){ const el = document.querySelector(focusSel); if(el){ try{ el.focus({preventScroll:true}); }catch(e){ el.focus(); } } }
+}
+/* Heute: angeheftete Checklisten als kurze Karten */
+function clTodayHtml(){
+  if(typeof viHidden==="function" && viHidden("checklists")) return "";
+  const ls = (cl.data ? cl.data.lists : []).filter(l=>l.pin && !l.arch);
+  if(!ls.length) return "";
+  return `<div class="section-title">Checklisten</div>`+ls.map(l=>{
+    const p = clProg(l), pc = p.n ? Math.round(100*p.d/p.n) : 0, late = l.due && l.due<todayKey() && p.d<p.n;
+    return `<div class="card cl-today" data-clopen="${esc(l.id)}"><div class="body cl-tp"><div class="title">☑ ${esc(l.title||"(ohne Titel)")}</div>
+      <div class="sub"><span>${p.d} von ${p.n} erledigt</span>${l.due?`<span${late?' style="color:var(--red)"':''}>bis ${esc(clFmtDate(l.due))}</span>`:""}</div>
+      <div style="height:5px;border-radius:3px;background:rgba(0,0,0,.15);margin-top:6px;overflow:hidden"><i style="display:block;height:100%;width:${pc}%;background:var(--green)"></i></div></div></div>`;
+  }).join("");
+}
+/* ---- Drucken ---- */
+function clPrintDoc(kind, id, opt){
+  const src = kind==="tpl" ? clTpl(id) : clList(id); if(!src) return;
+  const mode = kind==="tpl" ? "blank" : opt.mode;
+  let items = src.items.map(x=>kind==="tpl" ? Object.assign({d:false, da:0}, x) : x);
+  if(mode==="open") items = items.filter(x=>x.h || !x.d);
+  items = items.filter((x, i)=>{ if(!x.h) return true; for(let j = i+1; j<items.length; j++){ if(items[j].h) return false; return true; } return false; });   // Überschriften ohne Schritte darunter weglassen
+  const p = kind==="tpl" ? null : clProg(src);
+  const now = new Date(), stand = now.toLocaleDateString("de-DE", {day:"2-digit", month:"2-digit", year:"numeric"});
+  const cols = opt.dt ? 3 : 2;
+  const rows = items.map(x=>{
+    if(x.h) return `<tr class="cp-head"><td colspan="${cols}">${esc(x.t)}</td></tr>`;
+    const on = mode==="all" && x.d;
+    return `<tr class="${on?"cp-done":""}"><td class="cp-b"><span class="cp-k">${on?"✓":""}</span></td><td class="cp-t">${esc(x.t)}</td>${opt.dt?`<td class="cp-dt">${on && x.da ? esc(new Date(x.da).toLocaleDateString("de-DE",{day:"2-digit",month:"2-digit",year:"2-digit"})) : ""}</td>`:""}</tr>`;
+  }).join("") + Array.from({length:opt.ex}, ()=>`<tr><td class="cp-b"><span class="cp-k"></span></td><td class="cp-t">&nbsp;</td>${opt.dt?'<td class="cp-dt"></td>':""}</tr>`).join("");
+  const meta = [`Stand ${stand}`];
+  if(p && mode!=="blank") meta.push(`${p.d} von ${p.n} erledigt`);
+  if(kind!=="tpl" && src.due) meta.push(`fertig bis ${clFmtDate(src.due)}`);
+  if(kind==="tpl") meta.push("Vorlage");
+  const html = `<h1>${esc(src.title||"Checkliste")}</h1><div class="cp-meta">${meta.map(m=>`<span>${esc(m)}</span>`).join("")}</div>
+    ${opt.nt && src.note ? `<div class="cp-note">${esc(src.note)}</div>` : ""}
+    <table>${opt.dt?`<tr class="cp-th"><td></td><td>Schritt</td><td>Erledigt am</td></tr>`:""}${rows}</table>
+    <div class="cp-foot"><span>Seifferts ToDo · Checkliste</span><span>Auf Papier Abgehaktes bitte in der App nachtragen</span></div>`;
+  let box = document.getElementById("clPrint");
+  if(!box){ box = document.createElement("div"); box.id = "clPrint"; document.body.appendChild(box); }
+  box.innerHTML = html;
+  document.body.classList.add("cl-printing");
+  const done = ()=>{ document.body.classList.remove("cl-printing"); window.removeEventListener("afterprint", done); };
+  window.clPrintDone = done;
+  // Linux-App: window.print() kehrt sofort zurück, der Druckdialog läuft in Qt; die App ruft danach clPrintDone() auf
+  const lx = typeof window.__LINUX!=="undefined";
+  if(!lx) window.addEventListener("afterprint", done);
+  setTimeout(()=>{ try{ window.print(); }catch(e){ logErr("Drucken", e); toast("Drucken ist hier nicht möglich"); done(); return; } }, 60);   // ohne Zeitgrenze: Safari auf dem iPad druckt erst nach dem Zurückkehren von print(); afterprint räumt auf
+}
+function clReadPrintOpt(){
+  const g = id=>document.getElementById(id);
+  const m = document.querySelector('input[name="clpMode"]:checked');
+  const o = {mode:m ? m.value : "all", dt:g("clpDt") ? g("clpDt").checked : true, nt:g("clpNt") ? g("clpNt").checked : true, ex:g("clpEx") ? +g("clpEx").value||0 : 3};
+  try{ localStorage.setItem("clPrintOpt", JSON.stringify(o)); }catch(e){ logErr("stumm", e); }
+  return o;
+}
+/* ---- Bedienung ---- */
+function clAddStep(l, head){
+  const inp = document.getElementById("clNew"); const t = inp ? inp.value.trim() : "";
+  if(!t){ if(inp) inp.focus(); return; }
+  l.items.push({id:uid(), t:t.slice(0,500), h:!!head, d:false, da:0, u:Date.now()}); l.u = Date.now();
+  clCommit(); clRender("#clNew");
+}
+main.addEventListener("click", e=>{
+  if(view==="today"){ const c = e.target.closest && e.target.closest("[data-clopen]"); if(c){ cl.open = c.dataset.clopen; cl.tplEdit = ""; cl.printOpen = false; view = "checklists"; render(); window.scrollTo(0,0); } return; }
+  if(view!=="checklists") return;
+  const b = e.target.closest && e.target.closest("[data-cla]"); if(!b || b.disabled) return;
+  const a = b.dataset.cla, l = cl.open ? clList(cl.open) : null, now = Date.now();
+  const top = ()=>{ render(); window.scrollTo(0,0); };
+  if(a==="tab"){ cl.tab = b.dataset.k; cl.printOpen = false; top(); return; }
+  if(a==="open"){ cl.open = b.dataset.id; cl.printOpen = false; top(); return; }
+  if(a==="back"){ cl.open = ""; cl.printOpen = false; top(); return; }
+  if(a==="new"){
+    const t = (document.getElementById("clNewTitle")||{}).value||"", tp0 = (document.getElementById("clNewTpl")||{}).value||"";
+    if(!t.trim() && !tp0){ const i = document.getElementById("clNewTitle"); if(i) i.focus(); toast("Bitte einen Titel eingeben"); return; }
+    const nl = clNewList(t.trim(), tp0); cl.open = nl.id; cl.tab = "lists"; top(); if(!nl.items.length) setTimeout(()=>{ const i = document.getElementById("clNew"); if(i) i.focus(); }, 30); return;
+  }
+  if(a==="fromtpl"){ const nl = clNewList("", b.dataset.id); cl.open = nl.id; cl.tab = "lists"; top(); toast("Checkliste aus Vorlage angelegt"); return; }
+  if(a==="tplnew"){ cl.tplEdit = "new"; top(); setTimeout(()=>{ const i = document.getElementById("clTplTitle"); if(i) i.focus(); }, 30); return; }
+  if(a==="tpledit"){ cl.tplEdit = b.dataset.id; top(); return; }
+  if(a==="tplback"){ cl.tplEdit = ""; cl.tab = "tpls"; top(); return; }
+  if(a==="tplsave"){
+    const title = (document.getElementById("clTplTitle").value||"").trim(), note = document.getElementById("clTplNote").value||"", items = clFromLines(document.getElementById("clTplItems").value, true);
+    if(!title){ toast("Bitte einen Namen für die Vorlage eingeben"); return; }
+    let t = b.dataset.id==="new" ? null : clTpl(b.dataset.id);
+    if(!t){ t = {id:uid(), title:"", note:"", u:0, items:[]}; cl.data.tpls.push(t); }
+    t.title = title.slice(0,200); t.note = note.slice(0,4000); t.items = items; t.u = now;
+    cl.tplEdit = ""; cl.tab = "tpls"; clCommit(); top(); toast("Vorlage gespeichert"); return;
+  }
+  if(a==="tpldel"){ const t = clTpl(b.dataset.id); if(t && confirm(`Vorlage „${t.title}“ löschen? Checklisten, die aus ihr entstanden sind, bleiben erhalten.`)){ clDelete(t.id); cl.tplEdit = ""; top(); } return; }
+  if(a==="tplprint"){ cl.printOpen = true; cl.printTpl = b.dataset.id; cl.tplEdit = ""; cl.open = ""; cl.tab = "tpls"; top(); return; }
+  if(a==="print"){ cl.printOpen = !cl.printOpen; clRender(); return; }
+  if(a==="noprint"){ cl.printOpen = false; cl.printTpl = ""; clRender(); return; }
+  if(a==="doprint"){ const o = clReadPrintOpt(); clPrintDoc(b.dataset.kind, b.dataset.id, o); cl.printOpen = false; cl.printTpl = ""; setTimeout(()=>clRender(), 100); return; }
+  if(!l) return;
+  if(a==="hidedone"){ cl.hideDone = !cl.hideDone; try{ localStorage.setItem("clHideDone", cl.hideDone?"1":"0"); }catch(_){ logErr("stumm", _); } clRender(); return; }
+  if(a==="add"){ clAddStep(l, false); return; }
+  if(a==="addh"){ clAddStep(l, true); return; }
+  if(a==="bulk"){
+    const ta = document.getElementById("clBulk"), items = clFromLines(ta ? ta.value : "", false);
+    if(!items.length){ toast("Keine Schritte erkannt"); return; }
+    l.items.push(...items); l.u = now; clCommit(); clRender(); toast(items.length+(items.length===1?" Zeile":" Zeilen")+" eingefügt"); return;
+  }
+  const iid = b.dataset.iid, idx = iid ? l.items.findIndex(x=>x.id===iid) : -1;
+  if(a==="up" || a==="down"){
+    const j = idx + (a==="up" ? -1 : 1); if(idx<0 || j<0 || j>=l.items.length) return;
+    const tmp = l.items[idx]; l.items[idx] = l.items[j]; l.items[j] = tmp; l.u = now; clCommit(); clRender(); return;
+  }
+  if(a==="idel"){ if(idx<0) return; const x = l.items[idx]; l.items.splice(idx, 1); cl.data.del[x.id] = now; clCommit(); clRender(); return; }
+  if(a==="astpl"){
+    const t = {id:uid(), title:l.title, note:l.note, u:now, items:l.items.map(x=>({id:uid(), t:x.t, h:!!x.h}))};
+    cl.data.tpls.push(t); clCommit(); toast("Vorlage „"+(l.title||"ohne Titel")+"“ gespeichert (unter Vorlagen)"); return;
+  }
+  if(a==="reset"){ const n = l.items.filter(x=>x.d).length; if(!n){ toast("Es ist nichts abgehakt"); return; } if(!confirm(n+" Haken entfernen?")) return; l.items.forEach(x=>{ if(x.d){ x.d = false; x.da = 0; x.u = now; } }); clCommit(); clRender(); return; }
+  if(a==="arch"){ l.arch = true; l.archAt = now; l.pin = false; l.u = now; clCommit(); cl.open = ""; top(); toast("Checkliste abgeschlossen (unter Abgeschlossen)"); return; }
+  if(a==="unarch"){ l.arch = false; l.archAt = 0; l.u = now; clCommit(); clRender(); return; }
+  if(a==="dup"){
+    const c = {id:uid(), title:(l.title+" (Kopie)").slice(0,200), note:l.note, due:"", pin:false, arch:false, archAt:0, tpl:l.tpl, created:now, u:now, items:l.items.map(x=>({id:uid(), t:x.t, h:!!x.h, d:false, da:0, u:now}))};
+    cl.data.lists.unshift(c); clCommit(); cl.open = c.id; top(); toast("Kopie ohne Haken angelegt"); return;
+  }
+  if(a==="del"){ if(confirm(`Checkliste „${l.title||"ohne Titel"}“ endgültig löschen?`)){ clDelete(l.id); cl.open = ""; top(); } return; }
+});
+main.addEventListener("change", e=>{
+  if(view!=="checklists") return;
+  const el = e.target, l = cl.open ? clList(cl.open) : null, now = Date.now();
+  if(!l || !el.dataset) return;
+  if(el.dataset.clm){
+    const k = el.value, idx = l.items.findIndex(y=>y.id===el.dataset.clm); el.value = "";
+    if(!k || idx<0) return;
+    const x = l.items[idx];
+    if(k==="head" || k==="step"){ x.h = (k==="head"); x.d = false; x.da = 0; x.u = now; toast(x.h ? "In Zwischenüberschrift umgewandelt" : "In Schritt umgewandelt"); }
+    else if(k==="del"){ l.items.splice(idx, 1); cl.data.del[x.id] = now; }
+    else{
+      const j = k==="up" ? idx-1 : k==="down" ? idx+1 : k==="first" ? 0 : l.items.length-1;
+      if(j<0 || j>=l.items.length || j===idx) return;
+      l.items.splice(idx, 1); l.items.splice(j, 0, x); l.u = now;
+    }
+    clCommit(); clRender(); return;
+  }
+  if(el.dataset.clc){ const x = l.items.find(y=>y.id===el.dataset.clc); if(!x) return; x.d = el.checked; x.da = x.d ? now : 0; x.u = now; clCommit(); clRender(); return; }
+  if(el.dataset.clt){ const x = l.items.find(y=>y.id===el.dataset.clt); if(!x) return; const v = el.value.trim();
+    if(!v){ el.value = x.t; return; } if(v!==x.t){ x.t = v.slice(0,500); x.u = now; clCommit(); } return; }
+  const f = el.dataset.clf; if(!f) return;
+  if(f==="title"){ const v = el.value.trim(); if(!v){ el.value = l.title; return; } l.title = v.slice(0,200); }
+  else if(f==="note") l.note = el.value.slice(0,4000);
+  else if(f==="due") l.due = /^\d{4}-\d{2}-\d{2}$/.test(el.value) ? el.value : "";
+  else if(f==="pin") l.pin = el.checked;
+  l.u = now; clCommit(); if(f!=="note" && f!=="title") clRender();
+});
+main.addEventListener("keydown", e=>{
+  if(view!=="checklists" || e.key!=="Enter" || e.isComposing) return;
+  const el = e.target;
+  if(el.id==="clNew"){ e.preventDefault(); const l = clList(cl.open); if(l) clAddStep(l, false); return; }
+  if(el.id==="clNewTitle"){ e.preventDefault(); const b = document.querySelector('[data-cla="new"]'); if(b) b.click(); return; }
+  if(el.dataset && el.dataset.clt){ e.preventDefault(); el.blur(); }
+});
 </script>
 <!-- linuxHandOff: Übergabe der Google-Anmeldung an die Linux-App (Seifferts ToDo). Ohne ?linuxport=…&linuxstate=… in der Adresse wirkungslos. Diesen Block nicht entfernen. -->
 <script id="linuxHandOff">

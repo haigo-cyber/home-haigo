@@ -1,0 +1,26 @@
+# Konzepthefte Mathematik (Seifferts Unterrichtsmedien)
+
+Neun Konzepthefte zu den zentralen Konzepten der Mathe-Werkzeuge, jedes in drei Niveaus:
+Basis (●○○), Standard (●●○) und Plus (●●●).
+
+1 Teilen am Rechteck · 2 Zerlegen · 3 Bündeln und Entbündeln · 4 Zahlenstrahl · 5 Umkehraufgabe ·
+6 Malnehmen am Rechteck · 7 Anteil am Streifen · 8 Waage · 9 Koordinatensystem und Vektor
+
+## Ordner
+
+- `seiffert/` Ausgabe Seifferts Unterrichtsmedien (ohne ISBN und Anschrift)
+- `evt/` Arbeitskopien mit EvT-Logo
+- `eduki/` eduki-Ausgabe
+- `quellen/` Python-Generatoren und Build-Skripte (pdflatex)
+- `gutachten/` die fünf sequenziellen Gutachten je Gruppe (A: Hefte 2–5, B: Hefte 6–9)
+
+## Bauen
+
+Die Skripte erwarten den Arbeitsordner `/home/claude/k3`; bei anderem Ort die Pfade in
+`mk2.sh`, `make.sh`, `buildall.sh` und `all3.sh` anpassen.
+
+- Ein Heft: `./mk2.sh kze:1` (Modul:Niveau, optional Ausgabe `seiffert`, `evt` oder `eduki`)
+- Pilotheft 1: `./make.sh standard Konzeptheft_1_Standard_Teilen_am_Rechteck evt`
+- Alles in allen drei Ausgaben: `./all3.sh`
+
+Die Seitenzahl wird automatisch auf ein Vielfaches von 4 aufgefüllt (Broschürendruck).

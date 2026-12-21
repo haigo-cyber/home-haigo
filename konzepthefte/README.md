@@ -1,10 +1,12 @@
 # Konzepthefte Mathematik (Seifferts Unterrichtsmedien)
 
-Neun Konzepthefte zu den zentralen Konzepten der Mathe-Werkzeuge, jedes in drei Niveaus:
+Zehn Konzepthefte zu den zentralen Konzepten der Mathe-Werkzeuge, jedes in drei Niveaus:
 Basis (●○○), Standard (●●○) und Plus (●●●).
 
 1 Teilen am Rechteck · 2 Zerlegen · 3 Bündeln und Entbündeln · 4 Zahlenstrahl · 5 Umkehraufgabe ·
-6 Malnehmen am Rechteck · 7 Anteil am Streifen · 8 Waage · 9 Koordinatensystem und Vektor
+6 Malnehmen am Rechteck · 7 Anteil am Streifen · 8 Waage · 9 Koordinatensystem und Vektor · 10 Potenzieren
+
+Heft 10 Potenzieren (Dezember 2026, Generator `quellen/kpo.py`): Faktorkette, Quadrat, Würfel, Verdopplungsbaum, Zehnerpotenzen (Basis); Potenzen, große Zahlen, Potenzgesetze, kleine Hochzahlen, Wurzel, Wachstum (Standard); Schachbrett, Endziffern, Falten bis zum Mond, Vergleiche, Winkel-Quadrate (Plus). Die Rückseite der Hefte 1 bis 9 nennt Heft 10 erst nach einem Neubau.
 
 ## Ordner
 

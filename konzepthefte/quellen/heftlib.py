@@ -70,7 +70,7 @@ class Heft:
 
 
 REIHE = [("1", "Teilen am Rechteck"), ("2", "Zerlegen"), ("3", "Bündeln und Entbündeln"), ("4", "Zahlenstrahl"), ("5", "Umkehraufgabe"),
-         ("6", "Malnehmen am Rechteck"), ("7", "Anteil am Streifen"), ("8", "Waage"), ("9", "Koordinatensystem und Vektor")]
+         ("6", "Malnehmen am Rechteck"), ("7", "Anteil am Streifen"), ("8", "Waage"), ("9", "Koordinatensystem und Vektor"), ("10", "Potenzieren")]
 def rueckseite(H):
     zeilen = "\n".join(r"%s & %s%s\\" % (n, (r"\textbf{%s}" % t) if n == str(H.nr) else t, "") for n, t in REIHE)
     return r"""\newpage\thispagestyle{empty}

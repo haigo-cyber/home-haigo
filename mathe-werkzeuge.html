@@ -840,7 +840,7 @@
       <button class="icon-btn" id="sideToggle" aria-label="Themenleiste ein- oder ausklappen" aria-expanded="true" aria-controls="side" title="Themenleiste ein- oder ausklappen"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
       <div class="tb-title">
         <h1 id="pageTitle"></h1>
-        <p class="tb-sub" id="pageSub"></p><span id="mwVer" title="Versionsnummer dieser Datei" style="font-size:11px;opacity:.75">Version 21.12.2026 · Nr. 42</span>
+        <p class="tb-sub" id="pageSub"></p><span id="mwVer" title="Versionsnummer dieser Datei" style="font-size:11px;opacity:.75">Version 21.12.2026 · Nr. 43</span>
       </div>
       <div class="tb-speak">
         <button class="icon-btn" id="speakBtn" aria-label="Vorlesen" title="Vorlesen"><svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9H4z"/><path d="M16.5 9a4 4 0 010 6M19 6.5a8 8 0 010 11"/></svg></button>
@@ -855,6 +855,7 @@
           <label class="lhrow"><input type="checkbox" id="speakAuto"><span><b>Mitlesen</b><small>Neue Schritte und Fragen werden automatisch vorgelesen.</small></span></label>
           <label class="lhrow"><input type="checkbox" id="predictToggle" checked><span><b>Mitrechnen</b><small>Vor einem Schritt kommt eine Frage mit drei Antworten. Überspringen ist erlaubt.</small></span></label>
           <label class="lhrow"><input type="checkbox" id="dingToggle" checked><span><b>Ton bei richtiger Antwort</b><small>Ein kurzes Signal, wenn eine Antwort stimmt.</small></span></label>
+          <label class="lhrow"><input type="checkbox" id="kSchool"><span><b>Schülermodus</b><small>In den Grundkonzepten: Stufen statt Klassen, weniger Knöpfe.</small></span></label>
           <label class="lhrow"><input type="checkbox" id="selfToggle"><span><b>Selbst lösen</b><small>Jeder Zwischenschritt muss gelöst werden, sonst geht es nicht weiter.</small></span></label>
           <div class="lhf">So geht es: Mit „Nächster Schritt“ weiter. Der neueste Schritt steht immer oben.</div>
         </div>
@@ -1162,6 +1163,7 @@
   <section id="panel-kwa" hidden></section>
   <section id="panel-kks" hidden></section>
   <section id="panel-kpo" hidden></section>
+  <section id="panel-kzo" hidden></section>
 </main>
   </div>
 </div>
@@ -1812,6 +1814,24 @@ const MWAlign = (function () {
   return { go: go };
 })();
 
+/* ===== Einzahl bei 1: "1 Kinder" wird "1 Kind" (gilt für alle erzeugten Texte) ===== */
+(function () {
+  const SG = { Kinder: "Kind", Stücke: "Stück", Gruppen: "Gruppe", Punkte: "Punkt", Felder: "Feld", Würfel: "Würfel", Reihen: "Reihe", Stangen: "Stange", Sprünge: "Sprung", Schritte: "Schritt", Zeilen: "Zeile", Spalten: "Spalte", Teile: "Teil", Äpfel: "Apfel", Hefte: "Heft", Stunden: "Stunde", Minuten: "Minute", Tage: "Tag", Euro: "Euro", Zehner: "Zehner", Einer: "Einer", Kreise: "Kreis", Ganze: "Ganzes", Streifen: "Streifen", Kringel: "Kringel" };
+  const rx = new RegExp("(^|[^\\d,.\\u2212\\-])1 (" + Object.keys(SG).join("|") + ")(?![\\p{L}])", "gu");
+  const fix = t => t.replace(rx, (m, pre, w) => pre + "1 " + SG[w]).replace(/Es sind 1([.\s])/g, "Es ist 1$1").replace(/sind es 1 (Kind|Stück|Feld|Punkt)\b/g, "ist es 1 $1");
+  let tm = 0;
+  function run(root) {
+    const wk = document.createTreeWalker(root, NodeFilter.SHOW_TEXT); const ns = [];
+    while (wk.nextNode()) { const n = wk.currentNode; if (/1 /.test(n.nodeValue)) ns.push(n); }
+    ns.forEach(n => { const v = fix(n.nodeValue); if (v !== n.nodeValue) n.nodeValue = v; });
+  }
+  document.addEventListener("DOMContentLoaded", () => {
+    const host = document.querySelector(".content") || document.body; run(host);
+    const mo = new MutationObserver(() => { clearTimeout(tm); tm = setTimeout(() => { mo.disconnect(); try { run(host); } finally { mo.observe(host, { childList: true, subtree: true, characterData: true }); } }, 60); });
+    mo.observe(host, { childList: true, subtree: true, characterData: true });
+  });
+})();
+
 /* ===== Quiz-Knopf in jedem Thema: führt zum passenden Quiz (Einzelspiel oder Mannschaft) und wieder zurück ===== */
 const MWQuiz = (function () {
   const QM = {
@@ -2049,6 +2069,8 @@ const TOPICS = [
     i: '<path d="M12 4v15M8 19h8M4 8h16"/><path d="M6 8l-3 6h6zM18 8l-3 6h6z"/>' },
   { k: "kpo", g: "Zentrale Konzepte", t: "Konzept: Potenzieren", s: "Gleiche Faktoren kurz geschrieben: Quadratzahlen, Kubikzahlen, Zehnerpotenzen, Verdoppeln, Potenzgesetze, Hochzahl 0 und negative Hochzahlen, Wurzel",
     i: '<rect x="3" y="11" width="8" height="8"/><path d="M3 11l3-3h8l-3 3M14 8v8l-3 3"/><path d="M16 4h3v3" /><path d="M16.5 9.5L21 5"/>' },
+  { k: "kzo", g: "Zentrale Konzepte", t: "Konzept: Zuordnung und Veränderung", s: "Wie ändert sich das eine, wenn sich das andere ändert: Doppelzahlenstrahl, Maßstab, Dreisatz, proportional, antiproportional, linear, exponentiell",
+    i: '<path d="M3 8h18M3 16h18"/><path d="M7 6v4M12 6v4M17 6v4M7 14v4M12 14v4M17 14v4"/><path d="M7 10.5v3M12 10.5v3M17 10.5v3" stroke-dasharray="1.5 1.5"/>' },
   { k: "qzh", g: "Quiz", t: "Quiz: Thema wählen", s: "Wähle ein Thema und übe 10 Aufgaben mit Bildern",
     i: '<circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.4-1 .9-1 1.7"/><circle cx="12" cy="17" r=".8"/>' },
   { k: "qz10", g: "Quiz", t: "Quiz: Diagramme", s: "10 Aufgaben mit Bildern. Antwort antippen und sofort sehen, ob sie stimmt",
@@ -2193,7 +2215,7 @@ const ZRNG = {
   const g = id => document.getElementById(id);
   const app = g("app"), nav = g("sideNav"), mq = window.matchMedia("(max-width: 900px)"), isNarrow = () => mq.matches || document.documentElement.classList.contains("phone");
   const modeOf = tp => tp.k === "lw" ? "lern" : /^qz/.test(tp.k) ? "quiz" : tp.g === "Zentrale Konzepte" ? "konz" : "erk";
-  const QORD = ["qzh", "qz9", "qz1", "qz2", "qz3", "qz10", "qz5", "qz6", "qz4", "qz7", "qz8"], MODES = ["lern", "quiz", "erk", "konz"], KORD = ["kze", "kbu", "kzs", "kum", "krm", "krd", "kan", "kwa", "kks", "kpo"];
+  const QORD = ["qzh", "qz9", "qz1", "qz2", "qz3", "qz10", "qz5", "qz6", "qz4", "qz7", "qz8"], MODES = ["lern", "quiz", "erk", "konz"], KORD = ["kze", "kbu", "kzs", "kum", "krm", "krd", "kan", "kwa", "kks", "kpo", "kzo"];
   const LIST = { konz: KORD.map(k => TOPICS.find(t => t.k === k)).filter(Boolean).concat(TOPICS.filter(t => modeOf(t) === "konz" && KORD.indexOf(t.k) < 0)), lern: TOPICS.filter(t => modeOf(t) === "lern"), quiz: QORD.map(k => TOPICS.find(t => t.k === k)).filter(Boolean), erk: TOPICS.filter(t => modeOf(t) === "erk" && t.k !== "fw").concat(TOPICS.filter(t => t.k === "fw")) };
   let h = "", curMode = "lern";
   MODES.forEach(m => {
@@ -7168,7 +7190,7 @@ renderStell();
     function graph(sol) {
       let R = 6; if (sol) R = Math.min(60, Math.max(6, Math.ceil(Math.max(Math.abs(qv(sol[0])), Math.abs(qv(sol[1]))) * 1.3 + 1)));
       const W = Math.round(400 * msK()), pad = 28, sz = W - 2 * pad, X = v => pad + (v + R) / (2 * R) * sz, Y = v => pad + (R - v) / (2 * R) * sz, f = v => v.toFixed(1);
-      const stp = R > 40 ? 10 : R > 20 ? 5 : R > 10 ? 2 : 1, id = "lgc" + (gid++);
+      const stp = R > 40 ? 10 : R > 20 ? 5 : R > 10 ? 2 : 1, id = "lgc" + (gid++) + "_" + Math.random().toString(36).slice(2, 6);
       let s = '<svg width="' + W + '" height="' + W + '" viewBox="0 0 ' + W + " " + W + '" role="img" aria-label="Die beiden Geraden im Koordinatensystem"><defs><clipPath id="' + id + '"><rect x="' + pad + '" y="' + pad + '" width="' + sz + '" height="' + sz + '"/></clipPath></defs><rect x="' + pad + '" y="' + pad + '" width="' + sz + '" height="' + sz + '" fill="#14161a"/>';
       for (let i = -R; i <= R; i += stp) s += '<path d="M' + f(X(i)) + "," + pad + "V" + (pad + sz) + "M" + pad + "," + f(Y(i)) + "H" + (pad + sz) + '" stroke="#2a2f3a" stroke-width="1" fill="none"/>';
       s += '<path d="M' + f(X(0)) + "," + pad + "V" + (pad + sz) + "M" + pad + "," + f(Y(0)) + "H" + (pad + sz) + '" stroke="#c3c8ce" stroke-width="2" fill="none"/>';
@@ -15672,12 +15694,15 @@ document.querySelectorAll(".card").forEach(c => {
     }
     function sDots() {
       let h = '<div class="qzpath" aria-label="Fortschritt">';
-      for (let i = 0; i < st.total; i++) { const r = st.log[i] ? st.log[i].res : ""; h += '<span class="qzdot' + (r ? " " + r : "") + (i === st.idx ? " cur" : "") + '"></span>'; }
+      for (let i = 0; i < Math.min(10, st.total); i++) { const r = st.log[i] ? st.log[i].res : ""; h += '<span class="qzdot' + (r ? " " + r : "") + (i === st.idx ? " cur" : "") + '"></span>'; }
       return h + "</div>";
     }
+    const ONE = [[/Welche Zerlegungen (der \d+ )?stimmen/, "Welche Zerlegung $1stimmt"], [/Welche Rechenwege stimmen/, "Welcher Rechenweg stimmt"], [/Welche (Mal|Geteilt|Plus|Minus)?[Aa]ufgaben haben/, (m, x) => "Welche " + (x ? x + "aufgabe" : "Aufgabe") + " hat"], [/Welche Schreibweisen zeigen/, "Welche Schreibweise zeigt"], [/Welche Ergebnisse sind richtig/, "Welches Ergebnis ist richtig"], [/Welche Rechnungen haben/, "Welche Rechnung hat"], [/Welche Aussagen stimmen/, "Welche Aussage stimmt"], [/Welche Zahlen passen/, "Welche Zahl passt"]];
+    const oneQ = q => { let t = String(q); ONE.forEach(r => { t = t.replace(r[0], r[1]); }); return t; };
     function sRender() {
-      stage().innerHTML = '<div class="qzsp"><div class="qzsptop"><button id="' + id("SQuit") + '">‹ Zurück</button><b>Aufgabe ' + (st.idx + 1) + " von " + st.total + "</b></div>" + sDots() +
-        '<div class="card qzcard qzcardS" id="' + id("Card") + '"><div class="qzmeta">' + topLabel(Q.top) + '</div><div class="utext qzq">' + Q.q + "</div>" +
+      const nOk = Q.opts.filter(o => o.ok).length, qq = nOk === 1 ? oneQ(Q.q) : Q.q;
+      stage().innerHTML = '<div class="qzsp"><div class="qzsptop"><button id="' + id("SQuit") + '">‹ Zurück</button><b>' + (st.idx < 10 ? "Aufgabe " + (st.idx + 1) + " von 10" : "Noch einmal: Extra-Aufgabe") + "</b></div>" + sDots() +
+        '<div class="card qzcard qzcardS" id="' + id("Card") + '"><div class="qzmeta">' + topLabel(Q.top) + '</div><div class="utext qzq">' + qq + "</div>" + (nOk === 1 && qq === Q.q && /^Welche\b/.test(String(Q.q).replace(/<[^>]*>/g, "")) ? '<div class="qzk">Genau <b>1</b> Antwort ist richtig.</div>' : "") +
         '<div class="qzgrid qzgridS">' + Q.opts.map((o, i) => '<button class="qzopt qzc' + i + '" data-i="' + i + '">' + o.h + "</button>").join("") + "</div>" +
         '<div id="' + id("SFb") + '" aria-live="polite"></div><div class="controls qzgo"><button class="qzbig" id="' + id("SNext") + '" hidden>Weiter</button></div><div class="qzfloat" id="' + id("Fl") + '"></div></div></div>';
       stage().querySelectorAll(".qzopt").forEach(b => b.addEventListener("click", () => sAnswer(Number(b.dataset.i))));
@@ -15703,12 +15728,14 @@ document.querySelectorAll(".card").forEach(c => {
       const n = st.first, nst = n >= 9 ? 3 : n >= 7 ? 2 : n >= 5 ? 1 : 0, best = loadBest();
       if (!best || nst > best.stars || (nst === best.stars && n * 100 > best.pts)) store.set(bkey(), JSON.stringify({ pts: n * 100, stars: nst }));
       const missed = st.log.filter(x => x && x.res === "no");
+      const exk = (() => { try { const QM = MWQuiz.QM; return Object.keys(QM).find(k => QM[k][1] === top && TOPICS.some(t => t.k === k)) || null; } catch (e) { return null; } })();
       const msg = ["Übe das Thema noch einmal. Schau dir auch die Erklärung an.", "Das wird schon. Noch eine Runde macht dich sicherer.", "Gut gemacht!", "Super! Fast alles richtig."][nst];
       stage().innerHTML = '<div class="card qzend win" id="' + id("Card") + '"><div class="qzarena">' + n + " von 10 richtig</div>" +
         '<div class="qzstars">' + stars(nst) + '</div><p class="qzlead" style="margin:.4rem auto">' + msg + "</p>" +
         (missed.length ? '<details class="qzrev"><summary>Das war noch schwierig (' + missed.length + ")</summary>" + missed.map(x => '<div class="qzrevi"><div class="qzrq">' + x.q + '</div><div class="qzra">Richtig: ' + x.corr.join(" oder ") + "</div></div>").join("") + "</details>" : "") +
-        '<div class="controls qzgo"><button class="qzbig" id="' + id("SAgain") + '">Nochmal</button><button id="' + id("SHome") + '">Anderes Thema</button></div></div>';
+        '<div class="controls qzgo"><button class="qzbig" id="' + id("SAgain") + '">Nochmal</button>' + (exk ? '<button id="' + id("SExp") + '">Zur Erklärung</button>' : "") + '<button id="' + id("SHome") + '">Anderes Thema</button></div></div>';
       $("SAgain").addEventListener("click", () => startSimple(top)); $("SHome").addEventListener("click", showStart);
+      if (exk) $("SExp").addEventListener("click", () => window.showTab(exk));
       nst >= 2 ? (SFX.win(), confetti(stage().querySelector(".qzend"), 70)) : SFX.tick();
     }
     document.addEventListener("keydown", ev => {
@@ -16703,7 +16730,30 @@ zusammenfassen::A::Gleichartige Terme zu einem Term machen. Die Variable bleibt,
 Klammer auflösen::A::Die Klammer weglassen. Bei Minus davor drehen sich alle Vorzeichen in der Klammer um.::7x − (2x − 3) = 7x − 2x + 3
 ausklammern::A::Einen gemeinsamen Faktor vor die Klammer schreiben. Das ist die Umkehrung vom Ausmultiplizieren.::6x + 9 = 3(2x + 3)::Ausklammern
 gleichwertige Terme::A::Terme, die für jede eingesetzte Zahl denselben Wert ergeben.::3x + 5x und 8x sind gleichwertig.::gleichwertigen Terme
-vereinfachen::A::Einen Term kürzer schreiben, ohne dass sich sein Wert ändert.::3x + 5x wird zu 8x::Termumformung,vereinfacht`;
+vereinfachen::A::Einen Term kürzer schreiben, ohne dass sich sein Wert ändert.::3x + 5x wird zu 8x::Termumformung,vereinfacht
+Übertrag::Z::Eine kleine Zahl, die beim schriftlichen Rechnen in die nächste Spalte wandert. Sie ist ein gebündelter Zehner, Hunderter und so weiter.::8 + 5 = 13: Ich schreibe 3 und übertrage 1 Zehner.::Überträge,übertragen
+Distributivgesetz::A::Ein Faktor wird mit jedem Summanden in der Klammer malgenommen. Am Rechteck: zwei Teilflächen.::3 · (4 + 2) = 3 · 4 + 3 · 2::Verteilungsgesetz
+Doppelzahlenstrahl::A::Zwei Zahlenstrahlen übereinander. Oben steht zum Beispiel die Menge, unten der Preis. Was oben passiert, passiert unten auch.::Oben 4 Äpfel, unten 2 €. Oben mal 2, unten mal 2.
+Hochzahl::Z::Die kleine Zahl oben rechts. Sie sagt, wie oft die Basis als Faktor vorkommt. Anderes Wort: Exponent.::2³ = 2 · 2 · 2, die Hochzahl ist 3.::Hochzahlen
+Hunderterplatte::Z::Ein Quadrat aus 10 Zehnerstangen, also 100 Einerwürfel.::1 Hunderterplatte = 10 Zehner = 100 Einer::Platte,Hunderterplatten
+Koordinate::G::Eine der Zahlen, die die Lage eines Punktes angeben. Die x-Koordinate steht zuerst, dann die y-Koordinate.::Bei A(4|3) ist 4 die x-Koordinate und 3 die y-Koordinate.::Koordinaten,x-Koordinate,y-Koordinate
+Kubikzahl::Z::Eine Zahl mal sich selbst mal sich selbst. Am Würfel: so viele kleine Würfel.::3³ = 3 · 3 · 3 = 27::Kubikzahlen
+Maßstab::G::Sagt, wie stark eine Karte oder ein Plan verkleinert ist.::1 : 100 000 heißt: 1 cm auf der Karte sind 1 km in echt.
+Potenzgesetz::Z::Eine Regel zum Rechnen mit Potenzen. Bei gleicher Basis werden beim Malnehmen die Hochzahlen addiert.::2³ · 2² = 2⁵::Potenzgesetze
+Probe::Z::Mit der Umkehraufgabe prüfe ich, ob mein Ergebnis stimmt.::24 : 6 = 4. Probe: 4 · 6 = 24.
+Punktefeld::Z::Punkte in Reihen, alle Reihen gleich lang. Es zeigt eine Malaufgabe.::3 Reihen mit je 4 Punkten: 3 · 4 = 12.::Punktefelder
+Quadrant::G::Eines der vier Felder, in die die Achsen das Koordinatensystem teilen.::Rechts oben ist der erste Quadrant.::Quadranten
+Steigungsdreieck::A::Ein kleines rechtwinkliges Dreieck an einer Geraden. Es zeigt, wie viel es nach oben geht, wenn man 1 nach rechts geht.::Bei y = 2x geht es 1 nach rechts und 2 nach oben.::Steigungsdreiecke
+Teilprodukt::Z::Ein Teil einer zerlegten Malaufgabe. Alle Teilprodukte zusammen ergeben das Ergebnis.::13 · 24: 200, 40, 60 und 12 sind die Teilprodukte.::Teilprodukte
+Unbekannte::A::Eine Zahl, die ich noch nicht kenne und suche. Ich schreibe dafür oft x.::Bei x + 3 = 8 ist x die Unbekannte.::Unbekannten
+Ursprung::G::Der Punkt, an dem sich die Achsen kreuzen. Er heißt O(0|0).::Eine proportionale Zuordnung geht durch den Ursprung.
+Verschiebungspfeil::G::Ein Pfeil, der sagt, wie weit alles nach rechts und nach oben verschoben wird. In der Oberstufe heißt er Vektor.::(3|1): 3 nach rechts, 1 nach oben.::Verschiebungspfeile,Vektor,Vektoren
+Waage::A::Ein Bild für eine Gleichung: Beide Seiten sind gleich schwer. Was ich links tue, tue ich auch rechts.::x + 3 = 8: links Box und 3, rechts 8.
+Zahlengerade::Z::Ein Zahlenstrahl, der auch nach links weitergeht, zu den negativen Zahlen.::−3 liegt 3 Schritte links von 0.::Zahlengeraden
+Zehnerpotenz::Z::Eine Potenz mit der Basis 10. Die Hochzahl sagt, wie viele Nullen es sind.::10³ = 1000::Zehnerpotenzen
+Zuordnung::A::Jeder Zahl der einen Größe wird eine Zahl der anderen Größe zugeordnet, zum Beispiel jeder Menge ein Preis.::1 Heft → 2 €, 2 Hefte → 4 €::Zuordnungen
+linear::A::Bei gleichen Schritten ändert sich der Wert immer um dieselbe Zahl. Der Graph ist eine Gerade.::Jeder km kostet 2 € mehr.::lineare,linearen
+Gleichheitszeichen::A::Das Zeichen =. Es heißt: Links und rechts ist gleich viel, nicht „Das Ergebnis kommt“.::3 + 4 = 7 und 7 = 3 + 4 stimmen beide.`;
   const N = s => s.toLowerCase().replace(/ä/g, "a").replace(/ö/g, "o").replace(/ü/g, "u").replace(/ß/g, "ss").replace(/ae/g, "a").replace(/oe/g, "o").replace(/ue/g, "u");
   const esc = t => String(t).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const DB = RAW.trim().split("\n").map(l => { const p = l.split("::"); return { w: p[0], g: p[1], e: p[2], b: p[3] || "", al: (p[4] || "").split(",").map(x => x.trim()).filter(Boolean) }; });
@@ -17125,6 +17175,15 @@ vereinfachen::A::Einen Term kürzer schreiben, ohne dass sich sein Wert ändert.
     });
     return s + "</svg>";
   };
+  /* Doppelzahlenstrahl: oben und unten gleich weit, pairs [[oben, unten], ...] gleichmäßig verteilt, ops Beschriftung der Sprünge */
+  P.dbl = (labT, labB, pairs, aria, ops) => {
+    const W = 680, L = 150, R = 640, n = pairs.length, X = i => L + (R - L) * (i + 0.5) / n; let s = svg(W, 220, aria, 36);
+    s += '<line x1="' + L + '" y1="92" x2="' + R + '" y2="92" stroke="' + CB + '" stroke-width="4"/><line x1="' + L + '" y1="162" x2="' + R + '" y2="162" stroke="' + CO + '" stroke-width="4"/>';
+    s += tx(L - 14, 92, labT, CB, 24, 700, "end") + tx(L - 14, 162, labB, CO, 24, 700, "end");
+    pairs.forEach((q, i) => { const x = X(i); s += '<line x1="' + x + '" y1="80" x2="' + x + '" y2="104" stroke="' + CT + '" stroke-width="3"/><line x1="' + x + '" y1="150" x2="' + x + '" y2="174" stroke="' + CT + '" stroke-width="3"/><line x1="' + x + '" y1="108" x2="' + x + '" y2="146" stroke="' + CL + '" stroke-width="2" stroke-dasharray="5 5"/>' + tx(x, 64, q[0], CB, 26) + tx(x, 198, q[1], CO, 26); });
+    (ops || []).forEach(o => { const a = X(o[0]), b = X(o[1]), m = (a + b) / 2; s += '<path d="M' + (a + 12) + ' 44 Q' + m + ' 8 ' + (b - 12) + ' 44" fill="none" stroke="' + CG + '" stroke-width="3"/>' + tx(m, 14, o[2], CG, 20); });
+    return s + "</svg>";
+  };
   /* Umkehraufgabe: a --op--> b, zurück --inv--> a */
   P.inv = (a, op, b, inv, aria) => {
     let s = svg(600, 190, aria, 30);
@@ -17335,18 +17394,113 @@ vereinfachen::A::Einen Term kürzer schreiben, ohne dass sich sein Wert ändert.
     { kl: "Klasse 9", t: "Hochzahl 0 und negative Hochzahlen", x: "Ich gehe rückwärts und teile immer durch 2: 2³ = 8, 2² = 4, 2¹ = 2, 2⁰ = " + T(1, "zo") + ", 2⁻¹ = " + F(1, 2) + ". Eine negative Hochzahl macht die Zahl klein, nicht negativ.", p: P.line({ min: 0, max: 4, step: 0.5, labs: v => ({ 0: "0", 0.5: "½", 1: "1", 2: "2", 4: "4" })[v] || "", marks: [{ v: 0.5, lab: "2⁻¹", low: true }, { v: 1, lab: "2⁰", low: true }, { v: 2, lab: "2¹", low: true }, { v: 4, lab: "2²", low: true }], aria: "Zweierpotenzen am Zahlenstrahl" }), go: ["pot", "neg"] },
     { kl: "Klasse 9", t: "Die Wurzel als Umkehrung", x: "Das Quadrat hat 25 Kästchen. Wie lang ist die Seite? √25 = " + T(5, "zo") + ", denn 5² = 25. Die Wurzel macht das Quadrieren rückgängig.", p: P.square(5, "Quadrat mit 25 Kästchen", "25"), go: ["wur", "ivs", "pyt"] }
   ] };
-  const ORDER = ["kze", "kbu", "kzs", "kum", "krm", "kan", "kwa", "kks", "kpo"];
+  C.kzo = { kern: "Zu jeder Menge gehört ein Preis, eine Zeit oder eine Länge. Ich schaue, wie sich das eine ändert, wenn sich das andere ändert.", leit: P.dbl("Hefte", "Preis", [["1", "2 €"], ["2", "4 €"], ["3", "6 €"], ["4", "8 €"]], "1 Heft kostet 2 Euro, 4 Hefte 8 Euro"), st: [
+    { kl: "Klasse 2", t: "Je mehr, desto mehr", x: "1 Heft kostet 2 €. 2 Hefte kosten 4 €, 3 Hefte kosten " + T("6 €", "zo") + ". Jedes Heft mehr kostet 2 € mehr.", p: P.dbl("Hefte", "Preis", [["1", "2 €"], ["2", "4 €"], ["3", "6 €"]], "1, 2, 3 Hefte kosten 2, 4, 6 Euro"), go: ["geld", "emr"] },
+    { kl: "Klasse 3 und 4", t: "Doppelzahlenstrahl", x: "4 Äpfel kosten 2 €. Doppelt so viele Äpfel kosten doppelt so viel: 8 Äpfel kosten " + T("4 €", "zo") + ". Oben und unten rechne ich mit derselben Zahl.", p: P.dbl("Äpfel", "Preis", [["4", "2 €"], ["8", "4 €"], ["12", "6 €"]], "4 Äpfel 2 Euro, 8 Äpfel 4 Euro, 12 Äpfel 6 Euro", [[0, 1, "· 2"], [0, 2, "· 3"]]), go: ["geld", "mul"] },
+    { kl: "Klasse 5", t: "Maßstab", x: "Auf der Karte steht 1 : 100 000. 1 cm auf der Karte sind 100 000 cm = 1 km in echt. 4 cm auf der Karte sind also " + T("4 km", "zo") + ".", p: P.dbl("Karte", "echt", [["1 cm", "1 km"], ["2 cm", "2 km"], ["4 cm", "4 km"]], "Maßstab 1 zu 100000", [[0, 2, "· 4"]]), go: ["lae", "gro"] },
+    { kl: "Klasse 7", t: "Proportional: der Dreisatz", x: "3 kg kosten 6 €. Ich gehe über 1: 1 kg kostet 6 € : 3 = 2 €. Dann 5 kg kosten 5 · 2 € = " + T("10 €", "zo") + ". Doppelt so viel heißt doppelt so teuer: Das nennt man proportional.", p: P.dbl("Gewicht", "Preis", [["3 kg", "6 €"], ["1 kg", "2 €"], ["5 kg", "10 €"]], "Dreisatz: 3 kg 6 Euro, 1 kg 2 Euro, 5 kg 10 Euro", [[0, 1, ": 3"], [1, 2, "· 5"]]), go: ["pdr"] },
+    { kl: "Klasse 7", t: "Proportional im Graphen", x: "Ich trage die Paare (Gewicht|Preis) ein: (1|2), (2|4), (3|6). Alle Punkte liegen auf einer Geraden durch den Ursprung. Der Preis für 1 kg ist der Faktor: Preis = " + T("2 · Gewicht", "zo") + ".", p: P.coord({ xmin: 0, xmax: 4, ymin: 0, ymax: 8, curve: { f: t => 2 * t, col: CB }, pts: [{ x: 1, y: 2, lab: "(1|2)", ox: 30, oy: 4 }, { x: 2, y: 4, lab: "(2|4)", ox: 30, oy: 4 }, { x: 3, y: 6, lab: "(3|6)", ox: 30, oy: 4 }], aria: "Gerade durch den Ursprung mit den Punkten (1|2), (2|4), (3|6)" }), go: ["pdr", "dst"] },
+    { kl: "Klasse 7", t: "Antiproportional: je mehr, desto weniger", x: "4 Kinder teilen 12 Kekse: Jedes bekommt 3. Bei 6 Kindern bekommt jedes nur " + T(2, "zo") + ". Doppelt so viele Kinder, halb so viele Kekse für jedes. Das Produkt bleibt gleich: 4 · 3 = 6 · 2 = 12.", p: P.dbl("Kinder", "je Kind", [["2", "6"], ["4", "3"], ["6", "2"], ["12", "1"]], "Je mehr Kinder, desto weniger Kekse je Kind"), go: ["pdr"] },
+    { kl: "Klasse 8", t: "Mit Grundgebühr: linear", x: "Ein Taxi kostet 2 € Grundgebühr und 1 € pro km. Für 4 km zahle ich 2 € + 4 · 1 € = " + T("6 €", "zo") + ". Der Graph ist eine Gerade, aber nicht durch den Ursprung. Das ist eine lineare Funktion: y = x + 2.", p: P.coord({ xmin: 0, xmax: 6, ymin: 0, ymax: 7, curve: { f: t => t + 2, col: CO }, pts: [{ x: 0, y: 2, lab: "2 € Grundgebühr", ox: 92, oy: 6 }, { x: 4, y: 6, lab: "(4|6)", ox: -36, oy: -4 }], aria: "Gerade y = x + 2" }), go: ["lgs"] },
+    { kl: "Klasse 9 und 10", t: "Immer mal dasselbe: exponentiell", x: "Eine Bakterienkultur verdoppelt sich jede Stunde: 1, 2, 4, 8, 16. Jeder Schritt ist mal 2, nicht plus 2. Nach 5 Stunden sind es 2⁵ = " + T(32, "zo") + ".", p: P.dbl("Stunden", "Anzahl", [["0", "1"], ["1", "2"], ["2", "4"], ["3", "8"], ["4", "16"]], "Verdoppeln in jeder Stunde", [[0, 1, "· 2"], [1, 2, "· 2"], [2, 3, "· 2"], [3, 4, "· 2"]]), go: ["exw"] }
+  ] };
+
+  /* Zusätze je Konzept: Wortspeicher (Wörter, Mit den Händen) und der Fachbegriff aus dem Buch je Schritt */
+  const EXTRA = {
+    kze: { w: "zerlegen, Zerlegung, Zehnerübergang, Stellenwert, Einer, Zehner, Hunderter, Primzahl, Primfaktor, ausklammern, Faktor, Produkt, Summe", h: "Lege 10 Plättchen in eine Reihe und schiebe einen Stift als Trennstrich dazwischen. Zerlege große Zahlen mit Stellenwertkarten (300, 40, 6).",
+      b: { "Die 10 zerlegen": "Zahlzerlegung", "Über die 10": "Zehnerübergang", "Erst Zehner, dann Einer": "schrittweises Rechnen", "Nach Stellenwerten zerlegen": "Stellenwertschreibweise", "Beim Malnehmen zerlegen": "Distributivgesetz (noch ohne Namen)", "In Primfaktoren zerlegen": "Primfaktorzerlegung", "Terme zerlegen": "Faktorisieren, Ausklammern" } },
+    kbu: { w: "bündeln, entbündeln, Einerwürfel, Zehnerstange, Hunderterplatte, Übertrag, Stellenwert, Zehntel, Hundertstel, Rest, Einheit", h: "Tausche mit Würfeln, Stangen und Platten (Dienes-Material) oder mit Rechengeld: 10 Cent-Münzen gegen 1 Zehner.",
+      b: { "10 Einer bündeln": "Bündeln", "Plus über den Zehner": "Zehnerübergang", "Minus unter den Zehner": "Entbündeln", "Schriftlich rechnen": "Übertrag", "Dezimalzahlen (Kommazahlen)": "Dezimalzahlen, Stellenwerttafel", "Größen umrechnen": "Umrechnungszahl", "Den Rest weiter teilen": "Division mit Dezimalzahlen" } },
+    kzs: { w: "Zahlenstrahl, Zahlengerade, Strich, Abstand, Sprung, runden, Zehntel, Bruch, negative Zahl, Wurzel", h: "Spanne ein Seil oder Klebeband als Zahlenstrahl auf den Boden und laufe die Sprünge selbst. Klammern mit Zahlen zeigen die Plätze.",
+      b: { "Zahlen finden": "Zahlenstrahl", "Ergänzen mit Sprüngen": "Ergänzen", "Teilen als Rückwärtsspringen": "Division als wiederholte Subtraktion", "Runden": "Runden", "Zehntel": "Dezimalzahlen am Zahlenstrahl", "Brüche": "Brüche am Zahlenstrahl", "Negative Zahlen": "Zahlengerade, ganze Zahlen", "Wurzeln einschließen": "Intervallschachtelung" } },
+    kum: { w: "Umkehraufgabe, Probe, Rest, Gleichung, Variable, Quadrat, Wurzel, Summe, Differenz, Produkt, Quotient", h: "Gehe einen Weg mit Pfeilkarten vorwärts und dann rückwärts. Zurück drehst du jede Karte um: + wird −, · wird :.",
+      b: { "Plus und Minus": "Umkehraufgabe", "Malnehmen und Teilen": "Umkehraufgabe", "Probe beim Teilen": "Probe", "Negative Zahlen teilen": "Division ganzer Zahlen", "Gleichungen": "Äquivalenzumformung", "Quadrat und Wurzel": "Quadratwurzel" } },
+    krm: { w: "Punktefeld, Reihe, Kernaufgabe, Malkreuz, Teilprodukt, Fläche, Höhe, Breite, Distributivgesetz, binomische Formel", h: "Lege Rechtecke aus Plättchen oder schneide sie aus Karopapier aus. Zerschneide ein großes Rechteck in vier Teile.",
+      b: { "Punktefeld": "Multiplikation als Rechteck", "Kernaufgaben": "Kernaufgaben des Einmaleins", "Malkreuz": "halbschriftliche Multiplikation", "Dezimalzahlen": "Multiplikation von Dezimalzahlen", "Brüche": "Multiplikation von Brüchen", "Distributivgesetz": "Distributivgesetz", "Erste binomische Formel": "binomische Formeln", "Rückwärts gedacht: Teilen": "Division" } },
+    kan: { w: "Bruch, Anteil, Ganzes, Zähler, Nenner, erweitern, kürzen, gleichnamig, Dezimalzahl, Prozent, Wahrscheinlichkeit", h: "Falte Papierstreifen in 2, 4 und 8 gleich große Teile und male Anteile an. Lege zwei Streifen untereinander zum Vergleichen.",
+      b: { "Anteil": "Bruch als Anteil", "Verfeinern (erweitern)": "Erweitern", "Vergröbern (kürzen)": "Kürzen", "Plus und Minus": "Addition von Brüchen", "Dezimalzahl": "Dezimalbruch", "Prozent": "Prozentsatz", "Wahrscheinlichkeit": "Laplace-Wahrscheinlichkeit" } },
+    kwa: { w: "Waage, Gleichgewicht, Gleichheitszeichen, Gleichung, Variable, Unbekannte, Lösung, Term, gleichwertig, Gleichungssystem", h: "Baue eine Balkenwaage aus einem Lineal und zwei Bechern. Lege Würfel hinein und nimm auf beiden Seiten gleich viel weg.",
+      b: { "Das Gleichheitszeichen": "Gleichheitszeichen", "Ergänzen": "Platzhalteraufgabe", "Die Box": "Gleichung mit Variable", "Mehrere Boxen": "Äquivalenzumformung", "Gleichwertige Terme": "äquivalente Terme", "Zwei Waagen": "lineares Gleichungssystem" } },
+    kks: { w: "Koordinatensystem, x-Achse, y-Achse, Ursprung, Koordinate, Quadrant, Verschiebungspfeil, Steigungsdreieck, Hypotenuse, Scheitelpunkt", h: "Klebe ein Gitter auf den Schulhof oder Fußboden. Ein Kind geht erst nach rechts, dann nach vorne, die anderen schreiben den Punkt auf.",
+      b: { "Vom Zahlenstrahl zum Gitter": "Koordinatensystem", "Vier Felder (Quadranten)": "Quadranten", "Verschieben mit einem Pfeil": "Verschiebung", "Steigung einer Geraden": "Steigung m", "Länge eines Pfeils": "Satz des Pythagoras", "Graphen verschieben": "Scheitelpunktform", "Pfeile hintereinander (Vektoren addieren)": "Vektoraddition", "Vektoren im Raum": "räumliches Koordinatensystem" } },
+    kpo: { w: "Potenz, Basis, Hochzahl, Exponent, Quadratzahl, Kubikzahl, Zehnerpotenz, Primfaktor, Potenzgesetz, Wurzel", h: "Baue Quadrate aus Plättchen (2 · 2, 3 · 3, 4 · 4) und Würfel aus Steckwürfeln (2 · 2 · 2). Falte ein Blatt immer wieder: Die Lagen verdoppeln sich.",
+      b: { "Gleiche Faktoren kurz schreiben": "Potenzschreibweise", "Quadratzahlen am Quadrat": "Quadratzahlen", "Kubikzahlen am Würfel": "Kubikzahlen", "Primfaktoren mit Hochzahl": "Primfaktorzerlegung in Potenzschreibweise", "Zehnerpotenzen": "Zehnerpotenzen", "Immer wieder verdoppeln": "exponentielles Wachstum", "Potenzgesetze durch Faktorenzählen": "Potenzgesetze", "Hochzahl 0 und negative Hochzahlen": "Potenzen mit negativen Exponenten", "Die Wurzel als Umkehrung": "Quadratwurzel" } },
+    kzo: { w: "Zuordnung, Doppelzahlenstrahl, Tabelle, Maßstab, proportional, antiproportional, Dreisatz, Graph, Ursprung, linear, exponentiell", h: "Lege zwei Maßbänder nebeneinander: oben Anzahl, unten Preis. Kaufe im Klassenladen mit Rechengeld ein und schreibe eine Tabelle.",
+      b: { "Je mehr, desto mehr": "Sachrechnen mit Tabellen", "Doppelzahlenstrahl": "Doppelzahlenstrahl", "Maßstab": "Maßstab", "Proportional: der Dreisatz": "proportionale Zuordnung, Dreisatz", "Proportional im Graphen": "Quotientengleichheit, Graph durch den Ursprung", "Antiproportional: je mehr, desto weniger": "antiproportionale Zuordnung, Produktgleichheit", "Mit Grundgebühr: linear": "lineare Funktion", "Immer mal dasselbe: exponentiell": "Exponentialfunktion" } }
+  };
+  /* Standort-Check: je Stufe eine Aufgabe mit Lösung */
+  const CHECK = {
+    kze: [["Zerlege die 10 auf drei Arten.", "z. B. 1 + 9, 4 + 6, 7 + 3"], ["7 + 6 über die 10", "7 + 3 + 3 = 13"], ["58 + 34 erst Zehner, dann Einer", "58 + 30 = 88, 88 + 4 = 92"], ["Zerlege 507 nach Stellenwerten.", "500 + 0 + 7"], ["6 · 14 mit Zerlegen", "6 · 10 + 6 · 4 = 60 + 24 = 84"], ["Zerlege 36 in Primfaktoren.", "2 · 2 · 3 · 3"], ["Klammere aus: 4x + 12", "4 · (x + 3)"]],
+    kbu: [["Wie viele Zehner sind 30 Einer?", "3 Zehner"], ["46 + 7", "53"], ["52 − 8", "44"], ["Wie viele Einer sind 1 Hunderter?", "100"], ["3,2 − 0,7", "2,5"], ["Wie viele cm sind 3 m?", "300 cm"], ["9 : 2 als Dezimalzahl", "4,5"]],
+    kzs: [["Welche Zahl liegt in der Mitte zwischen 40 und 60?", "50"], ["27 + ? = 40", "13"], ["35 : 7 durch Rückwärtsspringen", "5 Sprünge, also 5"], ["Runde 4 550 auf Tausender.", "5 000"], ["Welche Zahl liegt zwischen 0,4 und 0,6?", "z. B. 0,5"], ["Wo liegt 1/2 zwischen 0 und 1?", "genau in der Mitte"], ["−2 + 5", "3"], ["Zwischen welchen ganzen Zahlen liegt √10?", "zwischen 3 und 4"]],
+    kum: [["12 − 5 = 7. Wie heißt die Umkehraufgabe?", "7 + 5 = 12"], ["? · 6 = 42", "7"], ["Probe für 50 : 8 = 6 Rest 2", "6 · 8 + 2 = 50"], ["(−20) : 4", "−5"], ["x + 9 = 15", "x = 6"], ["x² = 64", "x = 8 oder x = −8"]],
+    krm: [["Wie viele Punkte hat ein Feld mit 4 Reihen zu je 5?", "20"], ["8 · 7 mit 5 · 7 + 3 · 7", "35 + 21 = 56"], ["14 · 23 im Malkreuz", "200 + 30 + 80 + 12 = 322"], ["0,4 · 0,3", "0,12"], ["1/2 · 2/3", "2/6 = 1/3"], ["3 · (a + 4)", "3a + 12"], ["(x + 2)²", "x² + 4x + 4"], ["Fläche 84, Höhe 7. Wie breit?", "12"]],
+    krd: [["Fläche 96, Höhe 8: Wie breit ist das Rechteck?", "12"], ["156 : 12", "13"], ["7,2 : 4", "1,8"], ["Klammere aus: 5x + 20", "5 · (x + 4)"]],
+    kan: [["Wie viel ist gefärbt, wenn 3 von 5 gleich großen Teilen gefärbt sind?", "3/5"], ["Erweitere 2/3 auf Sechstel.", "4/6"], ["Kürze 6/9.", "2/3"], ["1/2 + 1/4", "3/4"], ["Schreibe 1/4 als Dezimalzahl.", "0,25"], ["25 % von 80 €", "20 €"], ["Würfel: Wie wahrscheinlich ist eine 6?", "1/6"]],
+    kwa: [["Stimmt 4 + 5 = 9? Was liegt links, was rechts?", "ja, links 4 und 5, rechts 9"], ["6 + ? = 10", "4"], ["x + 4 = 11", "x = 7"], ["2x + 3 = 13", "x = 5"], ["Sind 3 · (x + 1) und 3x + 3 gleichwertig?", "ja"], ["x + y = 8 und x − y = 2", "x = 5, y = 3"]],
+    kks: [["Trage A(3|2) ein: wie gehst du?", "3 nach rechts, 2 nach oben"], ["In welchem Quadranten liegt B(−2|−3)?", "im dritten (links unten)"], ["Verschiebe C(1|2) mit dem Pfeil (4|1).", "C′(5|3)"], ["Steigung der Geraden y = 3x", "m = 3"], ["Länge des Pfeils (6|8)", "10"], ["Scheitelpunkt von y = (x − 1)² + 4", "S(1|4)"]],
+    kpo: [["Schreibe 5 · 5 · 5 als Potenz.", "5³"], ["6²", "36"], ["2³", "8"], ["Schreibe 48 mit Primfaktoren und Hochzahlen.", "2⁴ · 3"], ["10⁴", "10 000"], ["2⁶", "64"], ["3² · 3³", "3⁵"], ["2⁻²", "1/4"], ["√81", "9"]],
+    kzo: [["1 Stift kostet 3 €. Was kosten 4 Stifte?", "12 €"], ["6 Eier kosten 2 €. Was kosten 18 Eier?", "6 €"], ["Maßstab 1 : 100 000. Wie weit sind 3 cm in echt?", "3 km"], ["5 kg kosten 15 €. Was kosten 2 kg?", "6 €"], ["Liegt (2|5), (4|10) auf einer Geraden durch den Ursprung?", "ja, Preis = 2,5 · Menge"], ["3 Pumpen brauchen 8 Stunden. Wie lange brauchen 6 Pumpen?", "4 Stunden"], ["Grundgebühr 5 €, 1 € pro km. Preis für 7 km?", "12 €"], ["Verdopple viermal, Start bei 3.", "3, 6, 12, 24, 48"]]
+  };
+  const ORDER = ["kze", "kbu", "kzs", "kum", "krm", "kan", "kwa", "kks", "kpo", "kzo"];
   function whereFrom(st) {
     const out = [], seen = {}, key = kl => { const m = /\d+/.exec(kl); return m ? Number(m[0]) : 99; };
     st.slice().sort((a, b) => key(a.kl) - key(b.kl)).forEach(s => { const ks = s.go.filter(k => !seen[k]); ks.forEach(k => { seen[k] = 1; }); const g = out.find(x => x[0] === s.kl); if (g) g[1].push(...ks); else out.push([s.kl, ks]); });
     return out;
   }
+  const school = () => { try { return localStorage.getItem("msw_kschool") === "1"; } catch (e) { return false; } };
+  const klNum = kl => /Oberstufe/.test(kl) ? 11 : (/\d+/.exec(kl) ? Number(/\d+/.exec(kl)[0]) : 99);
+  const STUFEN = [["alle", "Alle Stufen", 0, 99], ["gs", "Grundschule (Klasse 1 bis 4)", 1, 4], ["56", "Klasse 5 und 6", 5, 6], ["78", "Klasse 7 und 8", 7, 8], ["910", "Ab Klasse 9", 9, 99]];
+  const getStufe = () => { try { return localStorage.getItem("msw_kstufe") || "alle"; } catch (e) { return "alle"; } };
+  const inStufe = (kl, sid) => { const f = STUFEN.find(x => x[0] === sid) || STUFEN[0], n = klNum(kl); if (sid === "alle") return true; if (/^Ab Klasse/.test(kl)) return n <= f[3]; return n >= f[2] && n <= f[3]; };
+  const wsCard = k => { const e = EXTRA[k]; if (!e) return ""; return '<div class="card"><div class="ktitle">Wortspeicher</div><div class="zeq"><span class="usmall">Wörter:</span>' + e.w + '</div><div class="zeq"><span class="usmall">Mit den Händen:</span>' + e.h + "</div></div>"; };
+  const checkCard = (k, titel) => { const L = CHECK[k]; if (!L) return ""; return '<div class="card kcheck"><div class="ktitle">Standort-Check</div><div class="note">Eine Aufgabe für jede Stufe. Rechne im Heft und kreuze an, wie sicher du bist. Die Lehrkraft kann das Blatt drucken.</div>' +
+    '<ol class="kchk">' + L.map((q, i) => '<li><span class="kchq">' + q[0] + '</span><span class="kchs" hidden>' + q[1] + '</span><span class="kchb"><label><input type="checkbox"> kann ich</label><label><input type="checkbox"> noch unsicher</label></span></li>').join("") + "</ol>" +
+    '<div class="controls"><button type="button" class="tab" data-kchk="sol">Lösungen zeigen</button><button type="button" class="tab" data-kchk="print" data-kt="' + titel + '">Drucken</button></div></div>'; };
+  window.__kcheck = { card: checkCard, ws: wsCard };
+  const STEP_LISTS = {};
   ORDER.forEach(k => {
     const c = C[k], pn = $("panel-" + k); if (!pn) return;
-    pn.innerHTML = '<div class="card">' + K.kern(c.kern, c.leit) + K.ctrl(k, false) + '<p class="note" id="' + k + 'Msg"></p></div><div id="' + k + 'Steps"></div>' + K.whereCard(whereFrom(c.st));
-    const st = K.stepper(k, () => c.st.map((s, i) => step(s.kl + " – " + s.t, s.x, s.p + goRow(s.go))).concat([step("Der rote Faden", "<b>" + c.kern + "</b>",
-      '<div class="kfaden">' + c.st.map(s => '<div><span class="kkl">' + s.kl + "</span> " + s.t + "</div>").join("") + "</div>", "good")]));
+    const tp = TOPICS.find(t => t.k === k), titel = tp ? tp.t.replace(/^Konzept: /, "") : k;
+    pn.innerHTML = '<div class="card">' + K.kern(c.kern, c.leit) + K.ctrl(k, false) +
+      '<div class="controls kstf"><label class="note" for="' + k + 'Stufe">Meine Stufe:</label><select id="' + k + 'Stufe" class="kstsel">' + STUFEN.map(f => '<option value="' + f[0] + '">' + f[1] + "</option>").join("") + "</select></div>" +
+      '<p class="note" id="' + k + 'Msg"></p></div><div id="' + k + 'Steps"></div>' + '<div class="kwhwrap">' + K.whereCard(whereFrom(c.st)) + "</div>" + wsCard(k) + checkCard(k, titel);
+    const sel = $(k + "Stufe"); sel.value = getStufe();
+    const st = K.stepper(k, () => {
+      const sid = sel.value, sc = school(), list = c.st.filter(s => inStufe(s.kl, sid));
+      if (!list.length) return "Für diese Stufe gibt es in diesem Konzept keinen Schritt. Wähle eine andere Stufe.";
+      const ex = EXTRA[k] || {};
+      return list.map((s, i) => step((sc ? "Stufe " + (c.st.indexOf(s) + 1) : s.kl) + " – " + s.t, s.x + (ex.b && ex.b[s.t] ? '<div class="kbuch"><span class="usmall">Im Buch heißt das:</span> ' + ex.b[s.t] + "</div>" : ""), s.p + (sc ? "" : goRow(s.go)))).concat([step("Der rote Faden", "<b>" + c.kern + "</b>",
+        '<div class="kfaden">' + list.map(s => '<div><span class="kkl">' + (sc ? "Stufe " + (c.st.indexOf(s) + 1) : s.kl) + "</span> " + s.t + "</div>").join("") + "</div>", "good")]);
+    });
+    sel.addEventListener("change", () => { try { localStorage.setItem("msw_kstufe", sel.value); } catch (e) { /* ohne Speicher */ } document.querySelectorAll(".kstsel").forEach(x => { x.value = sel.value; }); st.reset(); st.render(); });
+    STEP_LISTS[k] = st;
     st.render();
+  });
+  (function () { const kp = $("panel-krd"); if (kp) kp.insertAdjacentHTML("beforeend", checkCard("krd", "Teilen am Rechteck")); })();
+  /* Rückweg: Jedes Thema zeigt unten, zu welchen Grundkonzepten es gehört */
+  (function () {
+    const map = {}; ORDER.forEach(k => C[k].st.forEach(s => s.go.forEach(g => { (map[g] = map[g] || []); if (map[g].indexOf(k) < 0) map[g].push(k); })));
+    ["dzs", "swr", "mul", "dmd", "bdv", "tv", "bin", "qgl", "qum"].forEach(g => { (map[g] = map[g] || []); if (map[g].indexOf("krd") < 0) map[g].push("krd"); });
+    Object.keys(map).forEach(g => { const pn = $("panel-" + g); if (!pn || /^k/.test(g) && C[g]) return;
+      pn.insertAdjacentHTML("beforeend", '<div class="card kback"><span class="usmall">Gehört zum Grundkonzept:</span> ' + map[g].map(K.goBtn).join("") + "</div>"); });
+  })();
+  /* Schülermodus: Stufen statt Klassen, keine Sprungknöpfe in den Schritten, Kasten "Wo kommt das vor?" eingeklappt */
+  function applySchool() { document.documentElement.classList.toggle("kschool", school()); Object.keys(STEP_LISTS).forEach(k => STEP_LISTS[k].render()); }
+  document.addEventListener("change", e => { if (e.target && e.target.id === "kSchool") { try { localStorage.setItem("msw_kschool", e.target.checked ? "1" : "0"); } catch (x) { /* ohne Speicher */ } applySchool(); } });
+  document.addEventListener("DOMContentLoaded", () => { const t = $("kSchool"); if (t) t.checked = school(); });
+  document.documentElement.classList.toggle("kschool", school());
+  /* Standort-Check: Lösungen zeigen und drucken */
+  document.addEventListener("click", e => {
+    const b = e.target.closest && e.target.closest("[data-kchk]"); if (!b) return;
+    const card = b.closest(".kcheck");
+    if (b.dataset.kchk === "sol") { const on = b.getAttribute("aria-pressed") !== "true"; b.setAttribute("aria-pressed", on ? "true" : "false"); b.textContent = on ? "Lösungen verbergen" : "Lösungen zeigen"; card.querySelectorAll(".kchs").forEach(x => { x.hidden = !on; }); return; }
+    const items = [...card.querySelectorAll("li")].map(li => [li.querySelector(".kchq").textContent, li.querySelector(".kchs").textContent]);
+    const w = window.open("", "_blank"); if (!w) return;
+    const e2 = t => String(t).replace(/[&<>]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" }[c]));
+    w.document.write('<!DOCTYPE html><html lang="de"><head><meta charset="utf-8"><title>Standort-Check: ' + e2(b.dataset.kt) + '</title><style>body{font-family:system-ui,sans-serif;margin:2cm;font-size:13pt}h1{font-size:18pt}table{border-collapse:collapse;width:100%}td,th{border:1px solid #555;padding:8px;vertical-align:top}th{text-align:left}.l{color:#555;font-size:10pt}</style></head><body><h1>Standort-Check: ' + e2(b.dataset.kt) + '</h1><p>Name: ____________________ &nbsp; Datum: ____________</p><table><tr><th>Stufe</th><th>Aufgabe</th><th>Rechnung</th><th>kann ich</th><th>noch unsicher</th></tr>' +
+      items.map((q, i) => "<tr><td>" + (i + 1) + "</td><td>" + e2(q[0]) + '</td><td style="width:35%">&nbsp;</td><td>&#9744;</td><td>&#9744;</td></tr>').join("") + '</table><p class="l">Lösungen (für die Lehrkraft): ' + items.map((q, i) => (i + 1) + ") " + e2(q[1])).join(" · ") + "</p></body></html>");
+    w.document.close(); setTimeout(() => { try { w.print(); } catch (x) { /* ohne Druck */ } }, 300);
   });
 
   /* ---------- Teilen am Rechteck ---------- */
@@ -17439,6 +17593,8 @@ vereinfachen::A::Einen Term kürzer schreiben, ohne dass sich sein Wert ändert.
     "html.phone .kkt{font-size:1.1rem}html.phone .kkl{min-width:0;width:100%}html.phone .kgo{min-height:2.6rem}" +
     "html.phone .topbar .plbtn,html.phone .topbar #fwBtn{width:2.6rem!important;min-width:0!important;padding:0!important;border-radius:50%!important;justify-content:center;margin-right:0!important}html.phone .topbar .plbtn .lbl{display:none!important}html.phone .topbar .tb-speak{display:none!important}html.phone .tb-title{min-width:3rem!important}" +
     "@media (max-width:600px){.topbar .plbtn .lbl,.topbar .lhbtn .lbl{display:none!important}.topbar .plbtn,.topbar .lhbtn{padding:0 .5rem!important;margin-right:0!important}.topbar .tb-speak{display:none!important}.topbar .tb-title{flex:1 1 0!important;min-width:3rem!important}.topbar{gap:.25rem!important;padding-left:.4rem!important;padding-right:.4rem!important}}" +
+    "html.kschool .kwhwrap{display:none}.kbuch{margin-top:.4rem;font-size:.95rem;color:#cfd6e0}.kbuch .usmall{margin-right:.3rem}.kstf{margin-top:.4rem;align-items:center}.kstsel{font-size:1rem;padding:.35rem .5rem;border-radius:.6rem;background:#1a202b;color:#fff;border:1px solid #3a4252}" +
+    ".kchk{margin:.6rem 0;padding-left:1.6rem;display:flex;flex-direction:column;gap:.5rem}.kchk li{line-height:1.4}.kchq{display:block;font-weight:600}.kchs{display:block;color:#7fdcae}.kchs[hidden]{display:none}.kchb{display:flex;gap:1rem;flex-wrap:wrap;font-size:.95rem;color:#cfd6e0}.kback{display:flex;flex-wrap:wrap;gap:.4rem;align-items:center}" +
     "#kcxBackBar:not([hidden]){position:sticky;z-index:29;padding:.4rem 0;background:#0d1016}#kcxBack{border-color:#f5e050;color:#fff;font-weight:700}" +
     ".utitle[tabindex]:focus{outline:none}" + "html.fromkonz .mode[data-mode=konz]{outline:2px dashed #f5e050;outline-offset:-4px}" +
     "@media (min-width:1100px){html:not(.phone) .kkern{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:1.2rem;align-items:center}html:not(.phone) .kkern svg{max-height:24vh;width:auto!important;max-width:100%;margin:0!important}}" +

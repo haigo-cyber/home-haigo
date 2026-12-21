@@ -6,7 +6,7 @@ Basis (●○○), Standard (●●○) und Plus (●●●).
 1 Teilen am Rechteck · 2 Zerlegen · 3 Bündeln und Entbündeln · 4 Zahlenstrahl · 5 Umkehraufgabe ·
 6 Malnehmen am Rechteck · 7 Anteil am Streifen · 8 Waage · 9 Koordinatensystem und Vektor · 10 Potenzieren
 
-Heft 10 Potenzieren (Dezember 2026, Generator `quellen/kpo.py`): Faktorkette, Quadrat, Würfel, Verdopplungsbaum, Zehnerpotenzen (Basis); Potenzen, große Zahlen, Potenzgesetze, kleine Hochzahlen, Wurzel, Wachstum (Standard); Schachbrett, Endziffern, Falten bis zum Mond, Vergleiche, Winkel-Quadrate (Plus). Die Rückseite der Hefte 1 bis 9 nennt Heft 10 erst nach einem Neubau.
+Heft 10 Potenzieren (Dezember 2026, Generator `quellen/kpo.py`): Faktorkette, Quadrat, Würfel, Verdopplungsbaum, Zehnerpotenzen (Basis); Potenzen, große Zahlen, Potenzgesetze, kleine Hochzahlen, Wurzel, Wachstum (Standard); Schachbrett, Endziffern, Falten bis zum Mond, Vergleiche, Winkel-Quadrate (Plus).
 
 ## Ordner
 
@@ -25,4 +25,4 @@ Die Skripte erwarten den Arbeitsordner `/home/claude/k3`; bei anderem Ort die Pf
 - Pilotheft 1: `./make.sh standard Konzeptheft_1_Standard_Teilen_am_Rechteck evt`
 - Alles in allen drei Ausgaben: `./all3.sh`
 
-Die Seitenzahl wird automatisch auf ein Vielfaches von 4 aufgefüllt (Broschürendruck).
+Leere Notizseiten werden nicht mehr angehängt (Heiko, 21.12.2026). Mit AUFFUELLEN=1 füllen mk2.sh und make.sh wie früher auf ein Vielfaches von 4 auf (Broschürendruck).

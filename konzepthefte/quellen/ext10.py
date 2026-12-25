@@ -50,7 +50,7 @@ H.et("Die Faktorkette", "7", "Eine Potenz ist eine kurze Schreibweise für gleic
       (r"Wann ist eine Potenz mit negativer Basis positiv, wann negativ? Begründe mit der Faktorkette.", "Gerade Hochzahl: positiv, weil je zwei Minuszeichen zusammen Plus ergeben. Ungerade Hochzahl: negativ.", 0)],
      checks=["3**4==81", "2**5==32", "(-3)**3==-27", "R(2,3)**3==R(8,27)", "6*25==150"])
 H.et("Potenzgesetze und neue Hochzahlen", "9", "Die Gesetze zählen nur Faktoren. Sie gelten auch für null, negative Zahlen und Brüche.",
-     r"$a^m\cdot a^n=a^{m+n}$ \qquad $\dfrac{a^m}{a^n}=a^{m-n}$\par $(a^m)^n=a^{m\cdot n}$ \qquad $(ab)^n=a^nb^n$\par Damit das so bleibt, muss gelten:\par $a^0=1$ \qquad $a^{-n}=\dfrac{1}{a^n}$ \qquad $a^{\frac1n}=\sqrt[n]{a}$",
+     r"$a^m\cdot a^n=a^{m+n}$ \qquad $\dfrac{a^m}{a^n}=a^{m-n}$\par $(a^m)^n=a^{m\cdot n}$ \qquad $(ab)^n=a^nb^n$\par Damit das so bleibt, muss gelten ($a\ne 0$, bei Wurzeln $a>0$):\par $a^0=1$ \qquad $a^{-n}=\dfrac{1}{a^n}$ \qquad $a^{\frac1n}=\sqrt[n]{a}$",
      stelltafel(["$2^3$", "$2^2$", "$2^1$", "$2^0$", "$2^{-1}$", "$2^{-2}$"], [["8", "4", "2", "1", r"$\frac12$", r"$\frac14$"]], w=0.75) + r"\par\smallskip{\small nach rechts immer : 2}",
      r"$x^{\frac12}\cdot x^{\frac12}=x^1$, also ist $x^{\frac12}=\sqrt x$. \enspace $8^{\frac23}=\left(\sqrt[3]{8}\right)^2=4$",
      (r"$5^7:5^4=5$\,\luecke[0.9cm] $=$ \luecke[1.2cm] \qquad $(x^3)^4=x$\,\luecke[0.9cm] \qquad $4^{-2}=$ \luecke[1.2cm] \qquad $27^{\frac13}=$ \luecke[1cm]", r"$5^3=125$; $x^{12}$; $\frac{1}{16}$; 3"),
@@ -77,7 +77,7 @@ H.et("Potenzen ableiten und integrieren", "O", "Die Hochzahl kommt als Faktor na
       (r"Begründe die Regel für $x^4$ mit $x^4=x^3\cdot x$ und der Produktregel.", "$3x^2\\cdot x+x^3\\cdot 1=4x^3$", 0)],
      checks=["diff(3/x**4)==-12/x**5", "integrate(1/x**2,(x,1,2))==R(1,2)", "integrate(sqrt(x),(x,0,4))==R(16,3)", "simplify(diff(x*sqrt(x)).subs(x,4))==3"])
 H.et("Exponentialfunktion und die Zahl e", "O", "Jetzt steht die Variable oben. Es gibt genau eine Basis, bei der die Funktion ihre eigene Ableitung ist.",
-     r"$2^x$: Für jeden Schritt \mal{} 2. Die Steigung ist immer das 0,69-fache des Funktionswerts.\par $3^x$: Die Steigung ist das 1,10-fache.\par Dazwischen liegt $e\approx 2,718$: Hier ist der Faktor genau 1.\par $(e^x)'=e^x$ \qquad $(e^{kx})'=k\cdot e^{kx}$",
+     r"$2^x$: Für jeden Schritt \mal{} 2. Die Steigung ist immer das 0,69-fache des Funktionswerts.\par $3^x$: Die Steigung ist das 1,10-fache.\par Die Faktoren sind $\ln 2$ und $\ln 3$. Dazwischen liegt $e\approx 2,718$: Hier ist der Faktor genau 1.\par $(e^x)'=e^x$ \qquad $(e^{kx})'=k\cdot e^{kx}$",
      graph(-2.5, 2.2, -0.5, 6, [(lambda x: exp(x), K1), (lambda x: x+1, K2)], W=5.4, H=5, pts=[(0, 1, "", "")], yt=[(1, "1"), (2, "2"), (4, "4"), (6, "6")]),
      r"$f(x)=(x-1)\cdot e^x$: \enspace $f'(x)=e^x+(x-1)e^x=x\cdot e^x$. Nur bei $x=0$ ist $f'(x)=0$, denn $e^x$ ist nie 0. Tiefpunkt $(0|-1)$.",
      (r"$f(x)=5e^{-0,2x}$: \enspace $f(0)=$ \luecke[1cm] , \enspace $f'(x)=$ \luecke[2.4cm] , \enspace $f'(0)=$ \luecke[1cm]", "5; $-e^{-0,2x}$; −1"),

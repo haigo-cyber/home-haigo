@@ -23,7 +23,7 @@ H.et("Zehner und Einer zerlegen", "3", "Rechne die Zehner und die Einer einzeln.
      [pp("Zerlege und rechne.", ["36 + 45 = 70 + {11} = {81}", "58 + 27 = 70 + {15} = {85}", "123 + 254 = 300 + {70} + 7 = {377}", "346 + 225 = 500 + {60} + 11 = {571}"], 2),
       pp("Zerlege beim Malnehmen.", ["5 · 14 = 50 + {20} = {70}", "7 · 13 = 70 + {21} = {91}", "3 · 48 = 120 + {24} = {144}", "8 · 26 = 160 + {48} = {208}"], 2),
       (r"$72-35$: Lina rechnet erst $72-30$ und dann $-5$. Rechne wie Lina. Rechne dann auch $94-58$ und $81-46$.", "72 − 30 = 42, 42 − 5 = 37; 94 − 58 = 36; 81 − 46 = 35", 3),
-      (r"Tim rechnet $72-35$ so: 70 − 30 = 40 und 5 − 2 = 3, also 43. Was ist falsch?", "Tim hat bei den Einern vertauscht. Von den 2 Einern müssen 5 weg. Richtig ist 37.", 0)],
+      (r"Tim rechnet $72-35$ so: 70 − 30 = 40 und 5 − 2 = 3, also 43. Was ist falsch?", "Tim hat bei den Einern vertauscht. 2 Einer reichen nicht, um 5 wegzunehmen. Erst muss ein Zehner aufgebrochen werden. Richtig ist 37.", 0)],
      checks=["47+38==85", "245+132==377", "56+27==83", "4*23==92", "72-35==37", "94-58==36", "81-46==35"])
 H.et("Zahlen zerlegen", "5", "Große Aufgaben werden leicht, wenn du eine Zahl geschickt zerlegst.",
      r"$7\cdot 48$ ist schwer. $48=40+8$ macht zwei leichte Aufgaben daraus:\par $7\cdot 40=280$ und $7\cdot 8=56$.\par Zusammen: $280+56=336$.\par Auch Minus geht: $48=50-2$, also $350-14=336$.",
@@ -49,7 +49,7 @@ H.et("Terme zerlegen", "9", "Ein Produkt ist nur dann 0, wenn ein Faktor 0 ist. 
      graph(-3, 3, -4, 4, [(lambda x: x**3-4*x, K1)], W=5.4, H=4.8, pts=[(-2, 0, ""), (0, 0, ""), (2, 0, "")]),
      r"$2x^3-6x^2=0$: \enspace $2x^2(x-3)=0$, also $x=0$ (doppelt) oder $x=3$.",
      (r"$x^3+2x^2-15x=0$ \par\smallskip Ausklammern: \enspace \luecke[1cm] $\cdot($ \luecke[3.2cm] $)=0$ \par\medskip Faktorisieren: \enspace \luecke[1cm] $\cdot($ \luecke[1.6cm] $)($ \luecke[1.6cm] $)=0$ \par\medskip Lösungen: \luecke[1.2cm] , \luecke[1.2cm] , \luecke[1.2cm]", "$x(x^2+2x-15)=x(x+5)(x-3)$; 0, −5, 3"),
-     [(r"Löse durch Zerlegen. \enspace a) $x^2-7x=0$ \enspace b) $x^3-9x=0$ \enspace c) $x^4-5x^2+4=0$ (Tipp: $z=x^2$)", r"a) 0 und 7; b) 0, 3, −3; c) $z=1$ oder $z=4$: $x=\pm 1$ oder $x=\pm 2$", 6),
+     [(r"Löse durch Zerlegen. \enspace a) $x^2-7x=0$ \enspace b) $x^3-9x=0$ \enspace c) $x^4-5x^2+4=0$ (Ersetze $x^2$ durch $z$.)", r"a) 0 und 7; b) 0, 3, −3; c) $z=1$ oder $z=4$: $x=\pm 1$ oder $x=\pm 2$", 6),
       (r"Löse $(x-2)^2-9=0$ mit der dritten binomischen Formel. Tipp: $9=3^2$", r"$(x-2-3)(x-2+3)=(x-5)(x+1)=0$, also $x=5$ oder $x=-1$", 3),
       (r"Jemand teilt $x^2=5x$ durch $x$ und erhält $x=5$. Welche Lösung ist verloren gegangen? Warum?", "$x=0$. Durch $x$ darf man nur teilen, wenn $x$ nicht 0 ist. Beim Ausklammern geht nichts verloren.", 0)],
      checks=["set(solve(x**3+2*x**2-15*x))=={0,-5,3}", "set(solve(x**4-5*x**2+4))=={1,-1,2,-2}", "set(solve((x-2)**2-9))=={5,-1}", "set(solve(x**3-9*x))=={0,3,-3}"])
@@ -77,7 +77,7 @@ H.et("Produkte und Verkettungen zerlegen", "O", "Erst erkennen, wie die Funktion
       (r"Leite $f(x)=(x^2+1)^2$ auf zwei Wegen ab: mit der Kettenregel und nach dem Ausmultiplizieren.", r"$2(x^2+1)\cdot 2x=4x^3+4x$; $x^4+2x^2+1\to 4x^3+4x$", 0)],
      checks=["expand(diff(x*exp(2*x))-(1+2*x)*exp(2*x))==0", "expand(diff((5-2*x)**3)+6*(5-2*x)**2)==0", "simplify(diff(sqrt(x**2+1))-x/sqrt(x**2+1))==0", "expand(diff((x-2)*exp(x))-(x-1)*exp(x))==0", "expand(diff((3*x+1)**4)-12*(3*x+1)**3)==0", "expand(diff((x**2+1)**2))==4*x**3+4*x"])
 H.et("Flächen zerlegen", "O", "Wechselt der Graph die Seite der x-Achse, musst du die Fläche an den Nullstellen zerlegen.",
-     r"$f(x)=x^2-4x+3$ auf $[0;3]$\par Nullstellen: 1 und 3.\par $\displaystyle\int_0^1 f(x)\,dx=\tfrac43$, \enspace $\displaystyle\int_1^3 f(x)\,dx=-\tfrac43$\par Integral über alles: 0. Fläche: $\tfrac43+\tfrac43=\tfrac83$.",
+     r"$f(x)=x^2-4x+3$ auf $[0;3]$\par Nullstellen: 1 und 3. Stammfunktion: $F(x)=\tfrac13x^3-2x^2+3x$\par $\displaystyle\int_0^1 f(x)\,dx=\tfrac43$, \enspace $\displaystyle\int_1^3 f(x)\,dx=-\tfrac43$\par Integral über alles: 0. Fläche: $\tfrac43+\tfrac43=\tfrac83$.",
      graph(-0.3, 4, -1.6, 3.6, [(lambda x: (x-1)*(x-3), K1)], W=5.6, H=5, fl=[(lambda x: (x-1)*(x-3), lambda x: 0, 0, 1), (lambda x: (x-1)*(x-3), lambda x: 0, 1, 3)], labs=[(0.35, 0.7, "+"), (2, -0.45, "−")]),
      r"Das Integral verrechnet Plus und Minus (Bilanz). Für den Flächeninhalt nimmst du von jedem Teil den \textbf{Betrag}.",
      (r"$f(x)=x^2-4$ auf $[0;3]$. Nullstelle im Intervall: $x=$ \luecke[1cm] \par\medskip $\displaystyle\int_0^2 f(x)\,dx=$ \luecke[1.5cm] \qquad $\displaystyle\int_2^3 f(x)\,dx=$ \luecke[1.5cm] \qquad Fläche: \luecke[1.5cm]", r"$x=2$; $-\frac{16}{3}$; $\frac73$; $\frac{23}{3}\approx 7,67$"),

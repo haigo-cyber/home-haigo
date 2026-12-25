@@ -200,6 +200,7 @@ def preamble(niveau, heftname, titel):
 \DeclareUnicodeCharacter{2265}{\ensuremath{\geq}}
 \DeclareUnicodeCharacter{2264}{\ensuremath{\leq}}
 \DeclareUnicodeCharacter{2260}{\ensuremath{\neq}}
+\AtBeginDocument{\renewcommand{\neq}{\mathrel{\ooalign{$=$\cr\hfil\raisebox{0.32ex}{\scalebox{0.75}[0.8]{/}}\kern0.1em\hfil\cr}}}\let\ne\neq}
 \DeclareUnicodeCharacter{25A1}{\luecke[0.8cm]}
 \DeclareUnicodeCharacter{00B2}{\textsuperscript{2}}
 \DeclareUnicodeCharacter{221A}{\ensuremath{\surd}}

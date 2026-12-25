@@ -69,7 +69,7 @@ H.et("Punkte und Vektoren im Raum", "O", "Im Raum kommt eine dritte Zahl dazu. A
      [(r"Ist das Dreieck $A(1|1|1)$, $B(3|1|1)$, $C(1|3|1)$ gleichschenklig? Ist es rechtwinklig?", r"$|AB|=2$, $|AC|=2$, $|BC|=\sqrt8$: gleichschenklig, und $4+4=8$: rechtwinklig bei $A$", 6),
       (r"$A(0|0|0)$, $B(4|1|0)$, $C(5|4|2)$. Bestimme $D$ so, dass $ABCD$ ein Parallelogramm ist.", "$\\overrightarrow{OD}=\\overrightarrow{OA}+\\overrightarrow{BC}$, $D(1|3|2)$", 5),
       (r"Eine Drohne fliegt von $(0|0|50)$ in 10 s nach $(120|90|50)$ (in m). Wie schnell ist sie?", "Weg $\\sqrt{120^2+90^2}=150$ m, also 15 m/s", 0)],
-     checks=["(M(4,5,3)-M(2,1,0)).norm()==sqrt(29)", "(M(3,0,5)-M(1,-2,4)).norm()==3", "M(5,4,2)-M(4,1,0)==M(1,3,2)", "sqrt(120**2+90**2)==150"])
+     langsam=['raum', 'rechnen', 'laenge'], checks=["(M(4,5,3)-M(2,1,0)).norm()==sqrt(29)", "(M(3,0,5)-M(1,-2,4)).norm()==3", "M(5,4,2)-M(4,1,0)==M(1,3,2)", "sqrt(120**2+90**2)==150"])
 H.et("Geraden im Raum", "O", "Ein Startpunkt und eine Richtung legen eine Gerade fest.",
      r"$g$: $\vec x=\vec p+r\cdot\vec u$\par $\vec p$: \textbf{Stützvektor} (Start)\par $\vec u$: \textbf{Richtungsvektor} (Weg)\par $r$: wie oft du den Weg gehst\par Durch $A(1|2|1)$ und $B(2|4|3)$:\par $\vec x=" + v(1, 2, 1) + r"+r\cdot" + v(1, 2, 2) + r"$\par $r=0$: $A$, \enspace $r=1$: $B$",
      raum(pts=[(1, 2, 1, "$A$", "below right"), (2, 4, 3, "$B$", "right")], vecs=[((1, 2, 1), (2, 4, 3), "")], lines=[((0.5, 1, 0), (1, 2, 1)), ((2, 4, 3), (2.6, 5.2, 4.2))], n=4, u=0.75),
@@ -78,7 +78,7 @@ H.et("Geraden im Raum", "O", "Ein Startpunkt und eine Richtung legen eine Gerade
      [(r"Prüfe, ob $A(4|3|5)$ und $B(0|1|-2)$ auf $g$: $\vec x=" + v(2, 2, 1) + r"+r" + v(2, 1, 4) + r"$ liegen.", "$A$: $r=1$, alle Zeilen stimmen, ja. $B$: $r=-1$ gibt $(0|1|-3)$, nein.", 5),
       (r"Wo trifft $g$: $\vec x=" + v(3, 1, 6) + r"+r" + v(1, 2, -3) + r"$ den Boden ($z=0$)?", "$6-3r=0$, $r=2$: $(5|5|0)$", 4),
       (r"Sind $" + v(2, -4, 6) + r"$ und $" + v(-3, 6, -9) + r"$ Richtungen derselben oder paralleler Geraden? Begründe.", "Ja, der zweite Vektor ist das −1,5-fache des ersten.", 0)],
-     checks=["M(1,2,1)+3*M(1,2,2)==M(4,8,7)", "M(2,0,-1)+2*M(3,1,2)==M(8,2,3)", "M(2,2,1)+M(2,1,4)==M(4,3,5)", "M(2,2,1)-M(2,1,4)==M(0,1,-3)", "M(3,1,6)+2*M(1,2,-3)==M(5,5,0)", "M(2,-4,6)*R(-3,2)==M(-3,6,-9)"])
+     langsam=['gerade'], checks=["M(1,2,1)+3*M(1,2,2)==M(4,8,7)", "M(2,0,-1)+2*M(3,1,2)==M(8,2,3)", "M(2,2,1)+M(2,1,4)==M(4,3,5)", "M(2,2,1)-M(2,1,4)==M(0,1,-3)", "M(3,1,6)+2*M(1,2,-3)==M(5,5,0)", "M(2,-4,6)*R(-3,2)==M(-3,6,-9)"])
 H.et("Ebenen im Raum", "O", "Ein Startpunkt und zwei Richtungen spannen eine Ebene auf. Ein senkrechter Vektor beschreibt sie noch kürzer.",
      r"Parameterform: $\vec x=\vec p+r\vec u+s\vec v$\par Koordinatenform: $n_1x+n_2y+n_3z=d$\par Der \textbf{Normalenvektor} $\vec n$ steht senkrecht auf $\vec u$ und $\vec v$.\par $E$: $2x+3y+4z=12$ schneidet die Achsen bei 6, 4 und 3.",
      raum(poly=[[(6, 0, 0), (0, 4, 0), (0, 0, 3)]], pts=[(6, 0, 0, "6", "below right"), (0, 4, 0, "4", "below"), (0, 0, 3, "3", "left")], n=4, u=0.8, L=(6, 5, 4)),
@@ -87,7 +87,7 @@ H.et("Ebenen im Raum", "O", "Ein Startpunkt und zwei Richtungen spannen eine Ebe
      [(r"$E$ geht durch $A(1|0|0)$, $B(0|2|0)$ und $C(0|0|4)$. Gib eine Parameterform und eine Koordinatenform an.", "$\\vec x=" + v(1, 0, 0) + "+r" + v(-1, 2, 0) + "+s" + v(-1, 0, 4) + "$; $4x+2y+z=4$", 7),
       (r"Bestimme die Achsenschnittpunkte von $E$: $3x+6y-2z=6$ und beschreibe die Lage.", "$(2|0|0)$, $(0|1|0)$, $(0|0|-3)$", 4),
       (r"Wie liegt die Ebene $x+y=4$ im Raum? Warum fehlt $z$?", "Sie steht senkrecht auf der x-y-Ebene, parallel zur z-Achse. $z$ darf jeden Wert haben.", 0)],
-     checks=["M(2,1,-1).dot(M(1,0,2))==0", "M(2,1,-1).dot(M(0,1,1))==0", "3*1-2+0==1", "3*0-1+2==1", "M(-1,2,0).cross(M(-1,0,4))==M(8,4,2)"])
+     langsam=['ebene', 'normale'], checks=["M(2,1,-1).dot(M(1,0,2))==0", "M(2,1,-1).dot(M(0,1,1))==0", "3*1-2+0==1", "3*0-1+2==1", "M(-1,2,0).cross(M(-1,0,4))==M(8,4,2)"])
 H.et("Winkel und Abstände", "O", "Senkrecht ist am kürzesten. Das Skalarprodukt findet den rechten Winkel.",
      r"$\cos\alpha=\dfrac{\vec a\cdot\vec b}{|\vec a|\cdot|\vec b|}$\par Abstand Punkt–Ebene: Geh von $P$ senkrecht (in Richtung $\vec n$) bis zur Ebene.\par Als Formel für $E$: $n_1x+n_2y+n_3z=d$:\par $\text{Abstand}=\dfrac{|n_1p_1+n_2p_2+n_3p_3-d|}{|\vec n|}$",
      r"""\begin{tikzpicture}[font=\sffamily\small]\filldraw[fill=stueckA,draw=breiteD,line width=1pt] (0,0)--(4.4,0)--(5.6,1.5)--(1.2,1.5)--cycle;\fill (2.8,3) circle (0.07) node[above] {$P$};\fill (2.8,0.8) circle (0.07) node[below right] {$F$};
@@ -97,7 +97,7 @@ H.et("Winkel und Abstände", "O", "Senkrecht ist am kürzesten. Das Skalarproduk
      [(r"Berechne den Winkel bei $A$ im Dreieck $A(0|0|0)$, $B(2|2|0)$, $C(0|2|2)$.", r"$\cos\alpha=\frac{4}{\sqrt8\cdot\sqrt8}=\frac12$, $\alpha=60°$", 5),
       (r"Bestimme den Fußpunkt $F$ zum Beispiel oben: Gerade durch $P(4|3|5)$ in Richtung $" + v(2, 1, 2) + r"$, geschnitten mit $E$.", "$2(4+2r)+(3+r)+2(5+2r)=6$, $21+9r=6$, $r=-\\frac53$: $F(\\frac23|\\frac43|\\frac53)$", 6),
       (r"Bestimme den Abstand des Punktes $P(4|3)$ von der Geraden durch $(0|0)$ und $(1|0)$ im Gitter. Warum brauchst du dort keine Formel?", "3. Die Gerade ist die x-Achse, der senkrechte Weg ist die y-Koordinate.", 0)],
-     checks=["R(abs(8+3+10-6),3)==5", "abs(1+2+6-3)==6", "M(2,2,0).dot(M(0,2,2))==4", "solve(2*(4+2*r)+3+r+2*(5+2*r)-6)==[R(-5,3)]", "M(4,3,5)-R(5,3)*M(2,1,2)==M(R(2,3),R(4,3),R(5,3))"])
+     langsam=['abstand'], checks=["R(abs(8+3+10-6),3)==5", "abs(1+2+6-3)==6", "M(2,2,0).dot(M(0,2,2))==4", "solve(2*(4+2*r)+3+r+2*(5+2*r)-6)==[R(-5,3)]", "M(4,3,5)-R(5,3)*M(2,1,2)==M(R(2,3),R(4,3),R(5,3))"])
 H.fertig([
     (r"Wege beschreiben", r"Rückweg zu $\rightarrow\uparrow\uparrow$", r"$\downarrow\downarrow\leftarrow$"),
     (r"Punkte im Gitter finden", r"von $(3|1)$ 2 nach rechts, 4 nach oben", r"$(5|5)$"),

@@ -20,7 +20,7 @@ H.et("Rechenstrich und Runden", "3", "Du musst nicht jeden Strich zeichnen. Gro�
      pic(r"""\begin{tikzpicture}[font=\sffamily]\draw[line width=1.2pt] (0,0) -- (13,0);
 \foreach \x/\n in {0.8/368,6.5/568,10.3/608,12.2/613} \draw[line width=1.1pt] (\x,0.18) -- (\x,-0.18) node[below] {\n};
 \foreach \a/\b/\t in {0.8/6.5/+200,6.5/10.3/+40,10.3/12.2/+5} \draw[hoeheD,line width=1.2pt,-{Latex[length=2.5mm]}] (\a,0.25) to[bend left=40] node[above] {\t} (\b,0.25);\end{tikzpicture}"""),
-     r"Runden heißt: Welcher Hunderter liegt näher? 368 liegt zwischen 300 und 400. Bis 400 sind es 32, bis 300 sind es 68. Also $368\approx 400$.",
+     r"Runden heißt: Welcher Hunderter liegt näher? 368 liegt zwischen 300 und 400. Bis 400 sind es 32, bis 300 sind es 68. Also $368\approx 400$. Genau in der Mitte wird aufgerundet: $350\approx 400$.",
      (r"$456+137$: \enspace 456 + 100 = \luecke[1.2cm] \quad + 30 = \luecke[1.2cm] \quad + 7 = \luecke[1.2cm]\par\medskip 456 liegt zwischen den Hundertern \luecke[1.2cm] und \luecke[1.2cm] . Näher liegt \luecke[1.2cm] .", "556; 586; 593; 400 und 500; 500"),
      [(r"Rechne mit dem Rechenstrich. \enspace a) $274+318$ \enspace b) $640-285$", "a) 592; b) 355", 5),
       pp("Wie weit ist es?", ["470 + {30} = 500", "685 + {15} = 700", "925 + {75} = 1000", "1000 − {260} = 740"], 2),
@@ -57,7 +57,7 @@ H.et("Wurzeln einschachteln", "9", "Wo liegt eine Zahl, die man nicht genau aufs
 H.et("Ungleichungen und Intervalle", "9", "Die Lösung einer Ungleichung ist oft ein ganzes Stück des Zahlenstrahls.",
      r"$x^2-2x-3<0$\par \textbf{1.} Nullstellen: $(x+1)(x-3)=0$, also $-1$ und 3.\par \textbf{2.} Sie teilen den Strahl in drei Stücke.\par \textbf{3.} Teste je eine Zahl: $x=-2$: 5, $x=0$: $-3$, $x=4$: 5.\par Lösung: $-1<x<3$, also $]{-1};3[$.",
      zstrahl(-3, 5, 1, W=6.8, marks=[(-1, ""), (3, "")], seg=(-1, 3)) + r"\par\medskip " + graph(-3, 5, -5, 6, [(lambda x: x*x-2*x-3, K1)], W=5.2, H=3, yt=[(-4, "−4"), (5, "5")]),
-     r"Eckige Klammer nach innen: Der Rand gehört dazu. $[2;5[$ bedeutet $2\le x<5$.",
+     r"Eckige Klammer nach innen: Der Rand gehört dazu. Klammer nach außen: Er gehört nicht dazu. $[2;5[$ bedeutet $2\le x<5$. Bei $\infty$ zeigt die Klammer immer nach außen.",
      (r"$(x-2)(x+4)>0$. \enspace Nullstellen: \luecke[1cm] und \luecke[1cm] \par\medskip Test: $x=-5$: \luecke[1cm] \quad $x=0$: \luecke[1cm] \quad $x=3$: \luecke[1cm] \par\medskip Lösung: $x<$ \luecke[1cm] oder $x>$ \luecke[1cm]", "2 und −4; 7, −8, 7; $x<-4$ oder $x>2$"),
      [(r"Löse und schreibe als Intervall. \enspace a) $3x-5\le 7$ \enspace b) $-2x<8$ \enspace c) $x^2\le 9$ \enspace d) $|x-2|<1,5$", "a) $]-\\infty;4]$; b) $x>-4$: $]-4;\\infty[$; c) $[-3;3]$; d) $]0,5;3,5[$", 6),
       (r"Für welche $x$ ist $\sqrt{6-2x}$ definiert? Zeichne die Definitionsmenge auf dem Zahlenstrahl.", "$6-2x\\ge 0$, also $x\\le 3$", 4),
@@ -81,7 +81,7 @@ H.et("Monotonie auf einen Blick", "O", "Trage die Nullstellen der Ableitung ein.
 \node at (-0.8,0.6) {\Large $+$}; \node at (1,0.6) {\Large $-$}; \node at (2.9,0.6) {\Large $+$};
 \draw[breiteD,line width=1.5pt,-{Latex}] (-1.3,1.1)--(-0.25,1.9); \draw[breiteD,line width=1.5pt,-{Latex}] (0.25,1.9)--(1.75,1.1); \draw[breiteD,line width=1.5pt,-{Latex}] (2.25,1.1)--(3.3,1.9);\end{tikzpicture}""",
      r"Wechselt das Vorzeichen \textbf{nicht}, gibt es keinen Extrempunkt: $f(x)=x^3$ hat $f'(0)=0$, aber links und rechts ist $f'$ positiv (Sattelpunkt).",
-     (r"$f'(x)=(x+1)(x-3)$. \enspace Vorzeichen von $f'$: links von $-1$: \luecke[1cm] , zwischen $-1$ und 3: \luecke[1cm] , rechts von 3: \luecke[1cm] \par\medskip Hochstelle: \luecke[1cm] \quad Tiefstelle: \luecke[1cm]", "+, −, +; Hochstelle −1, Tiefstelle 3"),
+     (r"$f'(x)=(x+1)(x-3)$. \enspace Vorzeichen von $f'$: links von $-1$: \luecke[1cm] , zwischen $-1$ und 3: \luecke[1cm] , rechts von 3: \luecke[1cm] \par\medskip Hochpunkt bei $x=$ \luecke[1cm] \quad Tiefpunkt bei $x=$ \luecke[1cm]", "+, −, +; Hochpunkt bei −1, Tiefpunkt bei 3"),
      [(r"Zeichne die Vorzeichenleiste und gib die Extrempunkte an: \enspace a) $f(x)=x^2-6x+1$ \enspace b) $f(x)=x^3-12x$", "a) $T(3|-8)$; b) $H(-2|16)$, $T(2|-16)$", 7),
       (r"Bestimme die Extrempunkte von $f(x)=x^4-4x^3$. Achte auf die doppelte Nullstelle von $f'$.", "$f'(x)=4x^2(x-3)$: bei 0 kein Wechsel (Sattelpunkt), $T(3|-27)$", 5),
       (r"Was verrät das Vorzeichen von $f''$ über den Graphen? Skizziere eine Leiste für $f(x)=x^3-3x^2$.", "$f''(x)=6x-6$: links von 1 negativ (Rechtskurve), rechts positiv (Linkskurve), Wendepunkt $(1|-2)$", 0)],

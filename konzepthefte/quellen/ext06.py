@@ -81,7 +81,7 @@ H.et("Das Skalarprodukt", "O", "Nur der Teil eines Vektors, der in Richtung des 
      [(r"Sind die Vektoren senkrecht zueinander? \enspace a) " + V(6, 2) + " und " + V(-1, 3) + r" \enspace b) " + V(1, 2, 2) + " und " + V(2, 1, -2), "a) $-6+6=0$, ja; b) $2+2-4=0$, ja", 4),
       (r"Bestimme $k$ so, dass " + V(3, "k", -1) + " und " + V(2, -4, 10) + " senkrecht sind.", "$6-4k-10=0$, $k=-1$", 4),
       (r"Berechne den Winkel zwischen " + V(1, 0, 1) + " und " + V(0, 1, 1) + ".", r"$\cos\alpha=\frac{1}{\sqrt2\cdot\sqrt2}=\frac12$, also 60°", 0)],
-     checks=["M(2,-1,3).dot(M(4,5,1))==6", "M(6,2).dot(M(-1,3))==0", "M(1,2,2).dot(M(2,1,-2))==0", "solve(6-4*k-10)==[-1]", "ab(acos(.6)*180/pi,53.13,.01)", "acos(R(1,2))==pi/3"])
+     langsam=['skalar'], checks=["M(2,-1,3).dot(M(4,5,1))==6", "M(6,2).dot(M(-1,3))==0", "M(1,2,2).dot(M(2,1,-2))==0", "solve(6-4*k-10)==[-1]", "ab(acos(.6)*180/pi,53.13,.01)", "acos(R(1,2))==pi/3"])
 H.et("Wahrscheinlichkeiten malnehmen", "O", "Im Einheitsquadrat ist jede Wahrscheinlichkeit eine Fläche.",
      r"30\,\% der Jugendlichen spielen ein Instrument ($I$), 60\,\% treiben Sport ($S$). Sind $I$ und $S$ \textbf{unabhängig}, teilt eine gerade Linie das ganze Quadrat:\par $P(I\cap S)=0,3\cdot 0,6=0,18$\par Sonst sind die Linien versetzt. Dann gilt nur\par $P(I\cap S)=P(I)\cdot P_I(S)$.",
      rk(["$0,3$", "$0,7$"], ["$0,6$", "$0,4$"], [["$0,18$", "$0,12$"], ["$0,42$", "$0,28$"]], W=4.2, H=3.8, hh=[3, 7], bb=[6, 4]),

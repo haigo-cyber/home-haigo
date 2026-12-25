@@ -1,5 +1,6 @@
 # Rahmen für die Extended-Hefte (Niveau 4): ein Konzept in neun oder zehn Etappen, von Klasse 1 bis zur Oberstufe
 import os, pickle
+from tipps import TIPP
 os.environ["LEVEL"] = "4"
 from heftlib import *
 from math import exp, log, sqrt, pi, sin, cos, comb
@@ -71,13 +72,13 @@ class Ext(Heft):
         s.P[0] = s.P[0].replace(r"\begin{document}", RESTKARO + r"\begin{document}")
         s.wege, s.checks, s.idee, s.check_zeilen = [], [], idee, []
         s.lehrer(m(r"\textbf{Ziel.} " + ziel + r"""\par\smallskip
-\textbf{Aufbau.} Neun oder zehn Etappen führen von Klasse 1 bis zur Oberstufe. Jede Etappe hat eine Erklärung mit Bild, ein Beispiel mit Rechenweg, eine geführte Aufgabe (\enquote{Jetzt du}) und Aufgaben zum Üben. Die Klassenangaben sind Richtwerte.\par\smallskip
+\textbf{Aufbau.} Neun oder zehn Etappen führen von Klasse 1 bis zur Oberstufe. Jede Etappe hat eine Erklärung mit Bild, ein Beispiel mit Rechenweg, eine geführte Aufgabe (\enquote{Jetzt du}) und Aufgaben zum Üben. Die Klassenangaben sind Richtwerte.""" + (r" Vor Etappen mit Vektoren und Gleichungssystemen stehen Seiten zum \textbf{langsamen Anfangen}: mit Bildern, kleinen Zahlen und zuerst in der Ebene. Wer schon sicher ist, überspringt sie." if nr in (6, 8, 9) else "") + r"""\par\smallskip
 \textbf{Einsatz.} Als roter Faden durch die ganze Schulzeit. Jedes Kind steigt bei der Etappe ein, die zu ihm passt. Wer in der Oberstufe hängt, geht so weit zurück, bis es wieder sicher ist. In den Etappen für Klasse 1 und 2 liest eine erwachsene Person den Text vor. Welche Etappe im Grund- oder Leistungskurs gebraucht wird, richtet sich nach dem eigenen Lehrplan.\par\smallskip
 \textbf{Hilfsmittel.} Ein Taschenrechner ist nur bei Aufgaben mit gerundeten Ergebnissen (≈) nötig. Zeitbedarf: etwa eine Unterrichtsstunde je Etappe."""))
         s.P.append("@@WEG@@")
 
-    def et(s, titel, stufe, kern, text, bild, bsp, du, tasks, merk=None, quer=False, checks=(), rest=15):
-        """kern: ein Satz für den Wegweiser; du: (Aufgabe, Lösung); tasks: [(Aufgabe, Lösung, Karohöhe in cm)], letzte Aufgabe füllt die Seite"""
+    def et(s, titel, stufe, kern, text, bild, bsp, du, tasks, merk=None, quer=False, checks=(), rest=15, langsam=()):
+        """kern: ein Satz für den Wegweiser; du: (Aufgabe, Lösung); tasks: [(Aufgabe, Lösung, Karohöhe in cm)], letzte Aufgabe füllt die Seite; langsam: Einstiegsseiten aus langsam.py"""
         bruch = lambda q: re.sub(r"(?<!\^\{)(?<!\^\{-)\\frac", r"\\dfrac", q)  # in Hochzahlen klein lassen
         text, bsp, du = bruch(text), bruch(bsp), (bruch(du[0]), du[1]); tasks = [(bruch(t), l, h) for t, l, h in tasks]
         s.checks += [(len(s.inh) + 1, c) for c in PPC]; PPC.clear()
@@ -85,6 +86,12 @@ class Ext(Heft):
         n = len(s.inh) + 1; lab = "%s%d" % (s.key, n); name = "Etappe %d" % n
         s.inh.append(("%s – %s" % (name, m(titel)), lab)); s.order.append(name); s.cur, s.lab = name, lab
         s.wege.append((n, STUFE[stufe], m(titel), m(kern), lab))
+        for k in langsam:
+            import langsam as einstieg
+            t, rumpf, l = einstieg.seite(k)
+            s.P.append(r"\eng\label{lang-%s}\schritt{Etappe %d \enspace·\enspace Langsam anfangen}{%s}{}" % (k, n, t) + rumpf + r"\newpage")
+            s.lab = "lang-" + k; s.sol("Langsam anfangen", l); s.lab = lab
+        if langsam and n == 7: s.checks += [(n, c) for c in einstieg.PRUEF]
         s.P.append((r"\kind" if klein else r"\weit") + r"\label{%s}\schritt{Etappe %d \enspace·\enspace %s}{%s}{\niveau{4}}" % (lab, n, STUFE[stufe], m(titel)))
         s.P.append(m(r"{\large %s}\par\medskip" % kern))
         s.P.append(m(erklaer2(text, bild) if quer else erklaer(text, bild, lw="0.50")))
@@ -92,7 +99,8 @@ class Ext(Heft):
         if merk: s.P.append(m(r"\begin{merke}" + merk + r"\end{merke}"))
         s.P.append(m(r"\begin{jetztdu}" + du[0] + r"\end{jetztdu}")); s.sol("Jetzt du", m(du[1]))
         for i, (t, l, h) in enumerate(tasks):
-            last = i == len(tasks) - 1
+            nt, tipp = TIPP.get("%s.%d" % (s.nr, n), (0, ""))
+            if nt == i + 1: t += r"\par\smallskip{\small\color{black!75}\textbf{Tipp}\enspace " + bruch(tipp) + r"\par}"
             s.P.append(r"\aufgabe{" + m(r"\aufg{%d}%s" % (i + 1, t)) + "}{%s}" % h)
             lab2 = "%s-%d" % (lab, i + 1); s.P[-1] = s.P[-1].replace(r"\aufg{", r"\label{%s}\aufg{" % lab2, 1)
             s.lab = lab2; s.sol("%d)" % (i + 1), m(l))

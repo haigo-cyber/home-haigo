@@ -38,7 +38,7 @@ H.et("Ablesen mit der Lupe", "5", "Zuerst den Schritt bestimmen, dann ablesen.",
      checks=["ab(1.2+3*.05,1.35,1e-9)", "(R(1,3)+R(1,2))/2==R(5,12)", "ab((3.4+3.5)/2,3.45,1e-9)"])
 H.et("Abstand und Betrag", "7", "Der Betrag misst, wie weit eine Zahl von 0 entfernt ist. $|a-b|$ misst den Abstand zweier Zahlen.",
      r"$|-4|=4$ und $|4|=4$: beide sind 4 von 0 entfernt.\par Abstand von $-3$ und 5: \par $|5-(-3)|=|8|=8$\par Umgekehrt: $|x-2|=3$ heißt \enquote{$x$ ist 3 von 2 entfernt}. Also $x=-1$ oder $x=5$.",
-     zstrahl(-3, 7, 1, W=6.8, marks=[(-1, ""), (2, "2"), (5, "")], jumps=[(2, 5, "3", True), (2, -1, "3", True)]),
+     zstrahl(-3, 7, 1, W=6.8, marks=[(-1, ""), (2, ""), (5, "")], jumps=[(2, 5, "3", True), (2, -1, "3", True)]),
      r"$|x+1|=4$: Schreibe $|x-(-1)|=4$. Der Punkt ist 4 von $-1$ entfernt: $x=-5$ oder $x=3$.",
      (r"$|x-6|=2$: \enspace $x$ ist \luecke[1cm] von \luecke[1cm] entfernt, also $x=$ \luecke[1cm] oder $x=$ \luecke[1cm]", "2 von 6 entfernt; 4 oder 8"),
      [(r"Bestimme den Abstand. \enspace a) $-7$ und $-2$ \enspace b) $-1,5$ und 4 \enspace c) $a$ und $a+h$ mit $h>0$", "a) 5; b) 5,5; c) $h$", 3),

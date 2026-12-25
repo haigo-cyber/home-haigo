@@ -287,7 +287,7 @@ Der Baum zeigt es: Jeder Punkt bekommt zwei neue.""", baum(3, W=5.4, h=0.9), lw=
              M(A(1, r"Ein Gerücht: Jede Person erzählt es 3 neuen Personen.\par\smallskip " + baum(2, W=5.0, h=0.7, rechts=False, b=3) + r"\par\smallskip %s = %s \enspace %s = %s" % (PO(3, 2), lz(0.7), PO(3, 3), lz(0.8)))),
              M(A(2, r"Rechne Schritt für Schritt:\par\smallskip %s = 2 \mal 2 \mal 2 \mal 2 \mal 2 = %s" % (PO(2, 5), lz(0.9)))),
              M(A(3, r"Rechne Schritt für Schritt:\par\smallskip %s = %s \mal 2 = %s" % (PO(2, 6), PO(2, 5), lz(0.9)))),
-             M(A(4, r"Wie oft verdoppeln von 1 bis 64?\par\smallskip 64 = \(2^{?}\) \enspace Hochzahl: " + lz(0.6))),
+             M(A(4, r"Wie oft verdoppeln von 1 bis 64?\par\smallskip 64 = \(2^{\Box}\) \enspace Hochzahl: " + lz(0.6))),
              M(A(5, r"%s = %s \mal 3 = %s" % (PO(3, 4), PO(3, 3), lz(0.9))))]
     for i, s in enumerate(["16; 2⁴ = 16", "3² = 9, 3³ = 27", "32", "32 · 2 = 64", "6-mal: 64 = 2⁶", "27 · 3 = 81"]): H.sol(A(i, ""), s)
     ueben(H, 4, "Verdoppeln und verdreifachen", "Nutze das Ergebnis davor: Eine Hochzahl mehr heißt einmal mehr malnehmen.", cells, ["16", "9", "27", "32", "64", "6", "81"])
@@ -298,13 +298,13 @@ Der Baum zeigt es: Jeder Punkt bekommt zwei neue.""", baum(3, W=5.4, h=0.9), lw=
 Zehn Platten sind ein Block: 1000 = 10 \mal 10 \mal 10 = \(10^3\). \enspace Und ganz klein: 1 = \(10^0\).""", zehner(3, u=0.24)))
     H.add(merke(r"\(10^n\) ist eine 1 mit n Nullen. Die Hochzahl zählt die Nullen: \(10^4\) = 10\,000."))
     cells = [M(A(0, r"%s = %s" % (PO(10, 4), lz(1.8)))), M(A(1, r"%s = %s" % (PO(10, 6), lz(2.6)))),
-             M(A(2, r"1000 = \(10^{?}\) \enspace Hochzahl: " + lz(0.6))), M(A(3, r"100\,000 = \(10^{?}\) \enspace Hochzahl: " + lz(0.6))),
+             M(A(2, r"1000 = \(10^{\Box}\) \enspace Hochzahl: " + lz(0.6))), M(A(3, r"100\,000 = \(10^{\Box}\) \enspace Hochzahl: " + lz(0.6))),
              M(A(4, r"3 Platten: 3 \mal %s = %s" % (PO(10, 2), lz(1.2)))), M(A(5, r"5 Blöcke: 5 \mal %s = %s" % (PO(10, 3), lz(1.4))))]
     for i, s in enumerate(["10\\,000", "1\\,000\\,000", "10³", "10⁵", "300", "5000"]): H.sol(A(i, ""), s)
     H.add(jetztdu("Zähle die Nullen.", cells, "7mm"), r"\newpage")
     cells = [M(A(0, zehner(2, u=0.16, leer=True) + r"\par\smallskip Trage die Potenzen ein.")),
              M(A(1, r"%s = %s" % (PO(10, 5), lz(2.0)))),
-             M(A(2, r"10\,000\,000 = \(10^{?}\) \enspace Hochzahl: " + lz(0.6))),
+             M(A(2, r"10\,000\,000 = \(10^{\Box}\) \enspace Hochzahl: " + lz(0.6))),
              M(A(3, r"4 \mal %s = %s" % (PO(10, 2), lz(1.2)))),
              M(A(4, r"7 \mal %s = %s" % (PO(10, 3), lz(1.4)))),
              M(A(5, r"2 \mal %s = %s" % (PO(10, 4), lz(1.6))))]
@@ -339,7 +339,7 @@ def standard():
     H.add(qr_box("Der QR-Code öffnet das Konzept „Potenzieren“ in den Seifferts Mathe-Werkzeugen."), r"\newpage")
 
     def zelle(i, t, n=1):
-        return M(A(i, r"\textbf{%s}\par\smallskip " % t + r"\par\smallskip ".join([r"= \linie"] * n)))
+        return M(A(i, r"%s\par\smallskip " % t + r"\par\smallskip ".join([r"= \linie"] * n)))
 
     H.kopf(1, "Potenzen berechnen", "Schreibe als Produkt. Rechne dann Schritt für Schritt. Achte auf Klammern und Minuszeichen.")
     T1 = [(PO(3, 4), "3 · 3 · 3 · 3 = 81", "81"), (PO(15, 2), "15 · 15 = 225", "225"), (PO("0,5", 2), "0,5 · 0,5 = 0,25", "0,25"), (PO("0,1", 3), "0,1 · 0,1 · 0,1 = 0,001", "0,001"),
@@ -378,20 +378,20 @@ def standard():
     H.add(kontrolle(["128", "3125", "81", "1000", "64", PO("x", 7), PO("a", 6), r"1\,000\,000"], 103), r"\newpage")
 
     H.kopf(4, "Hochzahl 0 und negative Hochzahlen", "Gehe in der Tabelle nach rechts: Jedes Mal wird durch die Basis geteilt.")
-    H.add(erklaer2(r"""\(2^3\) = 8, \(2^2\) = 4, \(2^1\) = 2. Nach rechts wird immer durch 2 geteilt. So geht es weiter: \(2^0\) = 2 : 2 = \textbf{1}, \enspace \(2^{-1}\) = 1 : 2 = \(\tfrac{1}{2}\), \enspace \(2^{-2}\) = \(\tfrac{1}{4}\).\par\smallskip
+    H.add(erklaer2(r"""\(2^3\) = 8, \(2^2\) = 4, \(2^1\) = 2. Nach rechts wird immer durch 2 geteilt. So geht es weiter: \mbox{\(2^0\) = 2 : 2 = \textbf{1}}, \enspace \(2^{-1}\) = 1 : 2 = \(\tfrac{1}{2}\), \enspace \(2^{-2}\) = \(\tfrac{1}{4}\).\par\smallskip
 Eine negative Hochzahl macht die Zahl \textbf{klein}, nicht negativ: \(10^{-3}\) = \(\tfrac{1}{1000}\) = 0,001.""", teiltreppe(2, 3, -3)))
     H.add(r"\aufg{1}Fülle die Tabelle aus.\par\smallskip" + teiltreppe(10, 3, -3, leer=(1, 0, -1, -2, -3)).replace(r"\phantom{000}", r"\phantom{0,0000}"))
     H.sol("1)", "10³ = 1000, 10² = 100, 10¹ = 10, 10⁰ = 1, 10⁻¹ = 0,1, 10⁻² = 0,01, 10⁻³ = 0,001")
-    T4 = [(PO(5, 0), "1"), (PO(3, -2), "1/9"), (PO(2, -3), "1/8"), ("0,0001 = \\(10^{?}\\)", "10⁻⁴"), ("4 · " + PO(10, -2), "0,04"), ("2,5 · " + PO(10, -3), "0,0025")]
+    T4 = [(PO(5, 0), "1"), (PO(3, -2), "1/9"), (PO(2, -3), "1/8"), ("0,0001 = \\(10^{\\Box}\\)", "10⁻⁴"), ("4 · " + PO(10, -2), "0,04"), ("2,5 · " + PO(10, -3), "0,0025")]
     cells = []
     for i, (t, s) in enumerate(T4):
-        cells.append(M(A(i, r"\textbf{%s}\par\smallskip = \linie" % t))); H.sol(A(i, t), s)
-    H.add(r"\par\medskip\aufg{2}Rechne aus.\par\smallskip" + zellen(cells, "6mm"))
+        cells.append(M(A(i, r"%s\par\smallskip = \linie" % t))); H.sol(A(i, t), s)
+    H.add(r"\par\medskip\aufg{2}Rechne aus.\par\smallskip" + zellen(cells, "3.5mm"))
     H.add(r"\par\vspace{4mm}\aufg{3}Ein Bakterium ist etwa 2 \mal \(10^{-6}\) m lang. Schreibe die Länge als Kommazahl." + antwort(1))
     H.sol("3)", "0,000\\,002 m (2 Mikrometer)")
     H.add(kontrolle(["1", F(1, 9), F(1, 8), PO(10, -4), "0,04", "0,0025", "0,000\\,002"], 104), r"\newpage")
 
-    H.kopf(5, "Rechenregeln und Terme", "Klammer vor Potenz vor Punkt vor Strich. Die Hochzahl gehört nur zu der Zahl direkt darunter.")
+    H.kopf(5, "Rechenregeln und Terme", "Klammer vor Potenz vor Punkt vor Strich. Die Hochzahl gehört nur zu der Zahl oder Klammer direkt davor.")
     T5 = [(r"2 + \(3^{2}\)", "2 + 9 = 11"), (r"\((2 + 3)^{2}\)", "5² = 25"), (r"2 \mal \(3^{2}\)", "2 · 9 = 18"), (r"\((2 \cdot 3)^{2}\)", "6² = 36"),
           (r"10 − \(2^{3}\)", "10 − 8 = 2"), (r"\(4^{2}\) − \(3^{2}\)", "16 − 9 = 7"), (r"3\(x^{2}\) \mal 2x", "6x³"), (r"\(x^{3}\) + \(x^{3}\)", "2x³ (nicht x⁶: das ist Plus, nicht Mal)")]
     cells = []
@@ -418,7 +418,7 @@ Eine negative Hochzahl macht die Zahl \textbf{klein}, nicht negativ: \(10^{-3}\)
     H.add(erklaer(r"""100 Bakterien verdoppeln sich jede Stunde.\par
 Nach 1 Stunde: 100 \mal 2, \enspace nach 2 Stunden: 100 \mal \(2^2\),\par nach t Stunden: \textbf{100 \mal \(2^t\)}.\par\medskip
 Bei 10\,\% Zinsen wächst das Geld jedes Jahr mit dem Faktor 1,1.""", baum(3, W=5.0, h=0.7), lw="0.5"))
-    H.add(r"\aufg{1}Fülle die Tabelle aus. Was wächst schneller?\par\smallskip" + tab(["Stunden", "0", "1", "2", "3", "4", "5"], [[r"\textbf{+ 100}", "100", "", "", "", "", ""], [r"\textbf{\mal 2}", "100", "", "", "", "", ""]], w=1.5))
+    H.add(r"\aufg{1}Fülle die Tabelle aus. Was wächst schneller?\par\smallskip" + tab(["Stunden", "0", "1", "2", "3", "4", "5"], [[r"\textbf{+ 100}", "100", "", "", "", "", ""], [r"\textbf{\mal 2}", "100", "", "", "", "", ""]], w=1.75))
     H.sol("1)", "+100: 100, 200, 300, 400, 500, 600; ·2: 100, 200, 400, 800, 1600, 3200. Das Verdoppeln wächst schneller.")
     H.add(r"\par\vspace{4mm}\aufg{2}Lena legt 1000 € zu 10\,\% Zinsen an. Rechne Jahr für Jahr. Wie viel hat sie nach 3 Jahren?\par\smallskip" + kfeld(2.0) + antwort(1))
     H.sol("2)", "1000 · 1,1³ = 1100, 1210, 1331 €")
@@ -435,7 +435,7 @@ def plus():
 \textbf{Zwischenschritte.} Tabellen werden Zeile für Zeile ausgefüllt; Begründungen enthalten ein \enquote{weil}. Taschenrechner nur dort, wo es ausdrücklich erlaubt ist.""")
 
     H.kopf(1, "Reiskörner auf dem Schachbrett", "Auf Feld 1 liegt 1 Korn, auf Feld 2 liegen 2, auf Feld 3 liegen 4: Auf jedem Feld doppelt so viele wie davor.")
-    H.add(r"\aufg{1}Fülle die Tabelle aus.\par\smallskip" + tab(["Feld", "1", "2", "3", "4", "5", "6", "7", "8"], [[r"\textbf{Körner}", "1", "2", "4", "", "", "", "", ""], [r"\textbf{Potenz}", PO(2, 0), PO(2, 1), "", "", "", "", "", ""], [r"\textbf{bis hier}", "1", "3", "7", "", "", "", "", ""]], w=1.2))
+    H.add(r"\aufg{1}Fülle die Tabelle aus.\par\smallskip" + tab(["Feld", "1", "2", "3", "4", "5", "6", "7", "8"], [[r"\textbf{Körner}", "1", "2", "4", "", "", "", "", ""], [r"\textbf{Potenz}", PO(2, 0), PO(2, 1), "", "", "", "", "", ""], [r"\textbf{bis hier}", "1", "3", "7", "", "", "", "", ""]], w=1.5))
     H.sol("1)", "1, 2, 4, 8, 16, 32, 64, 128; 2⁰ bis 2⁷; zusammen 1, 3, 7, 15, 31, 63, 127, 255")
     H.add(r"\par\vspace{4mm}\aufg{2}Wie viele Körner liegen auf Feld n? Schreibe als Potenz." + antwort(1))
     H.sol("2)", "2 hoch (n − 1)")

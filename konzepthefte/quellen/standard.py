@@ -1,4 +1,6 @@
 # Konzeptheft 1 Standard (●●○): Teilen am Rechteck – Trainieren ohne Bild, Brücken zum Fachunterricht
+import os
+os.environ.setdefault("BF", "0.48")
 from common import *
 
 N = 2; HEFT = "Standard"; TITEL = "Teilen am Rechteck"
@@ -99,7 +101,7 @@ it = [(12, 20), (24, 30), (15, 40), (18, 50), (13, 200), (25, 60), (16, 300), (2
 cells = []
 for i, (m, w) in enumerate(it):
     d = w // (10 ** (len(str(w)) - 1)); z = 10 ** (len(str(w)) - 1)
-    cells.append(mini(r"\aufg{%s)}%d\mal%d = %d\mal%d\mal%d = %s\mal%d = %s" % (ABC[i], m, w, m, d, z, B(3), z, B(4))))
+    cells.append(mini(r"\aufg{%s)}%d\mal%d = %d\mal%d\mal%d\par\smallskip\hspace*{1.9cm}= %s\mal%d = %s" % (ABC[i], m, w, m, d, z, B(3), z, B(4))))
     sol(sec, "t1", "1%s) %d\\mal%d" % (ABC[i], m, w), "%d\\mal%d\\mal%d = %d\\mal%d = %d" % (m, d, z, m * d, z, m * w))
 pg.append(r"\aufg{1}Rechne mit Zwischenschritt.\par\medskip" + zwei(cells, "5mm") + r"\par\bigskip")
 vl = [17, 23]
@@ -115,22 +117,22 @@ sec = "Training 2"
 T2a = [(72, 6), (91, 7), (84, 4), (96, 8)]
 pg = [r"\label{t2}" + kopf(2, "Halbschriftlich teilen mit Gerüst", "Erst der Überschlag. Dann Stück für Stück, mit allem, was übrig bleibt. Zum Schluss die Probe.")]
 pg.append(zwei([mini(r"\aufg{%s)} \textbf{%d : %d}%s" % (ABC[i], A, m, SP) + ger(A, m)) for i, (A, m) in enumerate(T2a)], "9mm"))
-for i, (A, m) in enumerate(T2a): sol(sec, "t2", "1%s) %d : %d" % (ABC[i], A, m), q_int(A, m))
+for i, (A, m) in enumerate(T2a): sol(sec, "t2", "%s) %d : %d" % (ABC[i], A, m), q_int(A, m))
 P += pg + [r"\newpage"]
 T2b = [(744, 6), (618, 6), (952, 7), (836, 4)]
 pg = [r"\label{t2b}" + kopf(2, "Halbschriftlich teilen mit Stück-Tabelle", "Schreibe den Überschlag, fülle die Stück-Tabelle aus, rechne die Probe. Achte auf Nullen im Ergebnis.")]
 cells = []
 for i, (A, m) in enumerate(T2b):
     cells.append(mini(r"\aufg{%s)} \textbf{%d : %d}%sÜberschlag: %s%s%s%sBreite: %s%sProbe: \hoe{%d}\mal%s = %s" % (ABC[i], A, m, SP, B(1, 5.0), SP, table([], blank_rows=3), SP, B(3), SP, m, B(3), B(3))))
-    sol(sec, "t2b", "2%s) %d : %d" % (ABC[i], A, m), q_int(A, m))
+    sol(sec, "t2b", "%s) %d : %d" % (ABC[i], A, m), q_int(A, m))
 pg.append(zwei(cells, "7mm"))
 P += pg + [r"\newpage"]
 T2c = [(1464, 24), (897, 23), (612, 17), (1105, 13)]
 pg = [r"\label{t2c}" + kopf(2, "Durch zweistellige Zahlen teilen", "Schreibe zuerst die Vielfachenleiste der Höhe. Dann Stück-Tabelle oder Stück-Zeilen, dann die Probe.")]
 cells = []
 for i, (A, m) in enumerate(T2c):
-    cells.append(mini(r"\aufg{%s)} \textbf{%d : %d}%sVielfache: \hoe{%d}\mal10 = %s \enspace \hoe{%d}\mal20 = %s%s%s%sProbe: %s" % (ABC[i], A, m, SP, m, B(3), m, B(3), SP, kfeld(3.5, 7.8), SP, B(1, 5.4))))
-    sol(sec, "t2c", "3%s) %d : %d" % (ABC[i], A, m), q_int(A, m))
+    cells.append(mini(r"\aufg{%s)} \textbf{%d : %d}%sVielfache: \hoe{%d}\mal10 = %s \par\smallskip\hspace*{1.75cm}\hoe{%d}\mal20 = %s%s%s%sProbe: %s" % (ABC[i], A, m, SP, m, B(3), m, B(3), SP, kfeld(3.5, 7.8), SP, B(1, 5.4))))
+    sol(sec, "t2c", "%s) %d : %d" % (ABC[i], A, m), q_int(A, m))
 pg.append(zwei(cells, "7mm"))
 P += pg + [r"\newpage"]
 pg = [r"\label{t2d}" + kopf(2, "Sachaufgaben und Begründen", "Übersetze die Sachaufgabe ins Rechteck: Was ist die Fläche, was ist die Höhe?")]
@@ -138,9 +140,9 @@ sa = [("Für ein Schulfest werden 168 Stühle in 12 gleich langen Reihen aufgest
       ("Familie Öztürk packt 375 Eier in Kartons zu je 15 Eiern. Wie viele Kartons füllt sie?", "375", "15", "Fläche 375, Höhe 15; " + q_int(375, 15) + "; Sie füllt 25 Kartons.")]
 for i, s_ in enumerate(sa):
     pg.append(r"\aufg{%s)}%s%sDie \fla{Fläche} ist %s. \enspace Die \hoe{Höhe} ist %s.%s{\small Rechnung mit Überschlag, Stücken und Probe:}\par%s%sAntwort: \linie\par\bigskip" % (ABC[i], s_[0], SP, B(3), B(2), SP, kfeld(2.5), SP))
-    sol(sec, "t2d", "1%s)" % ABC[i], s_[3])
+    sol(sec, "t2d", "%s)" % ABC[i], s_[3])
 pg.append(r"\aufg{c)} \textbf{Begründe:} Lena rechnet 156 : 12 mit den Stücken \hoe{12}\mal 6, \hoe{12}\mal 6 und \hoe{12}\mal 1. Ist ihr Ergebnis richtig? Was ist an deinem Weg mit 10 und 3 einfacher?\par" + kfeld(2.0) + r"\par Antwort: \linie")
-sol(sec, "t2d", "c) Lena", "12\\mal6 = 72, 12\\mal6 = 72, 12\\mal1 = 12; 72 + 72 + 12 = 156, Breite 6 + 6 + 1 = 13: richtig. Mit 10 und 3 braucht man nur zwei Stücke, und 12\\mal10 rechnet man sofort.")
+sol(sec, "t2d", "c)", "12\\mal6 = 72, 12\\mal6 = 72, 12\\mal1 = 12; 72 + 72 + 12 = 156, Breite 6 + 6 + 1 = 13: richtig. Mit 10 und 3 braucht man nur zwei Stücke, und 12\\mal10 rechnet man sofort.")
 P += pg + [r"\newpage"]
 
 # ================================================================ Training 3: Rest (2 Seiten)
@@ -148,7 +150,7 @@ sec = "Training 3"
 T3 = [(47, 4), (157, 12), (235, 7), (301, 14)]
 pg = [r"\label{t3}" + kopf(3, "Teilen mit Rest", "Der Rest muss kleiner als die Höhe sein. Probe: Höhe\\mal Breite + Rest = Fläche.")]
 pg.append(zwei([mini(r"\aufg{%s)} \textbf{%d : %d}%s" % (ABC[i], A, m, SP) + ger(A, m, rest=True)) for i, (A, m) in enumerate(T3)], "8mm"))
-for i, (A, m) in enumerate(T3): sol(sec, "t3", "1%s) %d : %d" % (ABC[i], A, m), q_int(A, m))
+for i, (A, m) in enumerate(T3): sol(sec, "t3", "%s) %d : %d" % (ABC[i], A, m), q_int(A, m))
 P += pg + [r"\newpage"]
 pg = [r"\label{t3b}" + kopf(3, "Probe und Rest deuten", "Rechne die Probe aus und entscheide dann. Bei Sachaufgaben: Was bedeutet der Rest?")]
 cases = [(98, 8, 11, 10), (89, 6, 14, 6), (412, 15, 27, 7), (130, 11, 11, 9)]
@@ -183,7 +185,7 @@ T4 = [(78, 6), (96, 8), (126, 6), (238, 7)]
 pg = [r"\label{t4}" + kopf(4, "Kommazahlen teilen", "Ist etwas übrig, tausche in Zehntel. Schreibe den Tausch auf. Komma unter Komma!")]
 cells = []
 for i, (A, m) in enumerate(T4):
-    g, lo = ger_dez(A, m); cells.append(mini(r"\aufg{%s)} \textbf{%s : %d}%s" % (ABC[i], dez(A, 1), m, SP) + g)); sol(sec, "t4", "1%s) %s : %d" % (ABC[i], dez(A, 1), m), lo)
+    g, lo = ger_dez(A, m); cells.append(mini(r"\aufg{%s)} \textbf{%s : %d}%s" % (ABC[i], dez(A, 1), m, SP) + g)); sol(sec, "t4", "%s) %s : %d" % (ABC[i], dez(A, 1), m), lo)
 pg.append(zwei(cells, "8mm"))
 P += pg + [r"\newpage"]
 T4b = [(420, 2, 4), (320, 2, 8), (1356, 2, 4), (450, 2, 6)]   # 4,2:4 ; 3,2:8 ; 13,56:4 ; 4,5:6
@@ -247,14 +249,14 @@ P.append(r"""\label{ba}
 3.\,Stück: \hoe{6}\mal\brt{4} = 24 & $-$24 heißt: 24 \textbf{Einer} weg.\\
 \end{tabular}
 \end{erklaer}
-\begin{merke}\large Das Normalverfahren lässt die Nullen der Stücke weg. Darum schreibt man jede Ziffer des Ergebnisses genau über ihre Stelle: Hunderter, Zehner, Einer.\par Man rechnet immer von links nach rechts, Stelle für Stelle. Fehlt ein Stück, steht im Ergebnis eine 0.\end{merke}
+\begin{merke}\large Das Normalverfahren lässt die Nullen der Stücke weg. Darum gehört jede Ziffer im Ergebnis zu genau einer Stelle: erst die Hunderter, dann die Zehner, dann die Einer.\par Man rechnet immer von links nach rechts, Stelle für Stelle. Fehlt ein Stück, steht im Ergebnis eine 0.\end{merke}
 \newpage
 """)
 TA = [(952, 7), (618, 6), (1464, 24), (836, 4)]
 pg = [r"\label{bab}" + kopf("A", "Beide Wege nebeneinander", "Rechne jede Aufgabe mit der Stück-Tabelle und im Normalverfahren. Verbinde, was zusammengehört.", "Brücke")]
 for i, (A, m) in enumerate(TA):
     if i == 2: pg.append(r"\newpage")
-    pg.append(r"\par\noindent\begin{minipage}{\linewidth}\aufg{%s)} \textbf{%d : %d}\par\smallskip Überschlag: %s\par\smallskip" % (ABC[i], A, m, B(1, 5.0)) + row(table([], blank_rows=3), r"Normalverfahren:\par" + kfeld(4.0, 7.5), "0.5") + r"\par\smallskip Probe: \hoe{%d}\mal%s = %s\end{minipage}\par\vspace{8mm}" % (m, B(3), B(4)))
+    pg.append(r"\par\noindent\begin{minipage}{\linewidth}\aufg{%s)} \textbf{%d : %d}\par\smallskip Überschlag: %s\par\smallskip" % (ABC[i], A, m, B(1, 5.0)) + row(table([], blank_rows=3), r"Normalverfahren:\par\medskip " + kfeld(4.0, 7.5), "0.5") + r"\par\smallskip Probe: \hoe{%d}\mal%s = %s\end{minipage}\par\vspace{8mm}" % (m, B(3), B(4)))
     nvt, qq, rows = normal(A, m)
     sol("Brücke A", "bab", "%s) %d : %d" % (ABC[i], A, m), q_int(A, m) + "; Normalverfahren: " + ", ".join(("−" + t) if line else t for e, t, line in rows))
 P += pg + [r"\newpage"]
@@ -307,7 +309,7 @@ for i, (A, pA, m, pm) in enumerate(TC):
     from fractions import Fraction
     res = Fraction(A, 10 ** pA) / Fraction(m, 10 ** pm)
     rs = (str(res.numerator) if res.denominator == 1 else de(float(res)))
-    cells.append(mini(r"\aufg{%s)} %s : %s = %s : %s = %s%sProbe: %s\mal%s = %s" % (ABC[i], a_s, m_s, B(3), B(2), B(3), SP, m_s, B(3), a_s)))
+    cells.append(mini(r"\aufg{%s)} %s : %s\par\smallskip = %s : %s = %s%sProbe: %s\mal%s = %s" % (ABC[i], a_s, m_s, B(3), B(2), B(3), SP, m_s, B(3), a_s)))
     sol("Brücke C", "bc", "%s) %s : %s" % (ABC[i], a_s, m_s), "%s : %s = %s; Probe: %s\\mal%s = %s" % (a2, m2, rs, m_s, rs, a_s))
 pg.append(r"\aufg{1}Verschiebe das Komma. Schreibe die neue Aufgabe auf.\par\medskip" + zwei(cells, "6mm"))
 P += pg + [r"\newpage"]

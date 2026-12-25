@@ -87,7 +87,7 @@ H.et("Der Differenzenquotient", "O", "Änderung geteilt durch Schrittweite: Hint
      (r"Für $f(x)=x^3$: Teile $(x^3-a^3):(x-a)=x^2+$ \luecke[1.4cm] $+$ \luecke[1.4cm] \par\medskip Setze $x=a$ ein: \enspace $a^2+a^2+a^2=$ \luecke[1.6cm] $=f'(a)$", "$x^2+ax+a^2$; $3a^2$"),
      [(r"Bestimme die Steigung an der Stelle $a$, indem du teilst. \enspace a) $f(x)=x^2$, $a=5$ \enspace b) $f(x)=x^2+4x$, $a=1$ \enspace c) $f(x)=x^3$, $a=2$", r"a) $x+5$, Steigung 10; b) $\frac{x^2+4x-5}{x-1}=x+5$, Steigung 6; c) $x^2+2x+4$, Steigung 12", 7),
       (r"Warum darf man $x=a$ nicht sofort in $\dfrac{x^2-a^2}{x-a}$ einsetzen?", "Der Nenner wäre 0. Erst nach dem Teilen steht kein Nenner mehr da.", 2),
-      (r"Bestimme $f'(a)$ für $f(x)=\dfrac1x$. Tipp: Bringe $\dfrac1x-\dfrac1a$ auf einen Nenner.", r"$\frac{a-x}{ax}:(x-a)=-\frac{1}{ax}$, für $x\to a$: $-\frac{1}{a^2}$", 0)],
+      (r"Bestimme $f'(a)$ für $f(x)=\dfrac1x$.", r"$\frac{a-x}{ax}:(x-a)=-\frac{1}{ax}$, für $x\to a$: $-\frac{1}{a^2}$", 0)],
      checks=["cancel((x**2+4*x-5)/(x-1))==x+5", "expand((x-a)*(x**2+a*x+a**2))==x**3-a**3", "limit((1/x-1/a)/(x-a),x,a)==-1/a**2", "diff(x**3,x).subs(x,2)==12", "diff(x**2+4*x,x).subs(x,1)==6"])
 H.et("Der Mittelwert einer Funktion", "O", "Fläche unter der Kurve geteilt durch die Breite ergibt die mittlere Höhe.",
      r"Diesmal sind Fläche und Breite bekannt, gesucht ist die Höhe. Schiebe die Fläche unter der Kurve zu einem Rechteck zusammen, das gleich breit ist:\par $\overline{m}=\dfrac{1}{b-a}\displaystyle\int_a^b f(x)\,dx$",

@@ -17,7 +17,7 @@ H.et("Die Hälfte", "1", "Zwei gleich große Teile sind zwei Hälften.",
      checks=["4*2==8", "14/2==7", "18/2==9", "16/2==8", "9*2==18"])
 H.et("Halbe, Viertel, Achtel", "3", "Teile das Ganze in gleich große Teile. Die Anzahl gibt dem Teil den Namen.",
      r"2 gleiche Teile sind Halbe. 4 gleiche Teile sind Viertel. 8 gleiche Teile sind Achtel.\par Je mehr Teile, desto kleiner ist ein Teil.\par Zwei Viertel sind so lang wie ein Halbes.",
-     streifen(2, 1, W=6.2, h=0.6, teil=r"$\frac12$") + r"\par\smallskip " + streifen(4, 1, W=6.2, h=0.6, teil=r"$\frac14$") + r"\par\smallskip " + streifen(8, 1, W=6.2, h=0.6, teil=r"$\frac18$"),
+     streifen(2, 1, W=6.2, h=0.95, teil=r"\normalsize$\frac12$") + r"\par\smallskip " + streifen(4, 1, W=6.2, h=0.95, teil=r"\normalsize$\frac14$") + r"\par\smallskip " + streifen(8, 1, W=6.2, h=0.95, teil=r"\normalsize$\frac18$"),
      r"$\frac14$ von 12 Äpfeln: Bilde 4 gleiche Gruppen. In jeder Gruppe sind 3 Äpfel. $\frac34$ sind drei Gruppen, also 9 Äpfel.",
      (r"Ein Meter hat 100 cm.\par\medskip $\frac12$ m = \luecke[1.2cm] cm \qquad $\frac14$ m = \luecke[1.2cm] cm \qquad \mbox{$\frac34$ m = \luecke[1.2cm] cm}", "50 cm; 25 cm; 75 cm"),
      [pp("Wie viele Minuten sind es?", [r"$\frac12$ h = {30} min", r"$\frac14$ h = {15} min", r"$\frac34$ h = {45} min"], 3),

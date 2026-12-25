@@ -62,7 +62,7 @@ Ich schreibe: \textbf{7 = 3 + 4}""", teile("7", "3", "4", w=5.5, h=1.2)))
     H.add(erklaer2(r"""Ein Zehnerstreifen hat 10 Plätze.\par 6 sind voll, 4 sind leer.\par\medskip
 \textbf{10 = 6 + 4}\par\medskip
 6 und 4 sind \textbf{Zehnerfreunde}: Zusammen sind sie 10.""", punkte(1, 10, splitc=6, u=0.8)))
-    H.add(merke("Die Zehnerfreunde muss ich auswendig können:\\ 1 + 9, \\enspace 2 + 8, \\enspace 3 + 7, \\enspace 4 + 6, \\enspace 5 + 5."))
+    H.add(merke("Die Zehnerfreunde muss ich auswendig können:\\par 1 + 9, \\enspace 2 + 8, \\enspace 3 + 7, \\enspace 4 + 6, \\enspace 5 + 5."))
     cells = []
     for i, a in enumerate([7, 3, 5, 8]):
         cells.append(M(A(i, punkte(1, 10, splitc=a, u=0.62) + r"\par\medskip 10 = %d + %s" % (a, lz(1.0)))))
@@ -285,7 +285,7 @@ def standard():
     H.add(kontrolle([str(a - b) for a, b in T3 + T3b], 3), r"\newpage")
 
     # T4 Stellenwerte und Kommazahlen
-    H.kopf(4, "Große Zahlen und Kommazahlen zerlegen", "Jede Ziffer bekommt ihren Stellenwert. Nach dem Komma: Zehntel, Hundertstel.")
+    H.kopf(4, "Große Zahlen und Kommazahlen zerlegen", "Jede Ziffer bekommt ihren Stellenwert. Nach dem Komma: Zehntel, Hundertstel, Tausendstel.")
     T4 = ["4\\,307", "25\\,060", "3,47", "12,05", "0,608"]
     S4 = ["4000 + 300 + 7", "20 000 + 5000 + 60", "3 + 0,4 + 0,07", "10 + 2 + 0,05", "0,6 + 0,008"]
     cells = []
@@ -331,7 +331,7 @@ def standard():
             cells.append(M(A(i, r"%d : %d = \linie\par\smallskip\linie" % (a, m))))
         H.sol(A(i, ""), "%d : %d = %d : %d + %d : %d = %d + %d = %d" % (a, m, p, m, a - p, m, p // m, (a - p) // m, a // m))
     H.add(r"\aufg{1}Zerlege in leichte Teile (zum Beispiel 80, 60, 120, 240 aus dem Zehner-Einmaleins).\par\medskip" + zellen(cells, "8mm"))
-    H.add(r"\par\vspace{8mm}\aufg{2}Tom rechnet 84 : 4 = 80 : 4 + 4 : 4 = 20 + 1 = 21. Lea rechnet 84 : 4 = 40 : 4 + 44 : 4 = 10 + 11 = 21. Beide sind richtig. Welcher Weg ist leichter? Warum?" + antwort(2))
+    H.add(r"\par\vspace{8mm}\aufg{2}Tom und Lea rechnen 84 : 4.\par Tom: \enspace 80 : 4 + 4 : 4 = 20 + 1 = 21\par Lea: \enspace 40 : 4 + 44 : 4 = 10 + 11 = 21\par Beide sind richtig. Welcher Weg ist leichter? Warum?" + antwort(2))
     H.sol("2)", "Beide richtig. Toms Weg ist leichter: 80 : 4 ist leicht, weil 8 : 4 = 2; und 4 : 4 = 1.")
     H.add(kontrolle([str(a // m) for a, m, p in T6], 6), r"\newpage")
 
@@ -453,7 +453,7 @@ Erkläre jeden Weg in einem Satz. Welcher gefällt dir? Warum?""" + antwort(3) +
     H.sol("2)", "6, denn oben = links + 2 · Mitte + rechts: 3 + 2 · 6 + 5 = 20. Der mittlere Stein steckt in beiden Steinen der zweiten Reihe.")
     # F4 Summen aufeinanderfolgender Zahlen
     H.kopf(4, "Treppenzahlen", "Manche Zahlen kann man als Summe aufeinanderfolgender Zahlen schreiben: 9 = 4 + 5 = 2 + 3 + 4.")
-    H.add(r"\aufg{1}Finde für jede Zahl von 1 bis 20 eine Treppe (mindestens zwei Zahlen, ab 1). Schreibe sie ins Rechenfeld.\par\smallskip" + kfeld(6.0) + r"\par\vspace{3mm}")
+    H.add(r"\aufg{1}Suche für jede Zahl von 1 bis 20 eine Treppe (mindestens zwei Zahlen, ab 1). Bei einigen Zahlen gibt es keine. Schreibe sie ins Rechenfeld.\par\smallskip" + kfeld(6.0) + r"\par\vspace{3mm}")
     def trep(n):
         out = []
         for a in range(1, n):

@@ -85,7 +85,7 @@ Jetzt: 3 Zehner und 2 Einer.\par\medskip
     # 4
     H.kopf(4, "Minus: Zehner entbündeln", "")
     H.add(erklaer(r"""\textbf{32 $-$ 5}\par\medskip
-Ich habe nur 2 Einer. 5 Einer kann ich nicht wegnehmen.\par
+Ich brauche 5 Einer. 2 Einer reichen nicht.\par
 Ich tausche 1 Zehner in 10 Einer: \enspace 2 Zehner und \textbf{12 Einer}.\par
 12 $-$ 5 = 7 Einer.\par\medskip
 \textbf{32 $-$ 5 = 27}""", T("ZE", [["3", "2"], ["2", "12"], ["", "$-$ 5"], ["2", "7"]]), lw="0.58"))
@@ -220,7 +220,7 @@ def standard():
     cells = []
     for j, (a, b) in enumerate(T2b):
         cells.append(M(A(j, r"\textbf{%d + %d}\par\smallskip " % (a, b) + kfeld(2.0, 7.0))))
-        H.sol("2" + A(j, ""), "%d + %d = %d" % (a, b, a + b))
+        H.sol(A(j, ""), "%d + %d = %d" % (a, b, a + b))
     H.add(r"\par\vspace{4mm}\aufg{2}Jetzt ohne Gerüst. Schreibe E, Z und H in eigene Zeilen.\par\medskip" + zellen(cells, "5mm"))
     H.add(kontrolle([str(a + b) for a, b in T2 + T2b], 22), r"\newpage")
 
@@ -235,19 +235,19 @@ def standard():
         if z < b // 10 % 10: h -= 1; z += 10
         H.sol(A(i, ""), "%d = %d H %d Z %d E; E: %d − %d = %d; Z: %d − %d = %d; H: %d − %d = %d; %d" % (a, h, z, e, e, b % 10, e - b % 10, z, b // 10 % 10, z - b // 10 % 10, h, b // 100, h - b // 100, a - b))
     H.add(r"\aufg{1}Entbündle zuerst so, dass jede Stelle reicht. Dann rechne.\par\medskip" + zellen(cells, "6mm"))
+    H.add(r"\par\vspace{6mm}\aufg{2}Jan rechnet 52 $-$ 27 = 35. Welchen Fehler macht er? Rechne richtig." + antwort(2))
+    H.sol("2)", "Er rechnet 7 − 2 statt 2 − 7. Richtig: 1 Z in 10 E: 4 Z 12 E − 2 Z 7 E = 2 Z 5 E = 25")
     T3b = [(813, 457), (500, 263)]
     cells = []
     for j, (a, b) in enumerate(T3b):
         cells.append(M(A(j, r"\textbf{%d $-$ %d}\par\smallskip " % (a, b) + kfeld(2.0, 7.0))))
-        H.sol("3" + A(j, ""), "%d − %d = %d" % (a, b, a - b))
+        H.sol(A(j, ""), "%d − %d = %d" % (a, b, a - b))
     H.add(r"\par\vspace{4mm}\aufg{3}Jetzt ohne Gerüst. Schreibe den Tausch und jede Stelle auf.\par\medskip" + zellen(cells, "5mm"))
-    H.add(r"\par\vspace{6mm}\aufg{2}Jan rechnet 52 $-$ 27 = 35. Welchen Fehler macht er? Rechne richtig." + antwort(2))
-    H.sol("2)", "Er rechnet 7 − 2 statt 2 − 7. Richtig: 1 Z in 10 E: 4 Z 12 E − 2 Z 7 E = 2 Z 5 E = 25")
-    H.add(kontrolle([str(a - b) for a, b in T3], 23), r"\newpage")
+    H.add(kontrolle([str(a - b) for a, b in T3 + T3b], 23), r"\newpage")
 
     H.kopf(4, "Kommazahlen bündeln", "Nach dem Komma: 10 Hundertstel = 1 Zehntel, 10 Zehntel = 1 Einer.")
     T4 = [("3,7 + 2,5", "7 + 5 = 12 Zehntel = 1 E 2 Zehntel; 3 + 2 + 1 = 6; 6,2"), ("4,3 − 1,8", "1 E in 10 Zehntel: 3 E 13 Zehntel; 13 − 8 = 5; 3 − 1 = 2; 2,5"),
-          ("0,46 + 0,38", "6 + 8 = 14 Hundertstel = 1 Zehntel 4 Hundertstel; 4 + 3 + 1 = 8 Zehntel; 0,84"), ("2,05 − 0,48", "entbündeln: 1 E 9 Zehntel 15 Hundertstel; 15 − 8 = 7; 9 − 4 = 5; 1 − 0 = 1; 1,57"),
+          ("0,46 + 0,38", "6 + 8 = 14 Hundertstel = 1 Zehntel 4 Hundertstel; 4 + 3 + 1 = 8 Zehntel; 0,84"), ("2,05 − 0,48", "1 E 9 Zehntel 15 Hundertstel; 15 − 8 = 7; 9 − 4 = 5; 1 − 0 = 1; 1,57"),
           ("5,6 + 4,4", "6 + 4 = 10 Zehntel = 1 E; 5 + 4 + 1 = 10; 10"), ("7 − 2,3", "7 = 6 E 10 Zehntel; 10 − 3 = 7; 6 − 2 = 4; 4,7")]
     cells = []
     for i, (t, s) in enumerate(T4):
@@ -280,14 +280,14 @@ def standard():
     cells = []
     for j, (a, m) in enumerate(T6b):
         cells.append(M(A(j, r"\textbf{%d : %d}\par\smallskip " % (a, m) + kfeld(1.5, 7.0))))
-        H.sol("2" + A(j, ""), "%d Z : %d = %d Z Rest %d Z; %d E : %d = %d E; %d" % (a // 10, m, a // 10 // m, a // 10 % m, a // 10 % m * 10 + a % 10, m, (a // 10 % m * 10 + a % 10) // m, a // m))
+        H.sol(A(j, ""), "%d Z : %d = %d Z Rest %d Z; %d E : %d = %d E; %d" % (a // 10, m, a // 10 // m, a // 10 % m, a // 10 % m * 10 + a % 10, m, (a // 10 % m * 10 + a % 10) // m, a // m))
     H.add(r"\par\vspace{3mm}\aufg{2}Jetzt ohne Gerüst.\par\medskip" + zellen(cells, "5mm"))
     H.add(kontrolle([str(a // m) for a, m in T6 + T6b], 26), r"\newpage")
 
     H.kopf("A", "Schriftlich subtrahieren", "Das Entbündeln wird kurz aufgeschrieben: Der getauschte Zehner wird durchgestrichen.", art="Brücke")
     H.add(erklaer(r"""\textbf{532 $-$ 178}\par\smallskip
-Einer: 2 $-$ 8 geht nicht. Ich tausche 1 Z in 10 E: 12 $-$ 8 = 4.\par
-Zehner: Es sind nur noch 2 Z. 2 $-$ 7 geht nicht. Ich tausche 1 H in 10 Z: 12 $-$ 7 = 5.\par
+Einer: 2 Einer reichen nicht für 8. Ich tausche 1 Z in 10 E: 12 $-$ 8 = 4.\par
+Zehner: Es sind nur noch 2 Z. Sie reichen nicht für 7. Ich tausche 1 H in 10 Z: 12 $-$ 7 = 5.\par
 Hunderter: 4 $-$ 1 = 3. \enspace \textbf{Ergebnis: 354}""", stelltafel(["H", "Z", "E"], [["\\durch{5}\\,4", "\\durch{3}\\,\\durch{2}\\,12", "\\durch{2}\\,12"], ["$-$ 1", "7", "8"], ["3", "5", "4"]], w=1.4), lw="0.58"))
     TA = [(624, 358), (803, 467), (715, 289), (430, 176)]
     cells = []
@@ -359,7 +359,7 @@ def plus():
 Jedes Plättchen in der Stellentafel ist ein Vielfaches von 9 plus 1.\par
 \textbf{342} = 3 \mal 99 + 4 \mal 9 + (3 + 4 + 2)."""))
     H.add(r"\aufg{1}Zerlege wie im Kasten: 513, 726, 1008. Prüfe, ob sie durch 9 teilbar sind.\par\smallskip" + kfeld(4.0) + r"\par\vspace{4mm}")
-    H.sol("1)", "513 = 5 · 99 + 1 · 9 + 9: QS 9, durch 9 teilbar; 726: QS 15, nicht durch 9 (Rest 6); 1008 = 999 + 9: QS 9, teilbar")
+    H.sol("1)", "513 = 5 · 99 + 1 · 9 + 9: Quersumme 9, durch 9 teilbar; 726: Quersumme 15, nicht durch 9 (Rest 6); 1008 = 999 + 9: Quersumme 9, teilbar")
     H.add(r"\aufg{2}Begründe die Dreierregel mit demselben Trick." + antwort(3) + r"\par\vspace{4mm}")
     H.sol("2)", "99, 9, 999 sind auch durch 3 teilbar. Also hat die Zahl beim Teilen durch 3 denselben Rest wie ihre Quersumme.")
     H.add(r"\aufg{3}Gibt es auch eine Elferregel? Tipp: 10 = 11 $-$ 1, 100 = 99 + 1. Untersuche 121, 594, 1001.\par\smallskip" + kfeld(3.0) + antwort(1) + r"\newpage")

@@ -5,6 +5,20 @@ LV = int(os.environ.get("LEVEL", "1"))
 TIT = "Malnehmen am Rechteck"
 
 
+def _gitter(oben, seite, u=1.15):
+    """Gittermultiplikation (lattice): Zehner über, Einer unter der Schräge"""
+    t = [r"\begin{tikzpicture}[font=\sffamily]"]
+    n, m = len(oben), len(seite)
+    for i, a in enumerate(oben):
+        t.append(r"\node at (%.2f,%.2f) {\textbf{%s}};" % ((i + 0.5) * u, 0.3, a))
+        for j, b in enumerate(seite):
+            p = int(a) * int(b); x, y = i * u, -j * u
+            t.append(r"\draw (%.2f,%.2f) rectangle (%.2f,%.2f); \draw[black!55] (%.2f,%.2f) -- (%.2f,%.2f);" % (x, y, x + u, y - u, x + u, y, x - 0.35 * (i == 0), y - u - 0.35 * (i == 0)))
+            t.append(r"\node at (%.2f,%.2f) {%d}; \node at (%.2f,%.2f) {%d};" % (x + 0.27 * u, y - 0.3 * u, p // 10, x + 0.72 * u, y - 0.72 * u, p % 10))
+    for j, b in enumerate(seite): t.append(r"\node at (%.2f,%.2f) {\textbf{%s}};" % (n * u + 0.3, -(j + 0.5) * u, b))
+    t.append(r"\end{tikzpicture}")
+    return "\n".join(t)
+GITTER = _gitter("23", "14")
 def kreuz(h, b, cells=None, W=7.5, H=3.2, fs=r"\large", leer=False):
     """Rechteck für h = [Teile], b = [Teile]; cells None → Produkte, leer → leere Felder"""
     rows = [{"lab": str(x), "h": max(float(str(x).replace(",", ".")) if str(x).replace(",", ".").replace(".", "").isdigit() else 3, 0.5)} for x in h]
@@ -161,9 +175,9 @@ Vier Teilflächen: \enspace 200, \enspace 40, \enspace 60, \enspace 12.\par\meds
     selbstcheck(H, [
         ("Malaufgaben im Punktefeld finden.", r"4 Reihen mit je 6: %s" % lz(1.6), "4 · 6 = 24"),
         ("die Tauschaufgabe nutzen.", r"2 \mal 8 = %s \mal %s = %s" % (lz(0.6), lz(0.6), lz(0.8)), "8 · 2 = 16"),
-        ("mit Kernaufgaben rechnen.", r"7 \mal 8 = 5 \mal 8 + %s = %s" % (lz(1.4), lz(0.8)), "40 + 16 = 56"),
+        ("mit Kernaufgaben rechnen.", r"7 \mal 8 = 5 \mal 8 + 2 \mal 8\par = %s + %s = %s" % (lz(0.8), lz(0.8), lz(0.8)), "40 + 16 = 56"),
         ("die Fläche von Rechtecken bestimmen.", r"6 hoch, 7 breit: %s Kästchen" % lz(0.8), "42"),
-        ("mit dem Malkreuz rechnen.", r"6 \mal 34 = %s + %s = %s" % (lz(0.8), lz(0.7), lz(0.9)), "180 + 24 = 204"),
+        ("mit dem Malkreuz rechnen.", r"6 \mal 34\par = %s + %s = %s" % (lz(0.8), lz(0.7), lz(0.9)), "180 + 24 = 204"),
         ("mit dem großen Malkreuz rechnen.", r"12 \mal 15 = %s" % lz(1.0), "100 + 50 + 20 + 10 = 180")])
     H.finish()
 
@@ -209,10 +223,10 @@ Teilprodukte: 600 + 210 + 80 + 28 = 918\par\medskip
         cells.append(M(A(i, r"\textbf{%d \mal %d}\par\smallskip " % (a, b) + t + r"\par\smallskip Summe: \linie")))
         H.sol(A(i, ""), " + ".join(str(x * y) for x in za for y in zb) + " = %d" % (a * b))
     H.add(zellen(cells, "8mm"))
-    H.add(r"\par\vspace{6mm}\aufg{e)} Ohne Vorlage: Zeichne selbst ein Malkreuz für 47 \mal 316.\par\smallskip" + kfeld(3.5))
+    H.add(r"\par\vspace{6mm}\aufg{e)} Ohne Vorlage: Zeichne selbst ein Malkreuz für 47 \mal 316.\par\smallskip" + kfeld(2.5))
     H.add(r"\par\vspace{5mm}\aufg{f)} \textbf{Fehler finden:} Jonas rechnet 305 \mal 26 = 6000 + 30 = 6030. Was hat er vergessen? Rechne richtig." + antwort(2))
+    H.sol("e)", "47 · 316 = 12\\,000 + 400 + 240 + 2100 + 70 + 42 = 14\\,852")
     H.sol("f)", "Er hat nur 300 · 20 und 5 · 6 gerechnet. Es fehlen 300 · 6 = 1800 und 5 · 20 = 100: 6000 + 1800 + 100 + 30 = 7930")
-    H.sol("e)", "47 · 316 = 12 000 + 400 + 240 + 2100 + 70 + 42 = 14 852")
     H.add(kontrolle([str(a * b) for a, b in T2] + ["14\\,852"], 62), r"\newpage")
 
     H.kopf(3, "Kommazahlen am Malkreuz", "Zerlege in Einer und Zehntel. Achte bei jedem Teilprodukt auf das Komma.")
@@ -244,7 +258,7 @@ Teilprodukte: 600 + 210 + 80 + 28 = 918\par\medskip
 
     H.kopf("A", "Schriftlich multiplizieren", "Das Normalverfahren fasst die Spalten des Malkreuzes zusammen.", art="Brücke")
     H.add(erklaer(r"""\textbf{34 \mal 27}\par\smallskip
-Malkreuz-Spalte 20: \enspace 600 + 80 = 680 = 34 \mal 2 Zehner \qquad Spalte 7: \enspace 210 + 28 = 238 = 34 \mal 7\par
+Malkreuz, Spalte 20: \enspace 600 + 80 = 680, das ist 34 \mal 2 Zehner.\par Malkreuz, Spalte 7: \enspace 210 + 28 = 238, das ist 34 \mal 7.\par
 Schriftlich: 34 \mal 2 Zehner = 680, \enspace 34 \mal 7 = 238, \enspace 680 + 238 = 918\par\smallskip
 Beide Wege zeigen dasselbe Rechteck, nur anders zusammengefasst."""))
     TA = [(46, 23), (58, 34), (127, 45), (306, 28)]
@@ -267,7 +281,7 @@ Beide Wege zeigen dasselbe Rechteck, nur anders zusammengefasst."""))
     H.kopf("C", "Bruch mal Bruch", "Auch Brüche lassen sich am Rechteck malnehmen: Ein Teil vom Teil.", art="Brücke")
     H.add(erklaer(r"""\textbf{\(\frac{2}{3}\) \mal \(\frac{3}{4}\)}: Das Ganze (ein Rechteck) wird in 3 Reihen und 4 Spalten geteilt: 12 Felder. \(\frac{3}{4}\) sind 3 Spalten, \(\frac{2}{3}\) sind 2 Reihen.\par
 2 Reihen und 3 Spalten überlappen: 6 Felder.\par\medskip
-\(\frac{2}{3}\) \mal \(\frac{3}{4}\) = \(\frac{2 \cdot 3}{3 \cdot 4}\) = \(\frac{6}{12}\) = \(\frac{1}{2}\)""", pic(r"""\begin{tikzpicture}
+\(\frac{2}{3}\) \mal \(\frac{3}{4}\) = \(\dfrac{2 \cdot 3}{3 \cdot 4}\) = \(\dfrac{6}{12}\) = \(\dfrac{1}{2}\)""", pic(r"""\begin{tikzpicture}
 \fill[pattern=north east lines,pattern color=black!40] (0,0) rectangle (3,3);
 \fill[pattern=north west lines,pattern color=black!40] (0,0) rectangle (4,2);
 \draw[step=1,black!60] (0,0) grid (4,3); \draw[line width=1.2pt] (0,0) rectangle (4,3);
@@ -334,8 +348,8 @@ Beispiel: 23² = (20 + 3)² = 400 + 120 + 9 = 529""", kreuz(["a", "b"], ["a", "b
     H.sol("1)", "Doppelt und doppelt: 4-fache Fläche. Dreimal und halb: 1,5-fache Fläche.")
     H.add(r"\aufg{2}Finde zwei Zahlen, deren Summe 20 ist und deren Produkt möglichst groß ist. Begründe mit Rechtecken.\par\smallskip" + kfeld(3.0) + antwort(1) + r"\par\vspace{3mm}")
     H.sol("2)", "10 · 10 = 100; jede andere Zerlegung (9 · 11 = 99, 8 · 12 = 96) ergibt weniger: Das Quadrat hat bei gleichem Umfang die größte Fläche.")
-    H.add(r"\aufg{3}Beim Gittermultiplizieren (englisch: lattice) schreibt man die Teilprodukte schräg in ein Gitter. Finde heraus, wie es geht, und erkläre, warum es dasselbe ist wie das Malkreuz.\par\smallskip" + kfeld(4.0) + r"\newpage")
-    H.sol("3)", "Jedes Kästchen enthält ein Teilprodukt Ziffer mal Ziffer; die Diagonalen sammeln gleiche Stellenwerte. Das sind die Felder des Malkreuzes, nach Stellen sortiert.")
+    H.add(r"\aufg{3}Beim Gittermultiplizieren (englisch: lattice) schreibt man jedes Teilprodukt mit Zehner und Einer in ein geteiltes Kästchen. Das Bild zeigt 23 \mal 14 = 322. Erkläre, wie die Schrägen zusammengezählt werden. Warum ist es dasselbe wie das Malkreuz? Rechne dann \mbox{34 \mal 27} ebenso.\par\smallskip\begin{minipage}[c]{0.3\linewidth}" + GITTER + r"\end{minipage}\hfill\begin{minipage}[c]{0.66\linewidth}" + kfeld(4.0) + r"\end{minipage}" + r"\newpage")
+    H.sol("3)", "Jedes Kästchen enthält ein Teilprodukt Ziffer mal Ziffer; die Diagonalen sammeln gleiche Stellenwerte. Das sind die Felder des Malkreuzes, nach Stellen sortiert. 23 · 14: rechts 2, Mitte 8 + 1 + 3 = 12 (2 hin, 1 weiter), links 2 + 0 + 0 + 1 = 3. Und 34 · 27 = 918.")
     H.finish()
 
 

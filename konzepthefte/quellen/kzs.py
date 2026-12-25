@@ -125,7 +125,7 @@ Von 47 bis 50 sind 3 Schritte, bis 40 sind 7. \enspace \textbf{47 ≈ 50}.\par\m
 Bei der Mitte (45) runde ich auf: 45 ≈ 50.""", zstrahl(40, 50, 1, W=15, labs="all", marks=[(47, "47")], seg=(45, 50))))
     H.add(merke("Ich runde zum näheren Zehner. Ist die Einerziffer 5, 6, 7, 8 oder 9, runde ich auf. Ist sie 0, 1, 2, 3 oder 4, runde ich ab."))
     cells = []
-    for i, n in enumerate([62, 38, 85, 91]):
+    for i, n in enumerate([62, 38, 86, 91]):
         cells.append(M(A(i, r"%d ist näher an %s. \enspace %d ≈ %s" % (n, lz(0.9), n, lz(0.9)))))
         r = (n + 5) // 10 * 10
         H.sol(A(i, ""), "%d ≈ %d" % (n, r))
@@ -170,7 +170,7 @@ def standard():
 \textbf{Zwischenschritte.} Vor jedem Ablesen steht die Rechnung für die Schrittgröße: Abstand der beschrifteten Striche geteilt durch die Anzahl der Schritte.""")
     H.kopf("", "Kurz und bündig: Zahlenstrahl", "", art="Vorweg")
     H.add(erklaer(r"""\textbf{Schrittgröße:} (größere Zahl $-$ kleinere Zahl) : Anzahl der Schritte\par\smallskip
-\textbf{Abstand:} Ergänzen in Sprüngen, z.\,B. 3780 → 3800 → 4000 → 6000: 20 + 200 + 2000 = 2220\par\smallskip
+\textbf{Abstand:} Ergänzen in Sprüngen, z.\,B. 3780 → 3800 → 4000 → 6000. Zusammen: 20 + 200 + 2000 = 2220\par\smallskip
 \textbf{Runden:} Die Mitte entscheidet. 3450 ≈ 3500 (auf Hunderter)\par\smallskip
 \textbf{Dezimalzahlen und Brüche:} 0,75 = \(\dfrac{3}{4}\) liegt drei Viertel des Weges von 0 nach 1.\par\smallskip
 \textbf{Negative Zahlen:} links von 0; $-$5 ist kleiner als $-$2."""))
@@ -202,10 +202,10 @@ def standard():
         return out
     cells = []
     for i, (a, b) in enumerate(T2):
-        cells.append(M(A(i, r"\textbf{von %d bis %d}\par\smallskip Sprünge: \linie\par\smallskip Abstand: %s" % (a, b, lz(1.6)))))
+        cells.append(M(A(i, r"\textbf{von %s bis %s}\par\smallskip Sprünge: \linie\par\smallskip Abstand: %s" % (fm(a), fm(b), lz(1.6)))))
         H.sol(A(i, ""), " + ".join(map(str, sprung(a, b))) + " = %d" % (b - a))
     H.add(r"\aufg{1}Ergänze.\par\medskip" + zellen(cells, "8mm"))
-    H.add(r"\par\vspace{6mm}\aufg{2}Zeichne die Sprünge für 3780 bis 6000 auf einen Rechenstrich.\par\smallskip " + zstrahl(3000, 6000, 1000, W=15, labs="all"))
+    H.add(r"\par\vspace{6mm}\aufg{2}Zeichne die Sprünge für 3780 bis 6000 auf den Zahlenstrahl.\par\smallskip " + zstrahl(3000, 6000, 1000, W=15, labs="all"))
     H.sol("2)", "3780 → 3800 (+20) → 4000 (+200) → 6000 (+2000)")
     H.add(kontrolle([str(b - a) for a, b in T2], 42), r"\newpage")
 
@@ -214,7 +214,7 @@ def standard():
     cells = []
     rd = lambda n, s: (n + s // 2) // s * s
     for i, (n, s) in enumerate(T3):
-        cells.append(M(A(i, r"%d auf %s: \enspace Mitte %s, \enspace %d ≈ %s" % (n, {10: "Zehner", 100: "Hunderter", 1000: "Tausender"}[s], lz(1.4), n, lz(1.6)))))
+        cells.append(M(A(i, r"%s auf %s\par\smallskip Mitte %s \enspace %s ≈ %s" % (fm(n), {10: "Zehner", 100: "Hunderter", 1000: "Tausender"}[s], lz(1.6), fm(n), lz(1.6)))))
         H.sol(A(i, ""), "Mitte %d; %d ≈ %d" % (n // s * s + s // 2, n, rd(n, s)))
     H.add(r"\aufg{1}Runde. Schreibe die Mitte dazu.\par\medskip" + zellen(cells, "7mm"))
     H.add(r"\par\vspace{6mm}\aufg{2}Welche ganzen Zahlen werden auf Hunderter gerundet zu 800? Gib die kleinste und die größte an." + antwort(1))

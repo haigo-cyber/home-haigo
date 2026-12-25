@@ -308,7 +308,7 @@ SEC, LAB = "Stufe 7 · Üben", "u7"
 rows7 = [a7(k, A, m) for k, (A, m) in enumerate([(59, 5)])]
 rows7.append(r"\aufg{b)} \textbf{Sachaufgabe:} 50 Kinder fahren mit Kleinbussen. In einen Bus passen 8 Kinder. Wie viele Busse braucht man?%s Die \fla{Fläche} ist %s. \enspace Die \hoe{Höhe} ist %s.%s50 : 8 = %s Rest %s%sAntwort: \linie" % (SP, B(2), B(1), SP, B(1), B(1), SP))
 sol(SEC, LAB, "b) Busse", "Fläche 50, Höhe 8; 8\\mal6 = 48, Rest 2; für die 2 übrigen Kinder braucht man noch einen Bus: 7 Busse")
-P += ueben(7, "Teilen mit Rest", "Teile mit Rest. Bei der Sachaufgabe überlegst du: Was ist die Fläche, was ist die Höhe?", rows7, "u7", ["11 R 4", "7 Busse"])
+P += ueben(7, "Teilen mit Rest", "Teile mit Rest. Bei der Sachaufgabe überlegst du: Was ist die Fläche, was ist die Höhe?", rows7, "u7", ["11 Rest 4", "7 Busse"])
 
 # ================================================================ Stufe 8 (Kommazahlen)
 s = [r"\label{st8}" + schritt(8, "Kommazahlen teilen")]
@@ -414,7 +414,7 @@ P += ueben(10, "Terme teilen", "Fülle das Rechteck aus. Die Fläche oben links 
 strips = []
 for r in range(12):
     strips.append(r"\draw[line width=0.8pt] (0,%.2f) rectangle (10,%.2f);" % (-r * 1.2, -r * 1.2 - 1))
-    strips.append(r"\draw[black!50,line width=0.4pt] (0,%.2f) grid (10,%.2f);" % (-r * 1.2 - 1, -r * 1.2))
+    strips.append(r"\draw[black!50,line width=0.4pt,shift={(0,%.2f)}] (0,0) grid (10,1);" % (-r * 1.2 - 1))
 cubes = []
 for r in range(12):
     for c in range(4):
@@ -448,7 +448,7 @@ items = [("1", "Ich schreibe die Fläche als Malaufgabe.", "4\\mal7 = " + B(2), 
          ("4", "Ich rechne, was übrig ist.", "92 $-$ 80 = " + B(2), "12"),
          ("5", "Ich fülle die Stück-Tabelle aus.", "184 : 8 = " + B(2), "23"),
          ("6", "Ich denke an die Null.", "721 : 7 = " + B(3), "103"),
-         ("7", "Ich teile mit Rest.", "38 : 5 = " + B(1) + " R " + B(1), "7 Rest 3"),
+         ("7", "Ich teile mit Rest.", "38 : 5 = " + B(1) + " Rest " + B(1), "7 Rest 3"),
          ("8", "Ich teile Kommazahlen.", "9,6 : 3 = " + B(3), "3,2"),
          ("9", "Ich klammere aus.", "5x + 20 = " + B(3), "5\\mal(x + 4)"),
          ("10", "Ich teile Terme.", "(x\\textsuperscript{2} + 7x + 10) : (x + 2) = " + B(3), "x + 5")]

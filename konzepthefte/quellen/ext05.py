@@ -3,9 +3,29 @@ from extlib import *
 H = Ext(5, "kum", "Umkehraufgabe", "Der Weg zurück:\\\\von 8 + 5 bis zum Hauptsatz.",
         umkehr("$F$", "ableiten", "$f$", "integrieren"),
         "Rechnen \\enspace·\\enspace Gleichungen \\enspace·\\enspace Logarithmus \\enspace·\\enspace Integral",
-        "Die Jugendlichen erkennen das Umkehren als Grundidee: Zu fast jeder Rechnung gibt es einen Weg zurück. Aus der Umkehraufgabe werden Äquivalenzumformung, Wurzel, Umkehrfunktion, Logarithmus und schließlich das Integrieren als Umkehrung des Ableitens. Wichtig ist jedes Mal die Frage, ob der Rückweg eindeutig ist.",
+        "Die Schülerinnen und Schüler erkennen das Umkehren als Grundidee: Zu fast jeder Rechnung gibt es einen Weg zurück. Aus der Umkehraufgabe werden Äquivalenzumformung, Wurzel, Umkehrfunktion, Logarithmus und schließlich das Integrieren als Umkehrung des Ableitens. Wichtig ist jedes Mal die Frage, ob der Rückweg eindeutig ist.",
         r"Zu einem Hinweg gehört ein \textbf{Rückweg}. Frage dich bei jeder Etappe drei Dinge: Was macht der Hinweg? Was macht ihn rückgängig? Ist der Rückweg \textbf{eindeutig}?")
-H.et("Hin und zurück rechnen", "G", "Plus und Minus machen sich rückgängig, Mal und Geteilt auch.",
+H.et("Dazu und wieder weg", "1", "Minus macht Plus rückgängig.",
+     r"In der Kiste sind 5 Bälle. 3 kommen dazu. Jetzt sind es 8.\par Nimmst du 3 wieder weg, sind es wieder 5.\par $5+3=8$ und $8-3=5$",
+     umkehr("5", "+ 3", "8", "− 3"),
+     r"Aus drei Zahlen werden vier Aufgaben: $5+3=8$, \enspace $3+5=8$, \enspace $8-3=5$, \enspace $8-5=3$.",
+     (r"9 + 6 = \luecke[1.1cm] \qquad Umkehraufgabe: \luecke[1.1cm] − 6 = \luecke[1.1cm]", "15; 15 − 6 = 9"),
+     [pp("Rechne hin und zurück.", ["7 + 2 = {9}", "9 − 2 = {7}", "8 + 6 = {14}", "14 − 6 = {8}", "11 + 7 = {18}", "18 − 7 = {11}"], 2),
+      pp("Welche Zahl fehlt? Die Umkehraufgabe hilft.", ["{4} + 5 = 9", "{8} + 7 = 15", "{12} − 4 = 8", "{17} − 6 = 11"], 2),
+      (r"Schreibe zu den Zahlen 4, 9 und 13 alle vier Aufgaben.", "4 + 9 = 13, 9 + 4 = 13, 13 − 9 = 4, 13 − 4 = 9", 3),
+      (r"Im Bus sitzen Kinder. 5 steigen aus. Jetzt sind es noch 12. Wie viele waren es vorher?", "12 + 5 = 17 Kinder", 0)],
+     checks=["5+3==8", "9+6==15", "4+9==13", "12+5==17"])
+H.et("Mal und Geteilt gehören zusammen", "3", "Geteilt macht Mal rückgängig.",
+     r"6 Tüten mit je 8 Bonbons sind 48 Bonbons.\par Packst du 48 Bonbons wieder in 8er-Tüten, werden es 6 Tüten.\par $6\cdot 8=48$ und $48:8=6$",
+     umkehr("6", r"\mal{} 8", "48", ": 8"),
+     r"Prüfen: Ist $96:4=24$ richtig? Rechne zurück: $24\cdot 4=96$. Es stimmt.",
+     (r"7 \mal{} 9 = \luecke[1.1cm] \qquad Umkehraufgabe: \luecke[1.1cm] : 9 = \luecke[1.1cm]", "63; 63 : 9 = 7"),
+     [pp("Rechne hin und zurück.", ["8 · 7 = {56}", "56 : 7 = {8}", "12 · 5 = {60}", "60 : 5 = {12}", "30 · 6 = {180}", "180 : 6 = {30}"], 2),
+      pp("Welche Zahl fehlt?", ["{9} · 4 = 36", "{70} · 3 = 210", "{45} : 5 = 9", "{240} : 8 = 30"], 2),
+      (r"Prüfe mit der Umkehraufgabe. Zwei Ergebnisse sind falsch. \enspace a) $432-187=245$ \enspace b) $138:6=22$ \enspace c) $604-278=336$", "a) richtig, 245 + 187 = 432; b) falsch, 22 · 6 = 132, richtig ist 23; c) falsch, 336 + 278 = 614, richtig ist 326", 4),
+      (r"Ich denke mir eine Zahl. Ich nehme sie mal 4 und ziehe 10 ab. Ich bekomme 30. Wie heißt die Zahl?", "30 + 10 = 40, 40 : 4 = 10", 0)],
+     checks=["6*8==48", "24*4==96", "7*9==63", "432-187==245", "138/6==23", "604-278==326", "10*4-10==30"])
+H.et("Hin und zurück rechnen", "5", "Plus und Minus machen sich rückgängig, Mal und Geteilt auch.",
      r"$8+5=13$, also $13-5=8$.\par $6\cdot 7=42$, also $42:7=6$.\par Damit prüfst du Ergebnisse (Probe) und findest fehlende Zahlen.",
      umkehr("6", r"$\cdot 7$", "42", ": 7"),
      r"\luecke[0.9cm] $-17=25$. \enspace Rückweg: $25+17=42$. \enspace Probe: $42-17=25$.",
@@ -14,7 +34,7 @@ H.et("Hin und zurück rechnen", "G", "Plus und Minus machen sich rückgängig, M
       (r"Ein Preis steigt um 25\,\% auf 50 €. Wie hoch war er vorher? Warum ist $50-25\,\%$ falsch?", "$50:1,25=40$ €. Die 25 % beziehen sich auf den alten Preis, nicht auf 50 €.", 4),
       (r"Warum hat $x\cdot 0=0$ keinen eindeutigen Rückweg? Was bedeutet das für das Teilen durch 0?", "Jede Zahl mal 0 ergibt 0. Man kann nicht erkennen, wo man herkam. Darum ist das Teilen durch 0 nicht erklärt.", 0)],
      checks=["ab(10-3.8,6.2)", "R(8)/R(2,3)==12", "ab(50/1.25,40)", "12*.5==6"])
-H.et("Gleichungen rückwärts lösen", "M", "Mehrere Schritte machst du in umgekehrter Reihenfolge rückgängig, wie Schuhe und Socken.",
+H.et("Gleichungen rückwärts lösen", "7", "Mehrere Schritte machst du in umgekehrter Reihenfolge rückgängig, wie Schuhe und Socken.",
      r"$3x+7=22$\par Hinweg: erst \mal 3, dann $+7$.\par Rückweg: erst $-7$, dann : 3.\par $22-7=15$, \enspace $15:3=5$",
      r"""\begin{tikzpicture}[font=\sffamily,>=Latex]\foreach \n/\x/\t in {a/0/$x$,b/2.6/$3x$,c/5.2/22} \node[draw,circle,line width=1pt,minimum size=11mm] (\n) at (\x,0) {\t};
 \draw[->,hoeheD,line width=1.3pt] (a) to[bend left=35] node[above] {$\cdot 3$} (b); \draw[->,hoeheD,line width=1.3pt] (b) to[bend left=35] node[above] {$+7$} (c);
@@ -22,10 +42,10 @@ H.et("Gleichungen rückwärts lösen", "M", "Mehrere Schritte machst du in umgek
      r"Formel umstellen: $A=\dfrac{g\cdot h}{2}$ nach $h$: \enspace erst mal 2, dann durch $g$: $h=\dfrac{2A}{g}$.",
      (r"$\dfrac{x-4}{5}=3$. \enspace Rückweg: erst \mal \luecke[1cm] , dann $+$ \luecke[1cm] . \enspace $x=$ \luecke[1.2cm]", "erst · 5, dann + 4; $x=19$"),
      [(r"Löse durch Rückwärtsrechnen. \enspace a) $5x-8=27$ \enspace b) $\frac{x}{3}+2=9$ \enspace c) $4(x+1)=30$", "a) 7; b) 21; c) 6,5", 4),
-      (r"Stelle um. \enspace a) $v=\frac st$ nach $t$ \enspace b) $F=1,8C+32$ nach $C$ \enspace c) $z=\frac{x-\mu}{\sigma}$ nach $x$", r"a) $t=\frac sv$; b) $C=\frac{F-32}{1,8}$; c) $x=\mu+z\cdot\sigma$", 5),
+      (r"Stelle um. \enspace a) $v=\frac st$ nach $t$ \enspace b) $F=1,8C+32$ nach $C$ \enspace c) $U=2a+2b$ nach $a$", r"a) $t=\frac sv$; b) $C=\frac{F-32}{1,8}$; c) $a=\frac{U-2b}{2}$", 5),
       (r"Bei $3x+7=x+15$ klappt reines Rückwärtsrechnen nicht. Warum nicht? Was musst du zuerst tun?", "$x$ kommt zweimal vor. Zuerst alle $x$ auf eine Seite bringen: $2x+7=15$, dann rückwärts: $x=4$.", 0)],
      checks=["solve((x-4)/5-3)==[19]", "solve(4*(x+1)-30)==[R(13,2)]", "solve(3*x+7-x-15)==[4]", "solve(x/3+2-9)==[21]"])
-H.et("Quadrieren und Wurzelziehen", "M", "Beim Quadrieren geht das Vorzeichen verloren. Darum hat der Rückweg zwei Möglichkeiten.",
+H.et("Quadrieren und Wurzelziehen", "9", "Beim Quadrieren geht das Vorzeichen verloren. Darum hat der Rückweg zwei Möglichkeiten.",
      r"$x^2=25$: \enspace $5^2=25$ und $(-5)^2=25$, also $x=5$ oder $x=-5$.\par \textbf{Aber:} $\sqrt{25}=5$. Die Wurzel meint nur die nicht negative Zahl.\par Bei $x^3=-8$ ist der Rückweg eindeutig: $x=-2$.",
      graph(-3, 3, -1, 6.5, [(lambda x: x*x, K1)], W=5.4, H=4.4, lines=[(-3, 4, 3, 4, K2), (-2, 0, -2, 4, HL), (2, 0, 2, 4, HL)], pts=[(-2, 4, ""), (2, 4, "")], yt=[(4, "4")]),
      r"$2(x-1)^2=18$: \enspace durch 2: $(x-1)^2=9$, \enspace Wurzel: $x-1=\pm 3$, \enspace plus 1: $x=4$ oder $x=-2$.",
@@ -68,8 +88,15 @@ H.et("Der Hauptsatz", "O", "Aus der Änderung den Bestand zurückgewinnen: Integ
      (r"$\displaystyle\int_1^3(2x+4)\,dx$: \enspace $F(x)=$ \luecke[2.2cm] , \enspace $F(3)-F(1)=$ \luecke[1.2cm] $-$ \luecke[1.2cm] $=$ \luecke[1.2cm]", "$x^2+4x$; 21 − 5 = 16"),
      [(r"Berechne. \enspace a) $\displaystyle\int_0^2(3x^2+1)\,dx$ \enspace b) $\displaystyle\int_1^4\frac{1}{\sqrt x}\,dx$ \enspace c) $\displaystyle\int_0^{1}e^{2x}\,dx$", r"a) 10; b) $[2\sqrt x]_1^4=2$; c) $\frac12(e^2-1)\approx 3,19$", 6),
       (r"Eine Population wächst mit der Rate $r(t)=50\cdot e^{0,1t}$ Tiere pro Jahr. Am Anfang sind es 800 Tiere. Wie viele sind es nach 10 Jahren?", r"$800+500(e-1)\approx 1659$ Tiere", 5),
-      (r"Vergleiche mit Etappe 1: Beim Umkehren von $8+5=13$ kommt genau eine Zahl heraus. Warum braucht man beim Integrieren einen Anfangswert?", "Beim Ableiten geht die Konstante verloren. Der Anfangswert legt fest, welche der Stammfunktionen gemeint ist.", 0)],
+      (r"Vergleiche mit Etappe 3: Beim Umkehren von $8+5=13$ kommt genau eine Zahl heraus. Warum braucht man beim Integrieren einen Anfangswert?", "Beim Ableiten geht die Konstante verloren. Der Anfangswert legt fest, welche der Stammfunktionen gemeint ist.", 0)],
      checks=["integrate(2*x+4,(x,1,3))==16", "integrate(3*x**2+1,(x,0,2))==10", "integrate(1/sqrt(x),(x,1,4))==2", "ab(integrate(exp(2*x),(x,0,1)),3.1945)", "ab(800+500*(exp(1)-1),1659.14)", "20+integrate(6*t-t**2,(t,0,3))==38"])
-H.fertig([("mit der Umkehraufgabe rechnen", "$x:7=13$", "91"), ("Formeln umstellen", r"$V=\frac13G\cdot h$ nach $h$", r"$h=\frac{3V}{G}$"), ("Quadrate rückgängig machen", "$(x-3)^2=16$", "7 und −1"),
-          ("Umkehrfunktionen bestimmen", "$f(x)=3x-6$", r"$f^{-1}(x)=\frac{x+6}{3}=\frac13x+2$"), ("Exponentialgleichungen lösen", "$4^x=100$", r"$\frac{\ln 100}{\ln 4}\approx 3,32$"), ("Stammfunktionen finden", "$f(x)=9x^2-2$", "$3x^3-2x+C$"),
-          ("den Hauptsatz anwenden", r"$\int_0^3 x^2\,dx$", "9")])
+H.fertig([
+    (r"Plus mit Minus prüfen", r"Umkehraufgabe zu 7 + 9 = 16", r"16 − 9 = 7"),
+    (r"Mal mit Geteilt prüfen", r"Welche Zahl mal 7 ist 84?", r"84 : 7 = 12"),
+    ("mit der Umkehraufgabe rechnen", "$x:7=13$", "91"),
+    ("Formeln umstellen", r"$V=\frac13G\cdot h$ nach $h$", r"$h=\frac{3V}{G}$"),
+    ("Quadrate rückgängig machen", "$(x-3)^2=16$", "7 und −1"),
+    ("Umkehrfunktionen bestimmen", "$f(x)=3x-6$", r"$f^{-1}(x)=\frac{x+6}{3}=\frac13x+2$"),
+    ("Exponentialgleichungen lösen", "$4^x=100$", r"$\frac{\ln 100}{\ln 4}\approx 3,32$"),
+    ("Stammfunktionen finden", "$f(x)=9x^2-2$", "$3x^3-2x+C$"),
+    ("den Hauptsatz anwenden", r"$\int_0^3 x^2\,dx$", "9")])

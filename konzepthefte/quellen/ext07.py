@@ -1,11 +1,31 @@
 # Konzeptheft 7 Extended: Anteil am Streifen
 from extlib import *
-H = Ext(7, "kan", "Anteil am Streifen", "Teil und Ganzes:\\\\vom Bruchstreifen bis zum Prognoseintervall.",
+H = Ext(7, "kan", "Anteil am Streifen", "Teil und Ganzes:\\\\von der Hälfte bis zum Prognoseintervall.",
         streifen(10, 3, W=11, h=1.4, unten=r"\Large 30\,\% von allen") ,
         "Bruch \\enspace·\\enspace Prozent \\enspace·\\enspace Wahrscheinlichkeit \\enspace·\\enspace Wachstum \\enspace·\\enspace Stichprobe",
-        "Die Jugendlichen stellen an jeder Etappe dieselbe Frage: Was ist das Ganze, was ist der Teil? Damit klären sie Brüche, Prozente, Wachstumsfaktoren, Pfadregeln und bedingte Wahrscheinlichkeiten. In der Oberstufe wird daraus das exponentielle Wachstum mit konstantem Anteil und der Schluss von der Gesamtheit auf eine Stichprobe.",
+        "Die Schülerinnen und Schüler stellen an jeder Etappe dieselbe Frage: Was ist das Ganze, was ist der Teil? Damit klären sie Brüche, Prozente, Wachstumsfaktoren, Pfadregeln und bedingte Wahrscheinlichkeiten. In der Oberstufe wird daraus das exponentielle Wachstum mit konstantem Anteil und der Schluss von der Gesamtheit auf eine Stichprobe.",
         r"Ein Anteil braucht immer ein \textbf{Ganzes}: Teil = Anteil \mal{} Ganzes. Fast alle Fehler entstehen, weil das Ganze gewechselt hat, ohne dass man es merkt. Frage also jedes Mal zuerst: \textbf{Wovon?}")
-H.et("Der Bruch als Anteil", "G", "Der Nenner sagt, in wie viele gleiche Teile das Ganze geteilt ist. Der Zähler sagt, wie viele du nimmst.",
+H.et("Die Hälfte", "1", "Zwei gleich große Teile sind zwei Hälften.",
+     r"Falte einen Streifen genau in der Mitte. Beide Teile sind gleich lang. Jeder Teil ist die Hälfte.\par 8 Kästchen: Die Hälfte sind 4.\par Das Doppelte von 4 ist wieder 8.",
+     streifen(8, 4, W=6.4, h=0.8, unten="4 und 4 sind 8"),
+     r"Die Hälfte von 10 ist 5, denn $5+5=10$. \enspace Das Doppelte von 6 ist 12, denn $6+6=12$.",
+     (streifen(12, 0, W=9.6, h=0.8) + r"\par\medskip Male die Hälfte des Streifens an. Das sind \luecke[1.1cm] von 12 Kästchen.", "6"),
+     [pp("Wie viel ist die Hälfte?", ["von 4: {2}", "von 6: {3}", "von 14: {7}", "von 18: {9}", "von 20: {10}", "von 16: {8}"], 3),
+      pp("Wie viel ist das Doppelte?", ["von 3: {6}", "von 5: {10}", "von 9: {18}"], 3),
+      (r"Zeichne zwei Quadrate. Teile das eine von Ecke zu Ecke und das andere von oben nach unten in zwei Hälften.", "einmal mit der Diagonale, einmal mit einem Strich in der Mitte; beide Male sind die Teile gleich groß", 4),
+      (r"Leo teilt eine Pizza in ein großes und ein kleines Stück. Sind das zwei Hälften?", "Nein. Hälften sind immer gleich groß.", 0)],
+     checks=["4*2==8", "14/2==7", "18/2==9", "16/2==8", "9*2==18"])
+H.et("Halbe, Viertel, Achtel", "3", "Teile das Ganze in gleich große Teile. Die Anzahl gibt dem Teil den Namen.",
+     r"2 gleiche Teile sind Halbe. 4 gleiche Teile sind Viertel. 8 gleiche Teile sind Achtel.\par Je mehr Teile, desto kleiner ist ein Teil.\par Zwei Viertel sind so lang wie ein Halbes.",
+     streifen(2, 1, W=6.2, h=0.6, teil=r"$\frac12$") + r"\par\smallskip " + streifen(4, 1, W=6.2, h=0.6, teil=r"$\frac14$") + r"\par\smallskip " + streifen(8, 1, W=6.2, h=0.6, teil=r"$\frac18$"),
+     r"$\frac14$ von 12 Äpfeln: Bilde 4 gleiche Gruppen. In jeder Gruppe sind 3 Äpfel. $\frac34$ sind drei Gruppen, also 9 Äpfel.",
+     (r"Ein Meter hat 100 cm.\par\medskip $\frac12$ m = \luecke[1.2cm] cm \qquad $\frac14$ m = \luecke[1.2cm] cm \qquad \mbox{$\frac34$ m = \luecke[1.2cm] cm}", "50 cm; 25 cm; 75 cm"),
+     [pp("Wie viele Minuten sind es?", [r"$\frac12$ h = {30} min", r"$\frac14$ h = {15} min", r"$\frac34$ h = {45} min"], 3),
+      pp("Wie viel ist das?", [r"$\frac12$ von 24: {12}", r"$\frac14$ von 24: {6}", r"$\frac18$ von 24: {3}", r"$\frac12$ kg = {500} g", r"$\frac14$ kg = {250} g", r"$\frac34$ kg = {750} g"], 3),
+      (r"Zeichne einen Streifen mit 8 Kästchen. Male $\frac14$ rot und $\frac38$ blau. Wie viele Kästchen bleiben weiß?", "2 rot, 3 blau, 3 bleiben weiß", 3),
+      (r"Was ist mehr: $\frac14$ oder $\frac18$ einer Torte? Erkläre mit einem Bild.", "$\\frac14$ ist mehr. Bei 8 Teilen ist jedes Stück kleiner als bei 4 Teilen.", 0)],
+     checks=["60*R(3,4)==45", "24*R(1,8)==3", "1000*R(3,4)==750", "8-2-3==3", "R(1,4)>R(1,8)", "12*R(3,4)==9"])
+H.et("Der Bruch als Anteil", "5", "Der Nenner sagt, in wie viele gleiche Teile das Ganze geteilt ist. Der Zähler sagt, wie viele du nimmst.",
      r"$\frac35$ von 40: Teile den Streifen in 5 gleiche Teile. Ein Teil ist $40:5=8$.\par Nimm 3 Teile: $3\cdot 8=24$.\par Rückwärts: 24 sind $\frac35$. Dann ist $\frac15$ gleich 8 und das Ganze $5\cdot 8=40$.",
      streifen(5, 3, W=6, h=0.9, teil="8", unten="das Ganze: 40"),
      r"$\frac56$ von 42 kg: $42:6=7$, $5\cdot 7=35$ kg.",
@@ -14,7 +34,7 @@ H.et("Der Bruch als Anteil", "G", "Der Nenner sagt, in wie viele gleiche Teile d
       (r"Ordne: $\frac35$, $\frac58$, 0,61, $\frac{7}{12}$.", r"$\frac{7}{12}\approx 0,583$; $\frac35=0,6$; 0,61; $\frac58=0,625$", 3),
       (r"Welcher Anteil ist $\frac23$ von $\frac34$? Zeichne einen Streifen.", r"$\frac12$. Von 4 Vierteln sind 3 gefärbt, davon 2 genommen: 2 von 4.", 0)],
      checks=["R(3,5)*40==24", "R(3,8)*120==45", "R(4,7)*91==52", "R(5,12)*180==75", "18/R(2,9)==81", "R(7,12)<R(3,5)<R(61,100)<R(5,8)", "R(2,3)*R(3,4)==R(1,2)"])
-H.et("Prozent: Anteile von hundert", "M", "Prozent ist ein Bruch mit dem Nenner 100. Der Prozentstreifen zeigt Prozentsatz und Wert zugleich.",
+H.et("Prozent: Anteile von hundert", "7", "Prozent ist ein Bruch mit dem Nenner 100. Der Prozentstreifen zeigt Prozentsatz und Wert zugleich.",
      r"24 von 60 Personen: Welcher Anteil?\par $\frac{24}{60}=\frac{4}{10}=\frac{40}{100}=40\,\%$\par Prozentwert: 40\,\% von 60 = $0,4\cdot 60=24$\par Grundwert: 24 sind 40\,\%, also $24:0,4=60$",
      r"""\begin{tikzpicture}[font=\sffamily\small]\fill[pattern=north east lines,pattern color=flaecheD!70] (0,0) rectangle (2.4,0.8);\draw[line width=1pt] (0,0) rectangle (6,0.8);
 \foreach \p/\w in {0/0,20/12,40/24,60/36,80/48,100/60} {\draw (\p*0.06,0.8)--++(0,0.12) node[above] {\p\,\%};\draw (\p*0.06,0)--++(0,-0.12) node[below] {\w};}\end{tikzpicture}""",
@@ -24,7 +44,7 @@ H.et("Prozent: Anteile von hundert", "M", "Prozent ist ein Bruch mit dem Nenner 
       (r"Eine Partei steigt von 8\,\% auf 10\,\%. Gib die Änderung in Prozentpunkten und in Prozent an.", r"2 Prozentpunkte, 25 \%", 3),
       (r"In Klasse A bestehen 80\,\% von 20 Kindern, in Klasse B 60\,\% von 30. Warum sind es zusammen nicht 70\,\%?", r"$16+18=34$ von 50, also 68 \%. Klasse B ist größer und zählt stärker.", 0)],
      checks=["ab(36/.45,80)", "ab(.35*240,84)", "ab(63/.7,90)", "R(16+18,50)==R(68,100)", "R(18,72)==R(1,4)"])
-H.et("Veränderung als Faktor", "M", "Wächst etwas um 20 Prozent, ist der neue Streifen 120 Prozent des alten.",
+H.et("Veränderung als Faktor", "9", "Wächst etwas um 20 Prozent, ist der neue Streifen 120 Prozent des alten.",
      r"$+20\,\%$ bedeutet \mal{} 1,2. \enspace $-20\,\%$ bedeutet \mal{} 0,8.\par Mehrere Änderungen nacheinander: Faktoren \textbf{malnehmen}.\par $+20\,\%$, dann $-20\,\%$: $1,2\cdot 0,8=0,96$. Es fehlen 4\,\%, weil das zweite Ganze größer war.",
      r"""\begin{tikzpicture}[font=\sffamily\small]\draw[line width=1pt] (0,1.6) rectangle (5,2.3);\node at (2.5,1.95) {100};
 \draw[line width=1pt] (0,0.7) rectangle (5,1.4);\draw[line width=1pt,pattern=north east lines,pattern color=hoeheD] (5,0.7) rectangle (6,1.4);\node at (2.5,1.05) {120};
@@ -74,5 +94,13 @@ H.et("Anteile in der Stichprobe", "O", "Wie genau zeigt eine Stichprobe den wahr
       (r"Wie groß muss $n$ sein, damit das 95-Prozent-Intervall bei $p=0,5$ höchstens 0,02 nach jeder Seite reicht?", r"$1,96\cdot\frac{0,5}{\sqrt n}\le 0,02$, $\sqrt n\ge 49$, $n\ge 2401$", 5),
       (r"Eine Umfrage im Fußballstadion ergibt: 95\,\% mögen Fußball. Die Stichprobe war sehr groß. Warum hilft das nicht?", "Die Stichprobe ist nicht zufällig gewählt. Ihr Ganzes sind die Leute im Stadion, nicht alle Menschen.", 0)],
      checks=["ab(sqrt(.25/400),.025,1e-9)", "ab(1.96*.025,.049,1e-9)", "ab(sqrt(.16/1600),.01,1e-9)", "ab(sqrt(.09/225),.02,1e-9)", "ab(190/225,.844,.001)", "ab(.9-1.96*.02,.8608,1e-9)", "ab((1.96*.5/.02)**2,2401,1e-6)"])
-H.fertig([("Anteile berechnen", r"$\frac56$ von 54", "45"), ("mit Prozenten rechnen", r"27 € sind 60\,\%, wie viel sind 100\,\%?", "45 €"), ("Faktoren nutzen", r"$-10\,\%$, dann $+10\,\%$", r"0,99, also 1 \% weniger"), ("Pfadregeln anwenden", "3 Münzwürfe, mindestens einmal Kopf", r"$\frac78$"),
-          ("bedingte Wahrscheinlichkeiten finden", r"$P(A\cap B)=0,12$, $P(B)=0,3$: $P_B(A)$", "0,4"), ("Wachstum mit $e$ beschreiben", r"Halbwertszeit 10 Tage: $k$", r"$\frac{\ln 0,5}{10}\approx -0,0693$"), ("Prognoseintervalle berechnen", "$p=0,5$, $n=100$", "0,402 bis 0,598")])
+H.fertig([
+    (r"die Hälfte finden", r"die Hälfte von 12", r"6"),
+    (r"Viertel und Achtel nehmen", r"$\frac34$ von 20", r"15"),
+    ("Anteile berechnen", r"$\frac56$ von 54", "45"),
+    ("mit Prozenten rechnen", r"27 € sind 60\,\%, wie viel sind 100\,\%?", "45 €"),
+    ("Faktoren nutzen", r"$-10\,\%$, dann $+10\,\%$", r"0,99, also 1 \% weniger"),
+    ("Pfadregeln anwenden", "3 Münzwürfe, mindestens einmal Kopf", r"$\frac78$"),
+    ("bedingte Wahrscheinlichkeiten finden", r"$P(A\cap B)=0,12$, $P(B)=0,3$: $P_B(A)$", "0,4"),
+    ("Wachstum mit $e$ beschreiben", r"Halbwertszeit 10 Tage: $k$", r"$\frac{\ln 0,5}{10}\approx -0,0693$"),
+    ("Prognoseintervalle berechnen", "$p=0,5$, $n=100$", "0,402 bis 0,598")])

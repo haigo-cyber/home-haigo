@@ -1,14 +1,15 @@
 # Konzepthefte Mathematik (Seifferts Unterrichtsmedien)
 
 Zehn Konzepthefte zu den zentralen Konzepten der Mathe-Werkzeuge, jedes in vier Niveaus:
-Basis (●○○), Standard (●●○), Plus (●●●) und Extended (●●●●, bis zu den Themen der Oberstufe).
+Basis (●○○), Standard (●●○), Plus (●●●) und Extended (●●●●, von Klasse 1 bis zur Oberstufe).
 
 1 Teilen am Rechteck · 2 Zerlegen · 3 Bündeln und Entbündeln · 4 Zahlenstrahl · 5 Umkehraufgabe ·
 6 Malnehmen am Rechteck · 7 Anteil am Streifen · 8 Waage · 9 Koordinatensystem und Vektor · 10 Potenzieren
 
 Heft 10 Potenzieren (Dezember 2026, Generator `quellen/kpo.py`): Faktorkette, Quadrat, Würfel, Verdopplungsbaum, Zehnerpotenzen (Basis); Potenzen, große Zahlen, Potenzgesetze, kleine Hochzahlen, Wurzel, Wachstum (Standard); Schachbrett, Endziffern, Falten bis zum Mond, Vergleiche, Winkel-Quadrate (Plus).
 
-Extended (Dezember 2026, `quellen/ext01.py` bis `ext10.py`, Rahmen `extlib.py`): je Konzept sieben Etappen von der Grundlage über die Mittelstufe bis zur Oberstufe (Analysis, Vektoren, Stochastik), 21 Seiten. Dazu das Gesamtheft `Konzepthefte_Extended_Gesamtheft` mit allen zehn Konzepten und einer Themenübersicht (176 Seiten).
+Extended (Dezember 2026, `quellen/ext01.py` bis `ext10.py`, Rahmen `extlib.py`): je Konzept neun oder zehn Etappen durchgehend von Klasse 1 bis zur Oberstufe (Klasse 1/2, 3/4, 5/6, 7/8, 9/10, Oberstufe; Angaben sind Richtwerte), 26 oder 28 Seiten. Dazu das Gesamtheft `Konzepthefte_Extended_Gesamtheft` mit allen zehn Konzepten, Klassenübersicht und Themenübersicht der Oberstufe (231 Seiten).
+Päckchen schreibt man mit `pp("Text", ["7 + {3} = 10", …])`, die Lösung steht in geschweiften Klammern und wird mitgeprüft.
 Die älteren Hefte Basis, Standard und Plus nennen auf ihrer Reihenseite noch drei Niveaus, sie wurden nicht neu gebaut.
 
 ## Ordner

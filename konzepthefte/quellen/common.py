@@ -322,7 +322,7 @@ Autor und Herausgeber: Heiko Seiffert\par
 \niveau{1} & Basis & Verstehen mit Bild, Üben mit Bild, """ + ("Legematerial" if NR() == "1" else "Selbstcheck") + r"""\\
 \niveau{2} & Standard & Trainieren ohne Bild, Brücken zum Fachunterricht\\
 \niveau{3} & Plus & Begründen, Knobeln, Verallgemeinern\\
-""" + (r"\niveau{4} & Extended & Das Konzept bis zu den Themen der Oberstufe\\" if heftname == "Extended" else "") + r"""
+""" + (r"\niveau{4} & Extended & Das Konzept von Klasse 1 bis zur Oberstufe\\" if heftname == "Extended" else "") + r"""
 \end{tabular}
 """ + extra + r"""
 \newpage

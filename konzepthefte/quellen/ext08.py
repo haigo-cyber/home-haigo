@@ -3,9 +3,28 @@ from extlib import *
 H = Ext(8, "kwa", "Waage", "Auf beiden Seiten dasselbe tun:\\\\von der Box bis zum Gauß-Verfahren.",
         waage(["x", "x", "3"], ["11"], W=11),
         "Gleichungen \\enspace·\\enspace Gleichungssysteme \\enspace·\\enspace Gauß \\enspace·\\enspace Geraden \\enspace·\\enspace Erwartungswert",
-        "Die Jugendlichen erkennen das Gleichgewicht als roten Faden: Was auf beiden Seiten gleich geschieht, ändert die Lösung nicht. Damit lösen sie lineare und quadratische Gleichungen, Gleichungssysteme bis zum Gauß-Verfahren, Exponentialgleichungen und Schnittprobleme im Raum. Am Ende wird der Erwartungswert zum Punkt, an dem eine Verteilung im Gleichgewicht ist.",
+        "Die Schülerinnen und Schüler erkennen das Gleichgewicht als roten Faden: Was auf beiden Seiten gleich geschieht, ändert die Lösung nicht. Damit lösen sie lineare und quadratische Gleichungen, Gleichungssysteme bis zum Gauß-Verfahren, Exponentialgleichungen und Schnittprobleme im Raum. Am Ende wird der Erwartungswert zum Punkt, an dem eine Verteilung im Gleichgewicht ist.",
         r"Eine Gleichung ist eine Waage im Gleichgewicht. Du darfst alles tun, was \textbf{auf beiden Seiten} dasselbe ist und sich \textbf{rückgängig machen} lässt. Bei jeder Etappe lohnt sich die Frage: Bleibt das Gleichgewicht erhalten?")
-H.et("Die Box auf der Waage", "G", "Nimm auf beiden Seiten gleich viel weg, bis die Box allein steht.",
+H.et("Auf beiden Seiten gleich viel", "1", "Das Zeichen = heißt: Links ist so viel wie rechts.",
+     r"Die Waage steht gerade. Links liegen 5 und 3, rechts liegt 6 und noch etwas.\par Links sind es 8. Rechts fehlen noch 2, denn $6+2=8$.",
+     waage(["5", "3"], ["6", "?"], W=7),
+     r"$4+5=9$, also passt rechts zum Beispiel auch $7+2$. \enspace $4+5=7+2$",
+     (r"$7+3$ \enspace ist so viel wie \enspace 5 + \luecke[1.1cm] \qquad Links sind es \luecke[1.1cm] , rechts auch.", "5 + 5; links 10"),
+     [pp("Mache beide Seiten gleich.", ["6 + 2 = 5 + {3}", "4 + 4 = 7 + {1}", "9 + 1 = 8 + {2}", "10 + 5 = 12 + {3}", "8 + 6 = {4} + 10", "7 + 7 = {5} + 9"], 2),
+      pp("Setze das richtige Zeichen ein: <, > oder =.", ["3 + 4 {<} 9", "8 + 2 {=} 5 + 5", "12 − 2 {>} 8"], 3),
+      (r"Links liegen 9 Würfel, rechts 5. Wie viele Würfel musst du rechts dazulegen? Findest du noch einen Weg?", "rechts 4 dazulegen; oder links 4 wegnehmen; oder 2 von links nach rechts legen", 4),
+      (r"Finde drei verschiedene Aufgaben, die alle so viel sind wie 6 + 6.", "zum Beispiel 10 + 2, 8 + 4, 15 − 3", 0)],
+     checks=["5+3==6+2", "7+3==5+5", "9==5+4", "9-2==5+2", "15-3==12"])
+H.et("Was wiegt das Päckchen?", "3", "Nimm auf beiden Seiten gleich viel weg. Die Waage bleibt gerade.",
+     r"Links liegen ein Päckchen und 200 g, rechts liegen 500 g.\par Nimm auf beiden Seiten 200 g weg.\par Links bleibt das Päckchen, rechts bleiben 300 g.\par Das Päckchen wiegt 300 g.",
+     waage(["x", r"\footnotesize 200"], [r"\footnotesize 500"], W=7),
+     r"Drei gleiche Päckchen wiegen 600 g. Ein Päckchen wiegt $600:3=200$ g.",
+     (r"Päckchen und 150 g wiegen so viel wie 400 g.\par\medskip Ich nehme auf beiden Seiten \luecke[1.3cm] g weg. Das Päckchen wiegt \luecke[1.3cm] g.", "150 g; 250 g"),
+     [pp("Welche Zahl gehört in das Kästchen?", ["{340} + 60 = 400", "{75} + 25 = 100", "4 · {20} = 80", "{8} · 7 = 50 + 6", "300 + {250} = 550", "2 · {45} = 90"], 2),
+      (r"Zeichne die Waage und finde das Gewicht des Päckchens. \enspace a) Päckchen und 5 kg sind so schwer wie 12 kg. \enspace b) Zwei gleiche Päckchen sind so schwer wie 16 kg.", "a) 7 kg; b) 8 kg", 5),
+      (r"Zwei gleiche Päckchen und 100 g wiegen zusammen 700 g. Wie schwer ist ein Päckchen? Schreibe deine Schritte auf.", "erst 100 g wegnehmen: 600 g; dann halbieren: 300 g", 0)],
+     checks=["500-200==300", "600/3==200", "400-150==250", "12-5==7", "16/2==8", "(700-100)/2==300"])
+H.et("Die Box auf der Waage", "5", "Nimm auf beiden Seiten gleich viel weg, bis die Box allein steht.",
      r"Zwei Boxen und 3 Gewichte wiegen so viel wie 11.\par Nimm links und rechts 3 weg: Zwei Boxen wiegen 8.\par Halbiere beide Seiten: Eine Box wiegt 4.\par Probe: $4+4+3=11$",
      waage(["x", "x", "3"], ["11"], W=7),
      r"Kurz geschrieben: $2x+3=11$ \enspace | $-3$ \qquad $2x=8$ \enspace | $:2$ \qquad $x=4$",
@@ -14,7 +33,7 @@ H.et("Die Box auf der Waage", "G", "Nimm auf beiden Seiten gleich viel weg, bis 
       (r"Zeichne eine Waage zu $2x+1=x+6$. Was darfst du auf beiden Seiten wegnehmen?", "auf beiden Seiten eine Box und 1: $x=5$", 4),
       (r"Bei welcher Gleichung hilft die Waage als Bild nicht mehr gut? $2x+3=11$ oder $2x+11=3$? Warum gilt die Regel trotzdem?", "$2x+11=3$, denn eine Box mit dem Gewicht −4 gibt es nicht. Die Regel \\enquote{auf beiden Seiten dasselbe} gilt für alle Zahlen.", 0)],
      checks=["solve(2*x+3-11)==[4]", "solve(3*x+5-20)==[5]", "solve(4*x+7-31)==[6]", "solve(2*x+1-x-6)==[5]", "solve(2*x+11-3)==[-4]"])
-H.et("Gleichungen mit x auf beiden Seiten", "M", "Erst vereinfachen, dann sortieren, dann teilen.",
+H.et("Gleichungen mit x auf beiden Seiten", "7", "Erst vereinfachen, dann sortieren, dann teilen.",
      r"$5(x-2)=2x+8$\par $5x-10=2x+8$ \enspace | $-2x$\par $3x-10=8$ \enspace | $+10$\par $3x=18$ \enspace | $:3$\par $x=6$\par Probe: links $5\cdot 4=20$, rechts $12+8=20$",
      graph(0, 8, -10, 30, [(lambda x: 5*x-10, K1), (lambda x: 2*x+8, K3)], W=5.4, H=4.4, xt=[(2, "2"), (4, "4"), (6, "6"), (8, "8")], yt=[(-10, "−10"), (10, "10"), (20, "20"), (30, "30")], pts=[(6, 20, "$S(6|20)$", "left")]),
      r"Am Graphen: Die Lösung ist die Stelle, an der beide Seiten gleich hoch sind. Keine Lösung: parallele Geraden, zum Beispiel $2x+1=2x+5$.",
@@ -23,7 +42,7 @@ H.et("Gleichungen mit x auf beiden Seiten", "M", "Erst vereinfachen, dann sortie
       (r"Tarif A: 10 € Grundpreis und 0,15 € je Einheit. Tarif B: 4 € Grundpreis und 0,25 € je Einheit. Ab wann ist A günstiger?", "$10+0,15x=4+0,25x$, $x=60$: ab mehr als 60 Einheiten", 4),
       (r"Darf man beide Seiten mit $x$ malnehmen? Probiere es bei $x=3$ aus.", "$x^2=3x$ hat zusätzlich die Lösung 0. Der Schritt lässt sich für $x=0$ nicht umkehren, darum ist eine Probe nötig.", 0)],
      checks=["solve(5*(x-2)-2*x-8)==[6]", "solve(7*x-4-3*x-12)==[4]", "solve(6*x+5-2*x+7)==[-3]", "solve(3*(2*x-1)-4*x-9)==[6]", "solve(x/2+3-x/3-5)==[12]", "ab(6/.1,60)"])
-H.et("Quadratische Gleichungen", "M", "Ergänze auf beiden Seiten dasselbe Quadrat. Dann kannst du die Wurzel ziehen.",
+H.et("Quadratische Gleichungen", "9", "Ergänze auf beiden Seiten dasselbe Quadrat. Dann kannst du die Wurzel ziehen.",
      r"$x^2+6x=16$\par Dem Quadrat fehlt eine Ecke mit $3\cdot 3=9$. Lege sie auf beide Seiten:\par $x^2+6x+9=25$\par $(x+3)^2=25$\par $x+3=5$ oder $x+3=-5$\par $x=2$ oder $x=-8$",
      rk(["$x$", "$3$"], ["$x$", "$3$"], [["$x^2$", "$3x$"], ["$3x$", "$9$?"]], W=4.6, H=3.4),
      r"Aus diesem Weg entsteht die Formel: $x^2+px+q=0$ hat die Lösungen $x=-\frac p2\pm\sqrt{\left(\frac p2\right)^2-q}$.",
@@ -32,7 +51,7 @@ H.et("Quadratische Gleichungen", "M", "Ergänze auf beiden Seiten dasselbe Quadr
       (r"Für welche $k$ hat $x^2+6x+k=0$ genau eine Lösung? Für welche keine?", "$9-k=0$: $k=9$ genau eine, $k>9$ keine", 4),
       (r"Leite die Formel her: Beginne mit $x^2+px=-q$ und ergänze auf beiden Seiten $\left(\frac p2\right)^2$.", r"$\left(x+\frac p2\right)^2=\left(\frac p2\right)^2-q$, Wurzel ziehen, $\frac p2$ abziehen", 0)],
      checks=["set(solve(x**2+6*x-16))=={2,-8}", "set(solve(x**2-10*x+21))=={3,7}", "set(solve(x**2+4*x-12))=={2,-6}", "solve(2*x**2-12*x+18)==[3]", "set(solve(x**2-3*x-10))=={5,-2}", "discriminant(x**2+2*x+5,x)<0"])
-H.et("Zwei Waagen: Gleichungssysteme", "M", "Zwei Waagen gelten gleichzeitig. Du darfst sie addieren oder voneinander abziehen.",
+H.et("Zwei Waagen: Gleichungssysteme", "9", "Zwei Waagen gelten gleichzeitig. Du darfst sie addieren oder voneinander abziehen.",
      r"I: $2x+3y=16$\par II: $2x-y=8$\par I − II: Links wird links abgezogen, rechts wird rechts abgezogen.\par $4y=8$, also $y=2$\par Einsetzen in II: $2x-2=8$, $x=5$\par Lösung: $(5|2)$",
      graph(0, 8, -2, 6, [(lambda x: (16-2*x)/3, K1), (lambda x: 2*x-8, K3)], W=5.4, H=4.6, pts=[(5, 2, "$(5|2)$", "right")], xt=[(2, "2"), (5, "5"), (8, "8")], yt=[(-2, "−2"), (2, "2"), (4, "4")]),
      r"Passt es nicht sofort, nimm eine Gleichung mit einer Zahl mal: Aus $x+2y=7$ wird $3x+6y=21$. Auch das ist auf beiden Seiten dasselbe.",
@@ -72,5 +91,13 @@ H.et("Erwartungswert: der Punkt im Gleichgewicht", "O", "Lege die Wahrscheinlich
       (r"Eine Versicherung zahlt bei Schaden 5000 €. Das passiert mit 0,4\,\%. Wie hoch muss der Beitrag mindestens sein, damit sie keinen Verlust erwartet?", r"$5000\cdot 0,004=20$ €", 4),
       (r"Verschiebe im Bild das Gewicht bei 8 nach 18. Wohin wandert $\mu$? Was sagt das über einzelne sehr große Werte?", "$\\mu=0,6+3,6=4,2$. Ein einzelner großer Wert zieht den Mittelwert stark zu sich.", 0)],
      checks=["ab(.6+1.6,2.2,1e-9)", "ab(2.2*.5+.2*.3,5.8*.2,1e-9)", "R(5,6)+R(4,6)==R(3,2)", "ab(-.8+.4+.2*2,0,1e-9)", "ab(5000*.004,20)", "ab(.6+18*.2,4.2,1e-9)"])
-H.fertig([("einfache Gleichungen lösen", "$6x-5=19$", "4"), ("Gleichungen mit $x$ auf beiden Seiten lösen", "$8x-3=5x+9$", "4"), ("quadratische Gleichungen lösen", "$x^2-2x-8=0$", "4 und −2"), ("Gleichungssysteme lösen", "$x+2y=8$, $x-y=2$", "$(4|2)$"),
-          ("das Gauß-Verfahren nutzen", "$x+y+z=3$, $y+z=2$, $y-z=0$", "$(1|1|1)$"), ("Geraden schneiden", r"$g$: $\vec x=" + v(0, 0, 1) + "+r" + v(1, 1, 0) + "$, $E$: $x+y=6$", "$r=3$: $(3|3|1)$"), ("faire Einsätze bestimmen", "Münze: Kopf 3 €, Zahl 1 €", "2 €")])
+H.fertig([
+    (r"beide Seiten gleich machen", r"8 + 5 = 10 + ?", r"3"),
+    (r"ein Päckchen wiegen", r"Päckchen und 80 g wiegen 200 g", r"120 g"),
+    ("einfache Gleichungen lösen", "$6x-5=19$", "4"),
+    ("Gleichungen mit $x$ auf beiden Seiten lösen", "$8x-3=5x+9$", "4"),
+    ("quadratische Gleichungen lösen", "$x^2-2x-8=0$", "4 und −2"),
+    ("Gleichungssysteme lösen", "$x+2y=8$, $x-y=2$", "$(4|2)$"),
+    ("das Gauß-Verfahren nutzen", "$x+y+z=3$, $y+z=2$, $y-z=0$", "$(1|1|1)$"),
+    ("Geraden schneiden", r"$g$: $\vec x=" + v(0, 0, 1) + "+r" + v(1, 1, 0) + "$, $E$: $x+y=6$", "$r=3$: $(3|3|1)$"),
+    ("faire Einsätze bestimmen", "Münze: Kopf 3 €, Zahl 1 €", "2 €")])

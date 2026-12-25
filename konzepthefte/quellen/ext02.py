@@ -1,11 +1,31 @@
 # Konzeptheft 2 Extended: Zerlegen
 from extlib import *
-H = Ext(2, "kze", "Zerlegen", "Schwieriges in leichte Teile zerlegen:\\\\von 7 · 48 bis zur Kettenregel.",
+H = Ext(2, "kze", "Zerlegen", "Schwieriges in leichte Teile zerlegen:\\\\von der Zehn bis zur Kettenregel.",
         graph(-0.3, 4.2, -2, 4, [(lambda x: (x-1)*(x-3), K1)], W=9, H=6, fl=[(lambda x: (x-1)*(x-3), lambda x: 0, 0, 1), (lambda x: (x-1)*(x-3), lambda x: 0, 1, 3)], labs=[(0.33, 0.8, "$A_1$"), (2, -0.5, "$A_2$")]),
         "Zahlen \\enspace·\\enspace Terme \\enspace·\\enspace Ableiten \\enspace·\\enspace Integrieren \\enspace·\\enspace Vektoren",
-        "Die Jugendlichen erkennen das Zerlegen als Arbeitsweise, die überall gleich funktioniert: Eine schwierige Aufgabe wird in Teile zerlegt, jeder Teil wird einzeln gelöst, zum Schluss werden die Teile wieder zusammengesetzt. So entstehen Kopfrechenwege, Faktorisierungen, Ableitungsregeln, Teilflächen, Komponenten und der Satz von der totalen Wahrscheinlichkeit.",
+        "Die Schülerinnen und Schüler erkennen das Zerlegen als Arbeitsweise, die überall gleich funktioniert: Eine schwierige Aufgabe wird in Teile zerlegt, jeder Teil wird einzeln gelöst, zum Schluss werden die Teile wieder zusammengesetzt. So entstehen Kopfrechenwege, Faktorisierungen, Ableitungsregeln, Teilflächen, Komponenten und der Satz von der totalen Wahrscheinlichkeit.",
         r"Zerlegen heißt immer: \textbf{1. in leichte Teile teilen, 2. jeden Teil einzeln lösen, 3. wieder zusammensetzen.} Achte beim dritten Schritt darauf, \textbf{wie} die Teile verbunden sind: mit Plus, mit Mal oder ineinander verschachtelt.")
-H.et("Zahlen zerlegen", "G", "Große Aufgaben werden leicht, wenn du eine Zahl geschickt zerlegst.",
+H.et("Die 10 zerlegen", "1", "Eine Zahl besteht aus zwei Teilen.",
+     r"10 ist 4 und 6. Oben steht das Ganze, unten stehen die beiden Teile.\par Das hilft beim Rechnen über die 10.\par $8+5$: Zerlege die 5 in 2 und 3.\par Erst $8+2=10$, dann $10+3=13$.",
+     teile("10", "4", "6", w=5) + r"\par\bigskip " + teile("5", "2", "3", w=5),
+     r"$7+6$: Bis zur 10 fehlen 3. Zerlege 6 in 3 und 3. \enspace $7+3=10$, \enspace $10+3=13$.",
+     (r"$9+4$: Bis zur 10 fehlt \luecke[1.1cm] . Zerlege 4 in \luecke[1.1cm] und \luecke[1.1cm] .\par\medskip 9 + 4 = \luecke[1.1cm]", "1; 1 und 3; 13"),
+     [pp("Ergänze bis 10.", ["10 = 7 + {3}", "10 = 5 + {5}", "10 = 2 + {8}", "10 = {1} + 9", "10 = {4} + 6", "10 = {0} + 10"], 3),
+      pp("Rechne über die 10.", ["8 + 6 = 8 + 2 + {4} = {14}", "9 + 7 = 9 + 1 + {6} = {16}", "7 + 5 = 7 + 3 + {2} = {12}", "6 + 8 = 6 + 4 + {4} = {14}"], 2),
+      pp("Zurück über die 10.", ["13 − 5 = 13 − 3 − {2} = {8}", "15 − 7 = 15 − 5 − {2} = {8}", "12 − 6 = 12 − 2 − {4} = {6}", "14 − 9 = 14 − 4 − {5} = {5}"], 2),
+      (r"Finde alle Zerlegungen der 6 in zwei Zahlen. Ordne sie.", "0 + 6, 1 + 5, 2 + 4, 3 + 3, 4 + 2, 5 + 1, 6 + 0", 0)],
+     checks=["8+5==13", "7+6==13", "9+4==13"])
+H.et("Zehner und Einer zerlegen", "3", "Rechne die Zehner und die Einer einzeln. Setze dann zusammen.",
+     r"$47+38$\par Zehner: $40+30=70$\par Einer: $7+8=15$\par Zusammen: $70+15=85$\par Beim Malnehmen geht es auch:\par $6\cdot 17$ ist $6\cdot 10$ und $6\cdot 7$.\par $60+42=102$",
+     teile("17", "10", "7", w=5) + r"\par\bigskip " + rk(["6"], ["10", "7"], [["60", "42"]], W=5.4, H=1.6),
+     r"$245+132$: \enspace $200+100=300$, \enspace $40+30=70$, \enspace $5+2=7$. \enspace Zusammen 377.",
+     (r"$56+27$: \enspace 50 + 20 = \luecke[1.1cm] \quad 6 + 7 = \luecke[1.1cm] \quad zusammen \luecke[1.1cm]\par\medskip $4\cdot 23$: \enspace 4 \mal{} 20 = \luecke[1.1cm] \quad 4 \mal{} 3 = \luecke[1.1cm] \quad zusammen \luecke[1.1cm]", "70, 13, 83; 80, 12, 92"),
+     [pp("Zerlege und rechne.", ["36 + 45 = 70 + {11} = {81}", "58 + 27 = 70 + {15} = {85}", "123 + 254 = 300 + {70} + 7 = {377}", "346 + 225 = 500 + {60} + 11 = {571}"], 2),
+      pp("Zerlege beim Malnehmen.", ["5 · 14 = 50 + {20} = {70}", "7 · 13 = 70 + {21} = {91}", "3 · 48 = 120 + {24} = {144}", "8 · 26 = 160 + {48} = {208}"], 2),
+      (r"$72-35$: Lina rechnet erst $72-30$ und dann $-5$. Rechne wie Lina. Rechne dann auch $94-58$ und $81-46$.", "72 − 30 = 42, 42 − 5 = 37; 94 − 58 = 36; 81 − 46 = 35", 3),
+      (r"Tim rechnet $72-35$ so: 70 − 30 = 40 und 5 − 2 = 3, also 43. Was ist falsch?", "Tim hat bei den Einern vertauscht. Von den 2 Einern müssen 5 weg. Richtig ist 37.", 0)],
+     checks=["47+38==85", "245+132==377", "56+27==83", "4*23==92", "72-35==37", "94-58==36", "81-46==35"])
+H.et("Zahlen zerlegen", "5", "Große Aufgaben werden leicht, wenn du eine Zahl geschickt zerlegst.",
      r"$7\cdot 48$ ist schwer. $48=40+8$ macht zwei leichte Aufgaben daraus:\par $7\cdot 40=280$ und $7\cdot 8=56$.\par Zusammen: $280+56=336$.\par Auch Minus geht: $48=50-2$, also $350-14=336$.",
      rk(["7"], ["40", "8"], [["280", "56"]], W=6, H=1.6),
      r"$6\cdot 199=6\cdot 200-6\cdot 1=1200-6=1194$",
@@ -14,15 +34,25 @@ H.et("Zahlen zerlegen", "G", "Große Aufgaben werden leicht, wenn du eine Zahl g
       (r"Zerlege 360 in Primfaktoren. Wie viele Teiler hat 360?", r"$360=2^3\cdot 3^2\cdot 5$; $4\cdot 3\cdot 2=24$ Teiler", 3),
       (r"Bei $7\cdot 48$ werden die Teile mit Plus verbunden, bei $360=2^3\cdot 3^2\cdot 5$ mit Mal. Finde zu jeder Art ein eigenes Beispiel.", "individuell, zum Beispiel 85 = 80 + 5 und 85 = 5 · 17", 0)],
      checks=["8*97==776", "9*63==567", "15*98==1470", "ab(4*2.95,11.8)", "divisor_count(360)==24"])
-H.et("Terme zerlegen", "M", "Ein Produkt ist nur dann 0, wenn ein Faktor 0 ist. Darum lohnt sich das Zerlegen in Faktoren.",
+H.et("Figuren zerlegen", "7", "Eine schwierige Figur besteht aus Rechtecken und Dreiecken.",
+     r"Ein Trapez hat die parallelen Seiten $a=6$ cm und $c=4$ cm und die Höhe $h=3$ cm.\par Eine Diagonale macht zwei Dreiecke daraus. Beide sind 3 cm hoch.\par $\frac{6\cdot 3}{2}+\frac{4\cdot 3}{2}=9+6=15$ cm²\par So entsteht die Formel $A=\dfrac{(a+c)\cdot h}{2}$.",
+     pic(r"""\begin{tikzpicture}[font=\sffamily\small]\filldraw[fill=stueckA,draw=black,line width=1pt] (0,0) -- (6,0) -- (5,3) -- cycle;\filldraw[fill=stueckB,draw=black,line width=1pt] (0,0) -- (5,3) -- (1,3) -- cycle;
+\node[below] at (3,0) {$a=6$ cm};\node[above] at (3,3) {$c=4$ cm};\draw[dashed,line width=0.8pt] (5,0) -- node[right] {$h$} (5,3);\node at (3.6,0.9) {9 cm²};\node at (2.1,2.2) {6 cm²};\end{tikzpicture}"""),
+     r"Eine L-Form aus zwei Rechtecken: $5\cdot 2+3\cdot 2=16$ cm². Oder als großes Rechteck ohne Ecke: $5\cdot 4-2\cdot 2=16$ cm².",
+     (r"Trapez mit $a=8$ cm, $c=5$ cm, $h=4$ cm.\par\medskip Dreieck 1: \luecke[1.3cm] cm² \qquad Dreieck 2: \luecke[1.3cm] cm² \qquad Trapez: \luecke[1.3cm] cm²", "16 cm²; 10 cm²; 26 cm²"),
+     [(r"Ein Haus-Fünfeck besteht aus einem Rechteck (6 m breit, 4 m hoch) und einem Dreieck darauf (Höhe 2 m). Skizziere und berechne die Fläche.", "$24+6=30$ m²", 5),
+      (r"Eine Raute hat die Diagonalen $e=10$ cm und $f=6$ cm. Zerlege sie in zwei Dreiecke und berechne die Fläche.", r"zwei Dreiecke mit Grundseite 10 und Höhe 3: $15+15=30$ cm², allgemein $\frac{e\cdot f}{2}$", 4),
+      (r"Zerlege ein regelmäßiges Sechseck in gleich große Dreiecke. Wie viele sind es? Wie groß ist seine Winkelsumme?", "6 gleichseitige Dreiecke mit einer Ecke in der Mitte; jeder Winkel ist 120°, zusammen 720°", 0)],
+     checks=["6*3/2+4*3/2==15", "5*2+3*2==16", "5*4-2*2==16", "8*4/2+5*4/2==26", "6*4+6*2/2==30", "2*(10*3/2)==30", "6*120==(6-2)*180"])
+H.et("Terme zerlegen", "9", "Ein Produkt ist nur dann 0, wenn ein Faktor 0 ist. Darum lohnt sich das Zerlegen in Faktoren.",
      r"$x^3-4x=0$ sieht schwer aus.\par \textbf{1.} Ausklammern: $x(x^2-4)=0$\par \textbf{2.} Binomische Formel:\par $x(x-2)(x+2)=0$\par \textbf{3.} Jeder Faktor einzeln:\par $x=0$ oder $x=2$ oder $x=-2$",
      graph(-3, 3, -4, 4, [(lambda x: x**3-4*x, K1)], W=5.4, H=4.8, pts=[(-2, 0, ""), (0, 0, ""), (2, 0, "")]),
      r"$2x^3-6x^2=0$: \enspace $2x^2(x-3)=0$, also $x=0$ (doppelt) oder $x=3$.",
      (r"$x^3+2x^2-15x=0$ \par\smallskip Ausklammern: \enspace \luecke[1cm] $\cdot($ \luecke[3.2cm] $)=0$ \par\medskip Faktorisieren: \enspace \luecke[1cm] $\cdot($ \luecke[1.6cm] $)($ \luecke[1.6cm] $)=0$ \par\medskip Lösungen: \luecke[1.2cm] , \luecke[1.2cm] , \luecke[1.2cm]", "$x(x^2+2x-15)=x(x+5)(x-3)$; 0, −5, 3"),
      [(r"Löse durch Zerlegen. \enspace a) $x^2-7x=0$ \enspace b) $x^3-9x=0$ \enspace c) $x^4-5x^2+4=0$ (Tipp: $z=x^2$)", r"a) 0 und 7; b) 0, 3, −3; c) $z=1$ oder $z=4$: $x=\pm 1$ oder $x=\pm 2$", 6),
-      (r"Löse $e^{2x}-3e^x=0$. Klammere $e^x$ aus. Warum gibt es nur eine Lösung?", r"$e^x(e^x-3)=0$; $e^x$ ist nie 0, also $e^x=3$, $x=\ln 3\approx 1,10$", 3),
+      (r"Löse $(x-2)^2-9=0$ mit der dritten binomischen Formel. Tipp: $9=3^2$", r"$(x-2-3)(x-2+3)=(x-5)(x+1)=0$, also $x=5$ oder $x=-1$", 3),
       (r"Jemand teilt $x^2=5x$ durch $x$ und erhält $x=5$. Welche Lösung ist verloren gegangen? Warum?", "$x=0$. Durch $x$ darf man nur teilen, wenn $x$ nicht 0 ist. Beim Ausklammern geht nichts verloren.", 0)],
-     checks=["set(solve(x**3+2*x**2-15*x))=={0,-5,3}", "set(solve(x**4-5*x**2+4))=={1,-1,2,-2}", "ab(log(3),1.0986)", "set(solve(x**3-9*x))=={0,3,-3}"])
+     checks=["set(solve(x**3+2*x**2-15*x))=={0,-5,3}", "set(solve(x**4-5*x**2+4))=={1,-1,2,-2}", "set(solve((x-2)**2-9))=={5,-1}", "set(solve(x**3-9*x))=={0,3,-3}"])
 H.et("Summen gliedweise ableiten", "O", "Eine Summe zerlegst du in ihre Summanden und leitest jeden einzeln ab.",
      r"$f(x)=x^3-6x^2+9x$ besteht aus drei Teilen. Jeder Teil wird mit der Potenzregel abgeleitet:\par $x^3\to 3x^2$\par $-6x^2\to -12x$\par $9x\to 9$\par $f'(x)=3x^2-12x+9$",
      graph(-0.5, 4.3, -2, 6, [(lambda x: x**3-6*x*x+9*x, K1)], W=5.6, H=5, yt=[(2, "2"), (4, "4")], pts=[(1, 4, "H", "above"), (3, 0, "T", "above")]),
@@ -74,6 +104,14 @@ H.et("Fälle zerlegen: totale Wahrscheinlichkeit", "O", "Zerlege in Fälle, die 
       (r"Prüfe das Ergebnis von b) mit 10\,000 gedachten Menschen. Zerlege sie in vier Gruppen.", "100 krank: 95 positiv, 5 negativ. 9900 gesund: 396 positiv, 9504 negativ. 95 von 491 sind krank, etwa 19 %.", 4),
       (r"Vergleiche mit $7\cdot 48=7\cdot 40+7\cdot 8$. Was sind hier die \enquote{leichten Teile}, wie werden sie zusammengesetzt?", "Die Teile sind die Pfade (Fälle). Sie schließen sich aus, darum werden ihre Wahrscheinlichkeiten addiert.", 0)],
      checks=["ab(.6*.02+.4*.05,.032,1e-9)", "ab(.02/.032,.625,1e-9)", "R(1,4)*R(2,5)+R(3,4)*R(4,5)==R(7,10)", "ab(.01*.95+.99*.04,.0491,1e-9)", "ab(.0095/.0491,.193,.001)"])
-H.fertig([("Zahlen geschickt zerlegen", r"$6\cdot 98$", "588"), ("Gleichungen durch Faktorisieren lösen", "$x^3-16x=0$", "0, 4, −4"), ("gliedweise ableiten", "$f(x)=x^3-3x^2+5$", "$3x^2-6x$"),
-          ("Produkt- und Kettenregel anwenden", r"$f(x)=x^2\cdot e^{3x}$", "$(2x+3x^2)e^{3x}$"), ("Flächen an Nullstellen teilen", "Fläche von $f(x)=x^3-x$ auf $[-1;1]$", r"$\frac14+\frac14=\frac12$"),
-          ("Vektoren zerlegen", V(5, 1) + r"$=r\cdot" + v(1, 1) + r"+s\cdot" + v(1, -1) + "$", "$r=3$, $s=2$"), ("in Fälle zerlegen", "70 % üben (90 % bestehen), 30 % nicht (50 % bestehen)".replace("%", r"\%"), "0,63 + 0,15 = 0,78")])
+H.fertig([
+    (r"über die 10 rechnen", r"8 + 7", r"8 + 2 + 5 = 15"),
+    (r"Zehner und Einer zerlegen", r"$7\cdot 24$", r"140 + 28 = 168"),
+    ("Zahlen geschickt zerlegen", r"$6\cdot 98$", "588"),
+    (r"Figuren zerlegen", r"Trapez mit $a=7$, $c=3$, $h=4$", r"14 + 6 = 20"),
+    ("Gleichungen durch Faktorisieren lösen", "$x^3-16x=0$", "0, 4, −4"),
+    ("gliedweise ableiten", "$f(x)=x^3-3x^2+5$", "$3x^2-6x$"),
+    ("Produkt- und Kettenregel anwenden", r"$f(x)=x^2\cdot e^{3x}$", "$(2x+3x^2)e^{3x}$"),
+    ("Flächen an Nullstellen teilen", "Fläche von $f(x)=x^3-x$ auf $[-1;1]$", r"$\frac14+\frac14=\frac12$"),
+    ("Vektoren zerlegen", V(5, 1) + r"$=r\cdot" + v(1, 1) + r"+s\cdot" + v(1, -1) + "$", "$r=3$, $s=2$"),
+    ("in Fälle zerlegen", "70 % üben (90 % bestehen), 30 % nicht (50 % bestehen)".replace("%", r"\%"), "0,63 + 0,15 = 0,78")])

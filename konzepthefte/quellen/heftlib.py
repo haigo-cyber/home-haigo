@@ -86,7 +86,7 @@ def rueckseite(H):
 \niveau{1} & Basis & für Kinder, die das Konzept mit Bildern aufbauen\\
 \niveau{2} & Standard & Trainieren ohne Bild, Brücken zum Fachunterricht\\
 \niveau{3} & Plus & Begründen, Knobeln, Verallgemeinern\\
-""" + (r"\niveau{4} & Extended & das Konzept bis zu den Themen der Oberstufe\\" if H.N == 4 else "") + r"""\end{tabular}\par\vspace{1cm}
+""" + (r"\niveau{4} & Extended & das Konzept von Klasse 1 bis zur Oberstufe\\" if H.N == 4 else "") + r"""\end{tabular}\par\vspace{1cm}
 \qrcode[height=3cm]{""" + url().replace("#", r"\#") + r"""}\par\smallskip{\footnotesize\texttt{""" + url().replace("https://", "").replace("#", r"\#") + r"""}}
 \end{center}
 """

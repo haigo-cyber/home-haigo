@@ -1,10 +1,24 @@
-# Rahmen für die Extended-Hefte (Niveau 4): ein Konzept in sieben Etappen, von der Grundidee bis zur Oberstufe
+# Rahmen für die Extended-Hefte (Niveau 4): ein Konzept in neun oder zehn Etappen, von Klasse 1 bis zur Oberstufe
 import os, pickle
 os.environ["LEVEL"] = "4"
 from heftlib import *
 from math import exp, log, sqrt, pi, sin, cos, comb
 
-STUFE = {"G": "Grundlage", "M": "Mittelstufe", "O": "Oberstufe"}
+STUFE = {"1": "Klasse 1/2", "3": "Klasse 3/4", "5": "Klasse 5/6", "7": "Klasse 7/8", "9": "Klasse 9/10", "O": "Oberstufe"}  # Richtwerte
+PPC = []  # Rechnungen aus pp(), et() übernimmt sie in die Prüfung
+
+
+def pp(text, aufg, n=3):
+    """Päckchen in n Spalten. Lösung steht in geschweiften Klammern: "7 + {3} = 10". Gleichungen ohne Einheiten werden mitgeprüft."""
+    z, l = [], []
+    for i, a in enumerate(aufg):
+        lab = "abcdefgh"[i] + ")~"
+        z.append(r"\makebox[%.3f\linewidth][l]{%s}" % (0.99 / n, lab + re.sub(r"\{([^{}]*)\}", lambda q: r"\luecke[%.1fcm]" % (1.0 + 0.12 * max(0, len(q.group(1)) - 2)), a)))
+        l.append(lab + ", ".join(re.findall(r"\{([^{}]*)\}", a)))
+        t = re.sub(r"[{}]", "", a).replace("·", "*").replace(" : ", "/").replace("−", "-").replace(",", ".")
+        if "=" in t and re.fullmatch(r"[\d\s=+\-*/.]+", t): PPC.append(t)
+    zeilen = [r"\hfill ".join(z[i:i + n]) for i in range(0, len(z), n)]
+    return (text + "".join(r"\par\vspace{2.5mm}\noindent " + q for q in zeilen) + r"\par\vspace{2.5mm}", "; ".join(l), 0)
 
 
 def m(s):
@@ -22,7 +36,7 @@ def m(s):
     return re.sub(r"(?<![^\\]\\)\$([^$]+)\$", f, s)
 
 
-LEER = r"\rule{0pt}{5mm}\hspace{9mm}"  # Platz zum Hineinschreiben
+LEER = r"\rule{0pt}{5mm}\hspace{9mm}{}"  # Platz zum Hineinschreiben
 def _z(z): return r"\\".join(str(q) if str(q).strip("\\ ") else LEER for q in z)
 def V(*z): return r"$\begin{pmatrix}" + _z(z) + r"\end{pmatrix}$"
 def v(*z): return r"\begin{pmatrix}" + _z(z) + r"\end{pmatrix}"
@@ -32,6 +46,7 @@ RESTKARO = r"""
 \renewcommand{\kfeld}[1]{\par\noindent\begin{tikzpicture}\draw[black!42,line width=0.35pt,step=5mm] (0,0) grid ({floor((\linewidth+1pt)/0.5cm)*0.5cm-0.5cm},#1cm);\draw[black!65,line width=0.6pt] (0,0) rectangle ({floor((\linewidth+1pt)/0.5cm)*0.5cm-0.5cm},#1cm);\end{tikzpicture}\par}
 \newsavebox{\abox}\newlength{\abh}\newlength{\frei}
 \newcommand{\weit}{\normallineskiplimit=3pt \normallineskip=5pt \fontsize{13}{18}\selectfont}
+\newcommand{\kind}{\normallineskiplimit=3pt \normallineskip=5pt \fontsize{14.4}{21}\selectfont}
 \newcommand{\eng}{\normallineskiplimit=0pt \normallineskip=1pt \fontsize{13}{18}\selectfont}
 \newcommand{\messen}{\par\penalty10000\ifdim\pagegoal=\maxdimen \setlength{\frei}{\textheight}\else\setlength{\frei}{\dimexpr\pagegoal-\pagetotal\relax}\fi}
 % \aufgabe{Text}{Karohöhe in cm, 0 = keine}: Karos schrumpfen bis 3 cm, damit die Seite voll wird; sonst neue Seite
@@ -47,25 +62,30 @@ RESTKARO = r"""
 """
 
 
+def gross(bild, f=1.9): return r"\scalebox{%s}{%s}" % (f, bild)
+
+
 class Ext(Heft):
     def __init__(s, nr, key, titel, untertitel, bild, zeile, ziel, idee):
         super().__init__(nr, key, 4, titel, untertitel, m(bild), zeile)
         s.P[0] = s.P[0].replace(r"\begin{document}", RESTKARO + r"\begin{document}")
         s.wege, s.checks, s.idee, s.check_zeilen = [], [], idee, []
         s.lehrer(m(r"\textbf{Ziel.} " + ziel + r"""\par\smallskip
-\textbf{Aufbau.} Sieben Etappen führen vom Kern des Konzepts (Grundlage) über die Mittelstufe bis zur Oberstufe. Jede Etappe hat eine Erklärung mit Bild, ein Beispiel mit Rechenweg, eine geführte Aufgabe (\enquote{Jetzt du}) und Aufgaben zum Üben.\par\smallskip
-\textbf{Einsatz.} Zum Auffrischen beim Übergang in die Oberstufe, als roter Faden neben dem Kurs, für Förder- und Vertiefungsstunden. Wer eine Etappe schon sicher kann, steigt später ein. Welche Etappe im Grund- oder Leistungskurs gebraucht wird, richtet sich nach dem eigenen Lehrplan.\par\smallskip
-\textbf{Hilfsmittel.} Ein Taschenrechner ist nur bei Aufgaben mit gerundeten Ergebnissen (≈) nötig. Zeitbedarf: etwa 7 bis 10 Unterrichtsstunden."""))
+\textbf{Aufbau.} Neun oder zehn Etappen führen von Klasse 1 bis zur Oberstufe. Jede Etappe hat eine Erklärung mit Bild, ein Beispiel mit Rechenweg, eine geführte Aufgabe (\enquote{Jetzt du}) und Aufgaben zum Üben. Die Klassenangaben sind Richtwerte.\par\smallskip
+\textbf{Einsatz.} Als roter Faden durch die ganze Schulzeit. Jedes Kind steigt bei der Etappe ein, die zu ihm passt. Wer in der Oberstufe hängt, geht so weit zurück, bis es wieder sicher ist. In den Etappen für Klasse 1 und 2 liest eine erwachsene Person den Text vor. Welche Etappe im Grund- oder Leistungskurs gebraucht wird, richtet sich nach dem eigenen Lehrplan.\par\smallskip
+\textbf{Hilfsmittel.} Ein Taschenrechner ist nur bei Aufgaben mit gerundeten Ergebnissen (≈) nötig. Zeitbedarf: etwa eine Unterrichtsstunde je Etappe."""))
         s.P.append("@@WEG@@")
 
     def et(s, titel, stufe, kern, text, bild, bsp, du, tasks, merk=None, quer=False, checks=(), rest=15):
         """kern: ein Satz für den Wegweiser; du: (Aufgabe, Lösung); tasks: [(Aufgabe, Lösung, Karohöhe in cm)], letzte Aufgabe füllt die Seite"""
-        gross = lambda q: re.sub(r"(?<!\^\{)(?<!\^\{-)\\frac", r"\\dfrac", q)  # in Hochzahlen klein lassen
-        text, bsp, du = gross(text), gross(bsp), (gross(du[0]), du[1]); tasks = [(gross(t), l, h) for t, l, h in tasks]
+        bruch = lambda q: re.sub(r"(?<!\^\{)(?<!\^\{-)\\frac", r"\\dfrac", q)  # in Hochzahlen klein lassen
+        text, bsp, du = bruch(text), bruch(bsp), (bruch(du[0]), du[1]); tasks = [(bruch(t), l, h) for t, l, h in tasks]
+        s.checks += [(len(s.inh) + 1, c) for c in PPC]; PPC.clear()
+        klein = stufe in "13"
         n = len(s.inh) + 1; lab = "%s%d" % (s.key, n); name = "Etappe %d" % n
         s.inh.append(("%s – %s" % (name, m(titel)), lab)); s.order.append(name); s.cur, s.lab = name, lab
         s.wege.append((n, STUFE[stufe], m(titel), m(kern), lab))
-        s.P.append(r"\weit\label{%s}\schritt{Etappe %d \enspace·\enspace %s}{%s}{\niveau{4}}" % (lab, n, STUFE[stufe], m(titel)))
+        s.P.append((r"\kind" if klein else r"\weit") + r"\label{%s}\schritt{Etappe %d \enspace·\enspace %s}{%s}{\niveau{4}}" % (lab, n, STUFE[stufe], m(titel)))
         s.P.append(m(r"{\large %s}\par\medskip" % kern))
         s.P.append(m(erklaer2(text, bild) if quer else erklaer(text, bild, lw="0.50")))
         s.P.append(m(r"\begin{tcolorbox}[enhanced,colback=white,colframe=flaecheD!70,arc=2mm,boxrule=0.8pt,left=4mm,right=4mm,top=2mm,bottom=2mm]\textbf{\color{flaecheD}Beispiel}\enspace " + bsp + r"\end{tcolorbox}"))
@@ -85,11 +105,11 @@ class Ext(Heft):
         lab = s.key + "sc"; s.inh.append(("Selbstcheck", lab)); s.order.append("Selbstcheck"); s.cur, s.lab = "Selbstcheck", lab
         for i, (k, a, l) in enumerate(zeilen):
             rows.append(m(r"%d & %s & %s & %s & %s \\[1mm]\hline" % (i + 1, k, a.replace(r"\frac", r"\dfrac"), SMILEYS, r"S.\,\pageref{%s}" % s.wege[i][4]))); s.sol("%d)" % (i + 1), m(l))
-        s.P.append(r"\eng\label{%s}\schritt{Zum Schluss}{Selbstcheck}{\niveau{4}}{\large Löse die Prüfaufgabe auf einem Blatt. Kreuze dann an, wie sicher du bist. Noch nicht sicher? Dann geh zurück zur Etappe.}\par\medskip" % lab + r"""{\renewcommand{\arraystretch}{1.5}\begin{tabular}{|c|>{\raggedright\arraybackslash}p{4.6cm}|>{\raggedright\arraybackslash}p{4.6cm}|c|c|}\hline
+        s.P.append(r"\eng\label{%s}\schritt{Zum Schluss}{Selbstcheck}{\niveau{4}}{\large Löse die Prüfaufgabe auf einem Blatt. Kreuze dann an, wie sicher du bist. Noch nicht sicher? Dann geh zurück zur Etappe.}\par\medskip" % lab + r"""{\renewcommand{\arraystretch}{1.5}\begin{tabular}{|c|>{\raggedright\arraybackslash}p{4.5cm}|>{\raggedright\arraybackslash}p{4.6cm}|c|c|}\hline
  & \textbf{Ich kann …} & \textbf{Prüfaufgabe} & \textbf{\small sicher \enspace fast \enspace noch nicht} & \textbf{\small zurück}\\\hline
 """ + "\n".join(rows) + r"\end{tabular}}\newpage")
-        weg = r"""\thispagestyle{info}\section*{\sffamily\color{navy}Der Weg: ein Konzept, sieben Etappen}
-""" + m(s.idee) + r"\par\medskip{\renewcommand{\arraystretch}{1.45}\begin{tabular}{|c|p{2.3cm}|>{\raggedright\arraybackslash}p{11.0cm}|c|}\hline & & \textbf{So taucht das Konzept auf} & \textbf{Seite}\\\hline " + "\n".join(
+        weg = r"""\thispagestyle{info}\section*{\sffamily\color{navy}Der Weg: von Klasse 1 bis zur Oberstufe}
+""" + m(s.idee) + r"\par\medskip{\fontsize{11}{14}\selectfont\renewcommand{\arraystretch}{1.3}\begin{tabular}{|c|p{2.2cm}|>{\raggedright\arraybackslash}p{11.1cm}|c|}\hline & & \textbf{So taucht das Konzept auf} & \textbf{Seite}\\\hline " + "\n".join(
             r"\nummer{%d} & %s & \textbf{%s}\newline %s & \pageref{%s}\\\hline" % w for w in s.wege) + r"\end{tabular}}" + qr_box("Dort kannst du die Grundidee dieses Hefts mit eigenen Zahlen ausprobieren.") + r"\newpage"
         s.P[s.P.index("@@WEG@@")] = weg
         if os.environ.get("PRUEF"): s.pruefen()
@@ -108,7 +128,10 @@ class Ext(Heft):
                   M=lambda *z: sp.Matrix(z), R=sp.Rational, phi=lambda z: 0.5 * (1 + float(sp.erf(z / sp.sqrt(2)))))
         ok = 0
         for n, c in s.checks:
-            try: r = eval(c, ns)
+            try:
+                if re.fullmatch(r"[\d\s=+\-*/.]+", c) and "==" not in c:
+                    w = [sp.nsimplify(sp.sympify(u, rational=True)) for u in c.split("=")]; r = all(u == w[0] for u in w)
+                else: r = eval(c, ns)
             except Exception as e: r = repr(e)
             if r is True or r == True: ok += 1
             else: print("!! FALSCH Heft %s Etappe %d: %s -> %s" % (s.nr, n, c, r), file=sys.stderr)

@@ -2,12 +2,45 @@
 from extlib import *
 def kette(b, n):
     return pic(r"\begin{tikzpicture}[font=\sffamily\bfseries]" + "".join(r"\filldraw[fill=stueckA,draw=black,line width=1pt,rounded corners=1.5pt] (%.2f,0) rectangle ++(0.9,0.9);\node at (%.2f,0.45) {\Large %s};" % (i*1.4, i*1.4+.45, b) + (r"\node at (%.2f,0.45) {\Large ·};" % (i*1.4+1.15) if i < n-1 else "") for i in range(n)) + r"\node[anchor=west] at (%.2f,0.45) {\Large = $%s^{%d}$};\end{tikzpicture}" % (n*1.4-.35, b, n))
-H = Ext(10, "kpo", "Potenzieren", "Gleiche Faktoren kurz geschrieben:\\\\von 2 · 2 · 2 bis zur e-Funktion.",
+H = Ext(10, "kpo", "Potenzieren", "Gleiche Faktoren kurz geschrieben:\\\\vom Verdoppeln bis zur e-Funktion.",
         graph(-3, 3, 0, 8, [(lambda x: 2**x, K1), (lambda x: x*x, K3), (lambda x: 0.5**x, K2)], W=9, H=6, yt=[(2, "2"), (4, "4"), (6, "6"), (8, "8")]),
         "Potenzgesetze \\enspace·\\enspace Funktionen \\enspace·\\enspace Ableiten \\enspace·\\enspace e-Funktion \\enspace·\\enspace Zufall",
-        "Die Jugendlichen führen die Potenz von der Faktorkette bis zu den Funktionen der Oberstufe. Zuerst wird die Hochzahl erweitert (null, negativ, Bruch). Dann wird einmal die Basis zur Variablen (Potenzfunktion) und einmal die Hochzahl (Exponentialfunktion). Beide werden abgeleitet, und am Ende stehen Potenzen in der Wahrscheinlichkeitsrechnung.",
+        "Die Schülerinnen und Schüler führen die Potenz von der Faktorkette bis zu den Funktionen der Oberstufe. Zuerst wird die Hochzahl erweitert (null, negativ, Bruch). Dann wird einmal die Basis zur Variablen (Potenzfunktion) und einmal die Hochzahl (Exponentialfunktion). Beide werden abgeleitet, und am Ende stehen Potenzen in der Wahrscheinlichkeitsrechnung.",
         r"Eine Potenz hat eine \textbf{Basis} und eine \textbf{Hochzahl}. Frage bei jeder Etappe: \textbf{Wo steht die Variable?} In $x^2$ steht sie unten, in $2^x$ oben. Davon hängt ab, wie du weiterrechnest.")
-H.et("Die Faktorkette", "G", "Eine Potenz ist eine kurze Schreibweise für gleiche Faktoren.",
+H.et("Verdoppeln", "1", "Immer noch einmal so viel dazu.",
+     r"Ein Turm wird immer verdoppelt. Du legst noch einmal genauso viel dazu.\par Aus 1 wird 2, aus 2 wird 4, aus 4 wird 8.\par Die Türme wachsen immer schneller.",
+     pic(r"""\begin{tikzpicture}[font=\sffamily\bfseries]\foreach \n/\x in {1/0,2/1.5,4/3,8/4.5} {\foreach \i in {1,...,\n} \filldraw[fill=stueckA,draw=black] (\x,\i*0.45-0.45) rectangle ++(0.8,0.45);\node[below] at (\x+0.4,0) {\n};}\end{tikzpicture}"""),
+     r"$8+8=16$. Der nächste Turm hat 16 Steine.",
+     (r"Verdopple immer weiter: \enspace 1, 2, 4, \luecke[1.1cm] , \luecke[1.1cm] , \luecke[1.1cm]", "8, 16, 32"),
+     [pp("Verdopple.", ["3 + 3 = {6}", "7 + 7 = {14}", "9 + 9 = {18}", "10 + 10 = {20}", "15 + 15 = {30}", "25 + 25 = {50}"], 3),
+      (r"Falte ein Blatt einmal. Es entstehen 2 Felder. Falte noch einmal, dann noch einmal. Wie viele Felder sind es jedes Mal?", "2, 4, 8 Felder", 3),
+      pp("Beginne mit einer anderen Zahl und verdopple immer.", ["3, 6, {12}, {24}", "5, 10, {20}, {40}"], 2),
+      (r"Anna bekommt jeden Tag 2 Murmeln dazu. Ben bekommt am ersten Tag 1 Murmel, danach immer doppelt so viele wie am Tag davor. Wer bekommt am fünften Tag mehr?", "Anna bekommt 2, Ben bekommt 1, 2, 4, 8, 16. Ben bekommt am fünften Tag mehr.", 0)],
+     checks=["8+8==16", "16+16==32", "2**3==8", "2**4==16", "3*2**3==24", "5*2**3==40"])
+H.et("Immer mal 2, immer mal 10", "3", "Bei jedem Schritt wird mit derselben Zahl malgenommen.",
+     r"Immer mal 10: 1, 10, 100, 1000\par Mit jedem Schritt rücken die Ziffern eine Stelle nach links.\par $10\cdot 10\cdot 10=1000$: Das ist ein Würfel aus 1000 kleinen Würfeln.\par Immer mal 2: 1, 2, 4, 8, 16, 32, 64",
+     pic(r"""\begin{tikzpicture}[font=\sffamily\bfseries]\foreach \n/\x in {1/0,10/2,100/4,1000/6} \node[draw,rounded corners=1mm,line width=1pt,minimum height=8mm] (n\n) at (\x,0) {\n};
+\foreach \a/\b in {1/10,10/100,100/1000} \draw[hoeheD,line width=1.2pt,-{Latex}] (n\a.north) to[bend left=45] node[above] {\mal{} 10} (n\b.north);\end{tikzpicture}"""),
+     r"$3\cdot 3\cdot 3$: \enspace $3\cdot 3=9$, \enspace $9\cdot 3=27$. \enspace Nicht verwechseln mit $3+3+3=9$.",
+     (r"Immer mal 3: \enspace 1, 3, 9, \luecke[1.1cm] , \luecke[1.1cm] \qquad\qquad Immer mal 5: \enspace 1, 5, \luecke[1.1cm] , \luecke[1.2cm]", "27, 81; 25, 125"),
+     [pp("Rechne.", ["2 · 2 · 2 = {8}", "4 · 4 · 4 = {64}", "5 · 5 = {25}", "10 · 10 = {100}", "2 · 2 · 2 · 2 = {16}", "10 · 10 · 10 · 10 = {10000}"], 3),
+      pp("Wie viele Kästchen hat das Quadrat?", ["4 lang, 4 hoch: {16}", "7 lang, 7 hoch: {49}", "9 lang, 9 hoch: {81}"], 3),
+      (r"Zeichne die Quadrate mit der Seite 1, 2, 3 und 4 Kästchen. Wie viele Kästchen kommen jedes Mal dazu?", "1, 4, 9, 16; dazu kommen 3, 5, 7", 4),
+      (r"In einem Haus wohnen 3 Katzen. Jede Katze fängt 3 Mäuse. Jede Maus hatte 3 Körner. Wie viele Körner sind das?", "$3\\cdot 3\\cdot 3=27$ Körner", 0)],
+     checks=["3*3*3==27", "9*9==81", "5**3==125", "[k**2-(k-1)**2 for k in (2,3,4)]==[3,5,7]"])
+H.et("Quadrat und Würfel", "5", "Zwei gleiche Faktoren ergeben ein Quadrat, drei gleiche einen Würfel.",
+     r"$5\cdot 5$ schreibst du kurz $5^2$. Lies: 5 hoch 2.\par Das ist die Fläche eines Quadrats mit der Seite 5: 25 Kästchen.\par $5\cdot 5\cdot 5$ schreibst du kurz $5^3$. Das ist das Volumen eines Würfels: 125.",
+     pic(r"""\begin{tikzpicture}[font=\sffamily\small]\draw[step=0.5] (0,0) grid (2.5,2.5);\draw[line width=1pt] (0,0) rectangle (2.5,2.5);\node[below] at (1.25,0) {$5^2=25$};
+\begin{scope}[shift={(4,0)}]\draw[line width=1pt] (0,0) rectangle (1.8,1.8);\draw[line width=1pt] (0,1.8) -- (0.7,2.5) -- (2.5,2.5) -- (1.8,1.8) (2.5,2.5) -- (2.5,0.7) -- (1.8,0);
+\foreach \i in {0.36,0.72,1.08,1.44} {\draw (\i,0) -- (\i,1.8) -- ++(0.7,0.7);\draw (0,\i) -- (1.8,\i) -- ++(0.7,0.7);\draw (\i*0.389,1.8+\i*0.389) -- ++(1.8,0) -- ++(0,-1.8);}\node[below] at (1.1,0) {$5^3=125$};\end{scope}\end{tikzpicture}"""),
+     r"Darum heißen die Flächenmaße cm² und m² und die Raummaße cm³ und m³. \enspace $1$ m² $=100\cdot 100$ cm² $=10\,000$ cm².",
+     (r"$6^2=6\cdot 6=$ \luecke[1.2cm] \qquad $2^3=2\cdot 2\cdot 2=$ \luecke[1.2cm] \qquad $10^3=$ \luecke[1.4cm]", "36; 8; 1000"),
+     [(r"Berechne. \enspace a) $8^2$ \enspace b) $11^2$ \enspace c) $4^3$ \enspace d) $1^3$ \enspace e) $10^5$", r"a) 64; b) 121; c) 64; d) 1; e) $100\,000$", 3),
+      (r"Schreibe als Potenz. \enspace a) $7\cdot 7$ \enspace b) $3\cdot 3\cdot 3\cdot 3$ \enspace c) 144 \enspace d) $1\,000\,000$ (mit der Basis 10)", "a) $7^2$; b) $3^4$; c) $12^2$; d) $10^6$", 3),
+      (r"Ein Quadrat hat 81 cm² Fläche. Wie lang ist eine Seite? Wie groß ist der Umfang?", "9 cm; 36 cm", 3),
+      (r"Mila sagt: $4^2=8$. Welchen Fehler macht sie?", r"Sie rechnet $4\cdot 2$. Richtig ist $4\cdot 4=16$.", 0)],
+     checks=["5**2==25", "5**3==125", "8**2==64", "11**2==121", "4**3==64", "12**2==144", "10**6==1000000", "sqrt(81)==9", "4*9==36"])
+H.et("Die Faktorkette", "7", "Eine Potenz ist eine kurze Schreibweise für gleiche Faktoren.",
      r"$3^4=3\cdot 3\cdot 3\cdot 3=81$\par 3 ist die Basis, 4 die Hochzahl. Sie zählt die Faktoren.\par Nicht verwechseln: $3\cdot 4=12$ und $4^3=64$.\par Vorzeichen: $(-2)^4=16$, aber $-2^4=-16$.",
      kette("3", 4),
      r"Der Würfel mit der Kante 5 cm hat das Volumen $5^3=125$ cm³, die Oberfläche $6\cdot 5^2=150$ cm².",
@@ -16,15 +49,15 @@ H.et("Die Faktorkette", "G", "Eine Potenz ist eine kurze Schreibweise für gleic
       (r"Ein Blatt wird immer wieder halbiert und gestapelt. Wie viele Lagen sind es nach 7 Schritten?", "$2^7=128$", 3),
       (r"Wann ist eine Potenz mit negativer Basis positiv, wann negativ? Begründe mit der Faktorkette.", "Gerade Hochzahl: positiv, weil je zwei Minuszeichen zusammen Plus ergeben. Ungerade Hochzahl: negativ.", 0)],
      checks=["3**4==81", "2**5==32", "(-3)**3==-27", "R(2,3)**3==R(8,27)", "6*25==150"])
-H.et("Potenzgesetze und neue Hochzahlen", "M", "Die Gesetze zählen nur Faktoren. Sie gelten auch für null, negative Zahlen und Brüche.",
+H.et("Potenzgesetze und neue Hochzahlen", "9", "Die Gesetze zählen nur Faktoren. Sie gelten auch für null, negative Zahlen und Brüche.",
      r"$a^m\cdot a^n=a^{m+n}$ \qquad $\dfrac{a^m}{a^n}=a^{m-n}$\par $(a^m)^n=a^{m\cdot n}$ \qquad $(ab)^n=a^nb^n$\par Damit das so bleibt, muss gelten:\par $a^0=1$ \qquad $a^{-n}=\dfrac{1}{a^n}$ \qquad $a^{\frac1n}=\sqrt[n]{a}$",
      stelltafel(["$2^3$", "$2^2$", "$2^1$", "$2^0$", "$2^{-1}$", "$2^{-2}$"], [["8", "4", "2", "1", r"$\frac12$", r"$\frac14$"]], w=0.75) + r"\par\smallskip{\small nach rechts immer : 2}",
      r"$x^{\frac12}\cdot x^{\frac12}=x^1$, also ist $x^{\frac12}=\sqrt x$. \enspace $8^{\frac23}=\left(\sqrt[3]{8}\right)^2=4$",
      (r"$5^7:5^4=5$\,\luecke[0.9cm] $=$ \luecke[1.2cm] \qquad $(x^3)^4=x$\,\luecke[0.9cm] \qquad $4^{-2}=$ \luecke[1.2cm] \qquad $27^{\frac13}=$ \luecke[1cm]", r"$5^3=125$; $x^{12}$; $\frac{1}{16}$; 3"),
      [(r"Vereinfache. \enspace a) $x^5\cdot x^{-2}$ \enspace b) $\dfrac{a^3b^2}{ab^5}$ \enspace c) $(2x^3)^2$ \enspace d) $\sqrt{x}\cdot x$", r"a) $x^3$; b) $\frac{a^2}{b^3}$; c) $4x^6$; d) $x^{\frac32}$", 4),
-      (r"Schreibe als Potenz von $x$. Das brauchst du gleich zum Ableiten. \enspace a) $\dfrac{1}{x^3}$ \enspace b) $\sqrt[3]{x}$ \enspace c) $\dfrac{1}{\sqrt x}$ \enspace d) $\dfrac{x^2+1}{x}$", r"a) $x^{-3}$; b) $x^{\frac13}$; c) $x^{-\frac12}$; d) $x+x^{-1}$", 4),
-      (r"Vereinfache $e^{2x}\cdot e^{3-x}$ und $\dfrac{e^{x}+e^{3x}}{e^x}$.", "$e^{x+3}$; $1+e^{2x}$", 0)],
-     checks=["5**3==125", "R(1,4**2)==R(1,16)", "cbrt(27)==3", "simplify((exp(x)+exp(3*x))/exp(x)-1-exp(2*x))==0", "R(8)**R(2,3)==4"])
+      (r"Schreibe als Potenz von $x$. Das brauchst du später zum Ableiten. \enspace a) $\dfrac{1}{x^3}$ \enspace b) $\sqrt[3]{x}$ \enspace c) $\dfrac{1}{\sqrt x}$ \enspace d) $\dfrac{x^2+1}{x}$", r"a) $x^{-3}$; b) $x^{\frac13}$; c) $x^{-\frac12}$; d) $x+x^{-1}$", 4),
+      (r"Vereinfache $2^{2x}\cdot 2^{3-x}$ und $\dfrac{3^{x}+3^{3x}}{3^x}$.", "$2^{x+3}$; $1+3^{2x}$", 0)],
+     checks=["5**3==125", "R(1,4**2)==R(1,16)", "cbrt(27)==3", "simplify((3**x+3**(3*x))/3**x-1-3**(2*x))==0", "R(8)**R(2,3)==4"])
 H.et("Potenzfunktionen", "O", "Die Variable steht unten. Ob die Hochzahl gerade oder ungerade ist, bestimmt die Form.",
      r"\textbf{Gerade} Hochzahl ($x^2$, $x^4$): achsensymmetrisch, denn $(-x)^2=x^2$.\par \textbf{Ungerade} Hochzahl ($x^3$, $x^5$): punktsymmetrisch, denn $(-x)^3=-x^3$.\par Für große $|x|$ bestimmt der Summand mit der \textbf{höchsten Hochzahl} den Verlauf.",
      graph(-2, 2, -4, 4, [(lambda x: x*x, K1), (lambda x: x**3, K2), (lambda x: x**4, K3)], W=5.2, H=5.2, labs=[(-1.7, 1.8, "$x^2$"), (1.75, 1.9, "$x^3$"), (-1.05, 3.2, "$x^4$")]),
@@ -70,5 +103,14 @@ H.et("Potenzen in der Wahrscheinlichkeit", "O", "Gleiche unabhängige Versuche h
       (r"Eine Impfung wirkt mit 0,8. Berechne für 5 Geimpfte die Wahrscheinlichkeit, dass sie bei genau 4 wirkt und dass sie bei mindestens 4 wirkt.", r"$5\cdot 0,8^4\cdot 0,2=0,4096$; $0,4096+0,32768\approx 0,737$", 5),
       (r"Beim Umstellen von $\left(\frac56\right)^n\le 0,05$ nach $n$ dreht sich das Zeichen um. Warum?", r"Man teilt durch $\ln\frac56$, und das ist negativ.", 0)],
      checks=["ab(log(.05)/log(5/6),16.43,.01)", "ab(.99**50,.605)", "ab(1-.9999**100,.00995,.0001)", "ab(bv(5,.8,4),.4096,1e-6)", "ab(.4096+.8**5,.737,.001)"])
-H.fertig([("Potenzen berechnen", "$(-2)^5$", "−32"), ("Potenzgesetze anwenden", r"$\dfrac{x^2\cdot x^5}{x^{3}}$", "$x^4$"), ("Potenzfunktionen beschreiben", "Symmetrie von $x^3-x$", "punktsymmetrisch zum Ursprung"), ("Potenzen ableiten", r"$f(x)=\frac{1}{x^3}$", r"$-\frac{3}{x^4}$"),
-          ("mit $e$ rechnen", "Ableitung von $4e^{3x}$", "$12e^{3x}$"), ("Hochzahlen berechnen", "$e^{2x}=10$", r"$\frac{\ln 10}{2}\approx 1,15$"), ("Potenzen in der Stochastik nutzen", "4 Würfe, mindestens eine Sechs", r"$1-\left(\frac56\right)^4\approx 0,518$")])
+H.fertig([
+    (r"verdoppeln", r"1, 2, 4, 8, ?", r"16"),
+    (r"immer mit derselben Zahl malnehmen", r"$3\cdot 3\cdot 3\cdot 3$", r"81"),
+    (r"Quadrat- und Kubikzahlen berechnen", r"$9^2$ und $3^3$", r"81 und 27"),
+    ("Potenzen berechnen", "$(-2)^5$", "−32"),
+    ("Potenzgesetze anwenden", r"$\dfrac{x^2\cdot x^5}{x^{3}}$", "$x^4$"),
+    ("Potenzfunktionen beschreiben", "Symmetrie von $x^3-x$", "punktsymmetrisch zum Ursprung"),
+    ("Potenzen ableiten", r"$f(x)=\frac{1}{x^3}$", r"$-\frac{3}{x^4}$"),
+    ("mit $e$ rechnen", "Ableitung von $4e^{3x}$", "$12e^{3x}$"),
+    ("Hochzahlen berechnen", "$e^{2x}=10$", r"$\frac{\ln 10}{2}\approx 1,15$"),
+    ("Potenzen in der Stochastik nutzen", "4 Würfe, mindestens eine Sechs", r"$1-\left(\frac56\right)^4\approx 0,518$")])

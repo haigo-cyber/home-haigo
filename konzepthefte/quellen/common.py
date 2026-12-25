@@ -73,7 +73,7 @@ def mb(s):
     """Formeln nicht umbrechen: jede Teilrechnung in \\mbox"""
     out = []
     for p in s.split("; "):
-        out.append(", ".join((r"\mbox{%s}" % q) if len(q) < 45 else q for q in p.split(", ")))
+        out.append(", ".join((r"\mbox{%s}" % q) if len(q) < 45 and len(re.findall(r"(?<!\\)\b[A-Za-zÄÖÜäöüß]{3,}", q)) < 3 else q for q in p.split(", ")))
     return "; ".join(out)
 
 # ---------------------------------------------------------------- Bilder
@@ -168,7 +168,7 @@ def table(rows, dec=False, blank_rows=0, total=None, p=2):
     return r"\adjustbox{max width=\linewidth}{" + "\n".join(t) + "}"
 
 def kontrolle(vals, seed=0):
-    v = list(vals); random.Random(seed).shuffle(v)
+    v = [brueche(str(x)) for x in vals]; random.Random(seed).shuffle(v)
     return r"\par\vfill{\small\begin{tcolorbox}[enhanced,colback=white,colframe=black!45,boxrule=0.5pt,arc=1.5mm,left=3mm,top=1mm,bottom=1mm]\textbf{Selbstkontrolle:} Diese Ergebnisse kommen auf der Seite vor:\hspace{1.2em}%s\end{tcolorbox}}" % r"\hspace{1.6em plus 0.4em}\allowbreak ".join(r"\mbox{%s}" % x for x in v)
 
 def zwei(cells, gap="6mm"):
@@ -200,6 +200,7 @@ def preamble(niveau, heftname, titel):
 \DeclareUnicodeCharacter{2265}{\ensuremath{\geq}}
 \DeclareUnicodeCharacter{2264}{\ensuremath{\leq}}
 \DeclareUnicodeCharacter{2260}{\ensuremath{\neq}}
+\AtBeginDocument{\renewcommand{\neq}{\mathrel{\ooalign{$=$\cr\hfil\raisebox{0.32ex}{\scalebox{0.75}[0.8]{/}}\kern0.1em\hfil\cr}}}\let\ne\neq}
 \DeclareUnicodeCharacter{25A1}{\luecke[0.8cm]}
 \DeclareUnicodeCharacter{00B2}{\textsuperscript{2}}
 \DeclareUnicodeCharacter{221A}{\ensuremath{\surd}}
@@ -207,7 +208,9 @@ def preamble(niveau, heftname, titel):
 \usepackage{graphicx}
 \usepackage[default]{sourcesanspro}
 \usepackage[a4paper,top=24mm,bottom=25mm,left=22mm,right=18mm,headsep=6mm,footskip=12mm,headheight=16pt]{geometry}
-\usepackage{tikz}
+""" + (r"""\AtBeginDocument{\normallineskiplimit=1pt \normallineskip=1.8pt \lineskiplimit=1pt \lineskip=1.8pt }
+""" if NR() != "1" else "") + r"""""" + (r"""\AtBeginDocument{\count255=`a \loop \mathcode\count255=\numexpr28672+\count255\relax \ifnum\count255<`z \advance\count255 by1 \repeat}
+""" if niveau < 4 else "") + r"""\usepackage{tikz}
 \usetikzlibrary{calc,patterns,arrows.meta}
 \usepackage[most]{tcolorbox}
 \usepackage{qrcode}
@@ -245,9 +248,9 @@ def preamble(niveau, heftname, titel):
 \newcommand{\mal}{\,·\,}
 \providecommand{\enquote}[1]{„#1“}
 \newcommand{\luecke}[1][1.4cm]{\tikz[baseline=-0.8ex]\draw[black!80,rounded corners=1.5pt,line width=0.7pt] (0,-0.36) rectangle (#1,0.52);}
-\newcommand{\kfeld}[1]{\par\noindent\begin{tikzpicture}\draw[black!42,line width=0.35pt,step=5mm] (0,0) grid ({floor((\linewidth)/0.5cm)*0.5cm},#1cm);\draw[black!65,line width=0.6pt] (0,0) rectangle ({floor((\linewidth-2pt)/0.5cm)*0.5cm},#1cm);\end{tikzpicture}\par}
+\newcommand{\kfeld}[1]{\par\noindent\begin{tikzpicture}\draw[black!42,line width=0.35pt,step=5mm] (0,0) grid ({floor((\linewidth-1pt)/0.5cm)*0.5cm},#1cm);\draw[black!65,line width=0.6pt] (0,0) rectangle ({floor((\linewidth-1pt)/0.5cm)*0.5cm},#1cm);\end{tikzpicture}\par}
 \newcommand{\linie}{\leavevmode\leaders\hbox to 1pt{\rule[-0.5ex]{1pt}{0.4pt}}\hfill\kern0pt}
-\newcommand{\niveau}[2][4]{\tikz[baseline=-0.6ex]{\foreach \i in {""" + ("1,2,3,4" if niveau == 4 else "1,2,3") + r"""}{\pgfmathparse{\i<=#2?1:0}\ifnum\pgfmathresult=1 \fill[navy] (\i*#1*0.09,0) circle (#1*0.035);\else \draw[navy,line width=0.6pt] (\i*#1*0.09,0) circle (#1*0.035);\fi}}}
+\newcommand{\niveau}[2][4]{\ifnum#2>3 \def\nl{1,2,3,4}\else\def\nl{1,2,3}\fi\tikz[baseline=-0.6ex]{\foreach \i in \nl{\pgfmathparse{\i<=#2?1:0}\ifnum\pgfmathresult=1 \fill[navy] (\i*#1*0.09,0) circle (#1*0.035);\else \draw[navy,line width=0.6pt] (\i*#1*0.09,0) circle (#1*0.035);\fi}}}
 """ + LOGO + r"""
 % Seitenstile: Aufgabenseiten mit Name/Klasse/Datum, Infoseiten ohne
 \newcommand{\fusszeile}{\fancyfoot[L]{\small\color{black!65}""" + FUSS + r"""}\fancyfoot[R]{\small\color{black!65}Seite \thepage}}
@@ -317,24 +320,29 @@ Autor und Herausgeber: Heiko Seiffert\par
 \textbf{© """ + JAHR + r""" Heiko Seiffert, Seifferts Unterrichtsmedien.} Alle Rechte vorbehalten.\par
 """ + LIZENZ[AUS] + r"""\par
 \textbf{Externe Links:} Der QR-Code führt zu den Seifferts Mathe-Werkzeugen, einer frei zugänglichen Web-Anwendung ohne Anmeldung. Für Inhalte externer Seiten übernimmt der Herausgeber keine Haftung. Stand des Links: """ + JAHR + r""".\par
-\textbf{Die Konzepthefte zu jedem Konzept gibt es in """ + ("vier" if heftname == "Extended" else "drei") + r""" Niveaus:}\par
+\textbf{Die Konzepthefte zu jedem Konzept gibt es in vier Niveaus:}\par
 \begin{tabular}{@{}l@{\quad}l@{\quad}p{10.2cm}@{}}
 \niveau{1} & Basis & Verstehen mit Bild, Üben mit Bild, """ + ("Legematerial" if NR() == "1" else "Selbstcheck") + r"""\\
 \niveau{2} & Standard & Trainieren ohne Bild, Brücken zum Fachunterricht\\
 \niveau{3} & Plus & Begründen, Knobeln, Verallgemeinern\\
-""" + (r"\niveau{4} & Extended & Das Konzept von Klasse 1 bis zur Oberstufe\\" if heftname == "Extended" else "") + r"""
+\niveau{4} & Extended & Das Konzept von Klasse 1 bis zur Oberstufe\\
 \end{tabular}
 """ + extra + r"""
 \newpage
 """
 
+KNAPP = {"2 Basis", "3 Basis", "2 Standard", "3 Standard", "7 Standard", "9 Standard", "4 Extended", "5 Extended", "7 Extended", "8 Extended", "2 Grundkonzepte"}   # Lösungen enger gesetzt, sonst bliebe eine fast leere Seite
 def loesungen(sections, heftname, spalten=1):
     """sections: [(Überschrift, [(label, Aufgabentext, Lösungstext)])] – eine Aufgabe pro Zeile, Seitenverweis"""
     t = [r"\newpage\pagestyle{info}\thispagestyle{info}\section*{\sffamily\Huge\color{navy}Lösungen}\label{loesungen}"]
-    t.append(r"{\fontsize{11}{14.5}\selectfont" if spalten == 1 else r"{\fontsize{10}{13}\selectfont\begin{multicols}{2}\raggedright")
+    t.append(r"{\fontsize{11}{14.5}\selectfont" if spalten == 1 else r"{\fontsize{10}{13}\selectfont\setlength{\parskip}{2.5pt}\begin{multicols}{2}\raggedcolumns\raggedright\lineskiplimit=1.5pt\lineskip=2.5pt ")
+    knapp = NR() + " " + heftname in KNAPP
+    if knapp: t.append(r"\setlength{\parskip}{0.8pt}\lineskip=2pt\lineskiplimit=1pt ")
     for head, items in sections:
+        if knapp: t.append(r"\vspace{-4mm}")
         t.append(r"\subsection*{\sffamily\color{navy}%s}" % head)
-        for lab, a, s in items:
+        for lab, a, s in nummern(items):
+            a, s = loesungstext(a), loesungstext(s)
             ref = (r"S.\,\pageref{%s} \enspace " % lab) if lab else ""
             t.append(r"\par\noindent\hangindent=8mm{\color{black!65}%s}\textbf{%s}\enspace %s" % (ref, a, mb(s)))
     t.append(r"}" if spalten == 1 else r"\end{multicols}}")
@@ -342,7 +350,10 @@ def loesungen(sections, heftname, spalten=1):
 
 def ende(): return r"\end{document}" + "\n"
 
+QR = re.compile(r"\\qrcode\[[^\]]*\]\{[^}]*\}")
 def build(path, parts):
+    # der Zeilenabstand für Brüche würde die Reihen des QR-Codes auseinanderziehen
+    parts = [QR.sub(lambda m: r"{\lineskip=0pt \lineskiplimit=0pt \normallineskip=0pt \normallineskiplimit=0pt " + m.group(0) + "}", p) for p in parts]
     path = path[:-4] + SUFFIX + ".tex"
     tex = "\n".join(parts)
     tex = re.sub(r"\\mal(?=[A-Za-z])", r"\\mal{}", tex)
@@ -351,6 +362,61 @@ def build(path, parts):
     tex = re.sub(r"(?<=\S) (=|≈) (?=\S)", r"~\1\\penalty200\\ ", tex)
     tex = re.sub(r"(?<=\S) (\+|−|\$-\$|\\mal|<|>) (?=\S)", r"~\1~", tex)
     open(path, "w", encoding="utf-8").write(tex)
+
+def lesbar(s):
+    """Brüche groß setzen (nicht in Hochzahlen), Zahl und Einheit nicht trennen, drei Punkte immer unten."""
+    s = re.sub(r"(?<!\^\{)(?<!\^\{-)\\t?frac(?![a-z])", r"\\dfrac", s)
+    s = re.sub(r"\\begin\{tikzpicture\}.*?\\end\{tikzpicture\}", lambda q: q.group(0).replace(r"\dfrac", r"\frac") if "child" in q.group(0) else q.group(0), s, flags=re.S)  # Bäume: kleine Brüche an den Ästen
+    s = s.replace(r"\dots", r"\ldots").replace(r"\mal{} ", r"\mal{}~")
+    return re.sub(r"(?:(?<=\d)|(?<=\d\$)) (?=(?:€|(?:cm|mm|dm|km|m|kg|mg|g|t|ct|h|min|s|Uhr|Minuten|Stunden|Sekunden|Euro|Liter|Grad)(?:\b|[²³])))", "~", s)
+
+BRUCH = re.compile(r"(?<![\w/,.}])(\d+)/(\d+)(?![\w/])")
+MATHE = re.compile(r"(\$[^$]*\$|\\\(.*?\\\))", re.S)
+def ohne_mathe(f, s): return "".join(t if i % 2 else f(t) for i, t in enumerate(MATHE.split(s)))
+def brueche(s): return ohne_mathe(lambda t: BRUCH.sub(r"\\(\\dfrac{\1}{\2}\\)", t), s)
+def loesungstext(s):
+    """Lösungen: a/b als Bruch, Wurzeln mit Dach, keine Schreibkästchen"""
+    s = brueche(s)
+    s = re.sub(r"√\(([^()]*)\)", lambda m: r"\(\sqrt{%s}\)" % m.group(1).replace(" ", "").replace("²", "^2").replace("−", "-"), s)
+    s = re.sub(r"√(\d+|[a-z])(?:,(\d+))?", lambda m: r"\(\sqrt{%s}\)" % (m.group(1) + ("{,}" + m.group(2) if m.group(2) else "")), s)
+    s = re.sub(r"\\luecke(\[[^\]]*\])?(\{\})?", "?", s).replace("□", "?")
+    s = re.sub(r"\| ?([−:·+]) ?(?=[\d(])", r"|~\1~", s)
+    s = re.sub(r"(?<=[\d,)]) ([·:]) (?=[\d(])", r"~\1~", s)
+    return lesbar(s)
+
+def nummern(items):
+    aus, lauf = [], []
+    for it in items:   # je Seite getrennt
+        if lauf and it[0] != lauf[-1][0]: aus += _nummern(lauf); lauf = []
+        lauf.append(it)
+    return aus + (_nummern(lauf) if lauf else [])
+def _kopf(lab, a, t):
+    """Nummer mit Aufgabentext: Text weglassen, wenn er Schreibkästchen hat oder in der Lösung ohnehin steht"""
+    m = re.match(r"(\\aufg\{[^}]*\})\s*(.+)", a, re.S)
+    if not m: return lab, a, t
+    rest = m.group(2)
+    glatt = lambda x: re.sub(r"[\s~{}$\\,]|penalty200|mbox|textbf", "", x)
+    if "luecke" in rest or "□" in rest or "framebox" in rest or "boxed" in rest or "\\K" in rest or "raisebox" in rest or glatt(t).startswith(glatt(rest)): return lab, m.group(1), t
+    return lab, a, t
+def _nummern(items):
+    """Lösungsnummern: stehen in einem Abschnitt mehrere Aufgaben mit a), b), …, bekommt jede die Aufgabennummer davor (1a, 2a)."""
+    items = [_kopf(*it) for it in items]
+    nackt = [re.sub(r"\\aufg\{([^}]*)\}.*", r"\1", a, flags=re.S).strip() for _, a, _ in items]
+    bst = [re.fullmatch(r"([a-z])\)", n) for n in nackt]
+    vor = ""; doppelt = False
+    for m in bst:
+        if m: doppelt |= bool(vor) and m.group(1) <= vor; vor = m.group(1)
+    zahl = any(re.fullmatch(r"\d+\)", n) for n in nackt)
+    if not (doppelt or zahl) or not any(bst): return items
+    out = []; nr = 0; vor = "~"
+    for (lab, a, t), n, m in zip(items, nackt, bst):
+        z = re.fullmatch(r"(\d+)\)", n)
+        if z: nr = int(z.group(1)); vor = "~"; out.append((lab, a, t))
+        elif m:
+            if m.group(1) <= vor or vor == "~": nr += 1
+            vor = m.group(1); out.append((lab, r"\aufg{%d%s)}" % (nr, vor) + a[a.index("}") + 1:] if "}" in a else r"\aufg{%d%s)}" % (nr, vor), t))
+        else: out.append((lab, a, t))
+    return out
 
 PAD = int(os.environ.get("PAD", "0"))
 def notizen(n=None):

@@ -29,13 +29,13 @@ Punkt A: \enspace 4 nach rechts, dann 3 nach oben.\par
 Ich schreibe \textbf{A(4|3)}. Die erste Zahl ist immer x.""", koord(0, 6, 0, 4, u=0.9, pts=[(4, 3, "A")], steps=[(0, 0, 4, 3)]), lw="0.5"))
     H.add(merke("Erst nach rechts, dann nach oben. Die erste Zahl sagt rechts, die zweite Zahl sagt oben."))
     pts = [(2, 3, "B"), (5, 1, "C"), (1, 4, "D"), (6, 2, "E")]
-    H.add(jetztdu("Lies die Punkte ab. Schreibe erst den Weg, dann die Koordinaten.", [row(koord(0, 7, 0, 5, u=0.85, pts=[(x, y, n) for x, y, n in pts]), r"\par\smallskip ".join(r"%s: %s nach rechts, %s nach oben: %s(%s|%s)" % (n, lz(0.6), lz(0.6), n, lz(0.6), lz(0.6)) for x, y, n in pts), "0.45")], "4mm", spalten=1), r"\newpage")
+    H.add(jetztdu("Lies die Punkte ab. Schreibe erst den Weg, dann die Koordinaten.", [row(koord(0, 7, 0, 5, u=0.85, pts=[(x, y, n) for x, y, n in pts]), r"\par\smallskip ".join(r"%s: %s nach rechts, %s nach oben\par\smallskip\hspace*{5mm} %s(%s|%s)" % (n, lz(0.6), lz(0.6), n, lz(0.6), lz(0.6)) for x, y, n in pts), "0.45")], "4mm", spalten=1), r"\newpage")
     for x, y, n in pts: H.sol(n, P(n, x, y))
     H.add()
     U = [[(3, 2, "A"), (1, 5, "B"), (6, 4, "C")], [(0, 3, "D"), (4, 0, "E"), (5, 5, "F")]]
     cells = []
     for k, ps in enumerate(U):
-        cells.append(A(k, row(koord(0, 6, 0, 5, u=0.8, pts=ps), r"\par\smallskip ".join(r"%s(%s|%s)" % (n, lz(0.7), lz(0.7)) for x, y, n in ps), "0.5")))
+        cells.append(A(k, r"\par " + row(koord(0, 6, 0, 5, u=0.8, pts=ps), r"\par\smallskip ".join(r"%s(%s|%s)" % (n, lz(0.7), lz(0.7)) for x, y, n in ps), "0.5")))
         H.sol(A(k, ""), ", ".join(P(n, x, y) for x, y, n in ps))
     cells.append(A(2, r"Achtung: Warum sind (2|5) und (5|2) verschiedene Punkte?" + antwort(1)))
     H.sol(A(2, ""), "(2|5): 2 nach rechts, 5 nach oben. (5|2): 5 nach rechts, 2 nach oben. Die Reihenfolge zählt.")
@@ -59,7 +59,8 @@ A(1|1) wird verschoben nach \textbf{A$'$(4|2)}.\par\medskip
 Rechnen: \enspace x: 1 + 3 = 4, \enspace y: 1 + 1 = 2.""", koord(0, 6, 0, 4, u=0.9, pts=[(1, 1, "A"), (4, 2, "A$'$")], vec=[(1, 1, 4, 2, "")], steps=[(1, 1, 3, 1)]), lw="0.5"))
     H.add(merke("Ein Pfeil (Vektor) ist eine Anweisung: so weit nach rechts, so weit nach oben. Jeder Punkt wird gleich verschoben."))
     H.add(erklaer(r"""\textbf{So schreibt man den Pfeil:} Die obere Zahl sagt, wie weit nach rechts. Die untere Zahl sagt, wie weit nach oben.\par\smallskip
-3 nach rechts, 1 nach oben: \enspace """ + V(3, 1) + r""" \qquad Nach links oder nach unten bekommt die Zahl ein Minus: """ + V(-2, -1)))
+3 nach rechts, 1 nach oben: \enspace """ + V(3, 1) + r"""\par\smallskip
+Nach links oder nach unten bekommt die Zahl ein Minus.\par 2 nach links, 1 nach unten: \enspace """ + V(-2, -1)))
     J = [((2, 1), (3, 2), "B"), ((0, 3), (4, 1), "C"), ((5, 0), (1, 3), "D")]
     cells = []
     for i, ((x, y), (a, b), n) in enumerate(J):
@@ -79,7 +80,7 @@ Ein einziger Pfeil schafft dasselbe: 4 nach rechts, 3 nach oben.""", koord(0, 5,
     J = [((2, 1), (3, 2)), ((4, 0), (1, 3)), ((1, 2), (2, 2)), ((3, 3), (2, 1))]
     cells = []
     for i, ((a, b), (c, d)) in enumerate(J):
-        cells.append(M(A(i, r"%d nach rechts, %d nach oben \enspace und \enspace %d nach rechts, %d nach oben\par\smallskip zusammen: %s nach rechts, %s nach oben" % (a, b, c, d, lz(0.7), lz(0.7)))))
+        cells.append(M(A(i, r"\par Pfeil 1: \enspace %d nach rechts, %d nach oben\par Pfeil 2: \enspace %d nach rechts, %d nach oben\par\smallskip zusammen: \enspace %s rechts, %s hoch" % (a, b, c, d, lz(0.7), lz(0.7)))))
         H.sol(A(i, ""), "%d nach rechts, %d nach oben" % (a + c, b + d))
     H.add(jetztdu("Welcher eine Pfeil ersetzt beide?", cells, "6mm"), r"\newpage")
     cells = [A(0, r"Zeichne vom Ursprung: erst 2 rechts, 3 hoch; dann 4 rechts, 1 hoch. Zeichne gestrichelt den einen Pfeil, der beides ersetzt.\par\smallskip " + koord(0, 7, 0, 5, u=0.85) + r"\par\smallskip Ein Pfeil: %s nach rechts, %s nach oben" % (lz(0.7), lz(0.7))),
@@ -117,6 +118,7 @@ def standard():
     H.add(r"\par\vspace{5mm}\aufg{2}Trage ein: G(2|$-$4), H($-$3|3), I($-$1|$-$1), J(4|0). In welchem Viertel (Quadrant) liegt jeder Punkt?\par\smallskip" + koord(-6, 5, -5, 4, u=0.62) + antwort(1) + r"\newpage")
     H.sol("2)", "G: unten rechts (IV), H: oben links (II), I: unten links (III), J: auf der x-Achse")
 
+    H.einstieg("weg")
     H.kopf(2, "Verschieben mit Vektoren", "Zu jeder Koordinate wird die passende Vektorzahl addiert.")
     T2 = [((2, 5), (3, -1)), ((-4, 2), (5, 3)), ((1, -3), (-2, 4)), ((0, 0), (-3, -2)), ((-2, -2), (2, 2)), ((3.5, 1), (-1.5, 2.5))]
     cells = []
@@ -131,6 +133,8 @@ def standard():
         H.sol(A(i, ""), V(x2 - x1, y2 - y1))
     H.add(r"\par\vspace{6mm}\aufg{2}Welcher Vektor führt von A nach B? Rechne Ende minus Anfang.\par\medskip" + zellen(cells, "7mm") + r"\newpage")
 
+    import langsam; leer = langsam.V("", "")
+    H.einstieg("rechnen", (r"a) %s + %s = %s \qquad b) 2 \mal %s = %s \qquad c) Rückweg zu %s: \enspace %s" % (V(2, 5), V(3, -1), leer, V(4, -3), leer, V(4, -3), leer), "a) %s; b) %s; c) %s" % (V(5, 4), V(8, -6), V(-4, 3))))
     H.kopf(3, "Vektoren addieren und umkehren", "Addieren: x-Zahlen addieren, y-Zahlen addieren. Der Gegenvektor zeigt genau zurück.")
     T3 = [((2, 1), (1, 3)), ((4, -2), (-1, 5)), ((-3, 2), (-2, -4)), ((0, 5), (3, -5)), ((1.5, 2), (2.5, -0.5)), ((-6, 1), (6, -1))]
     cells = []
@@ -154,9 +158,9 @@ def standard():
     H.sol("2)", "y wechselt das Vorzeichen, x bleibt: Der Punkt springt gleich weit auf die andere Seite der x-Achse.")
 
     H.kopf("A", "Steigung und Geraden", "Auf einer Geraden passt überall dasselbe Steigungsdreieck. Seine Seiten entsprechen dem Vektor von einem Punkt zum nächsten.", art="Brücke")
-    H.add(erklaer(r"""\textbf{y = 2x + 1}: 1 nach rechts, 2 nach oben. Steigung m = 2 : 1 = 2.\par
+    H.add(erklaer(r"""\textbf{y = 2x + 1}: 1 nach rechts, 2 nach oben. \par Steigung m = 2 : 1 = 2.\par
 Die Gerade schneidet die y-Achse bei 1.\par\smallskip
-Steigung aus zwei Punkten: m = (y\textsubscript{2} $-$ y\textsubscript{1}) : (x\textsubscript{2} $-$ x\textsubscript{1})""", koord(-1, 3, -1, 6, u=0.75, curve=(lambda t: 2 * t + 1, "breiteD"), steps=[(1, 3, 1, 2)]), lw="0.58"))
+Steigung aus zwei Punkten: Höhenunterschied geteilt durch Seitenunterschied, m = (y\textsubscript{2} $-$ y\textsubscript{1}) : (x\textsubscript{2} $-$ x\textsubscript{1})""", koord(-1, 3, -1, 6, u=0.75, curve=(lambda t: 2 * t + 1, "breiteD"), steps=[(1, 3, 1, 2)]).replace(r"max width=\linewidth", r"max width=\linewidth,max height=42mm"), lw="0.62"))
     TA = [((1, 2), (3, 6)), ((0, 5), (2, 1)), ((-2, -1), (2, 1)), ((1, 4), (4, 4))]
     cells = []
     for i, ((x1, y1), (x2, y2)) in enumerate(TA):
@@ -164,7 +168,7 @@ Steigung aus zwei Punkten: m = (y\textsubscript{2} $-$ y\textsubscript{1}) : (x\
         cells.append(M(A(i, r"%s und %s:\par\smallskip Vektor %s, \enspace m = %s" % (P("A", x1, y1), P("B", x2, y2), V(r"\square", r"\square"), lz(1.0)))))
         H.sol(A(i, ""), "%s, m = %s" % (V(x2 - x1, y2 - y1), nz(de(m))))
     H.add(r"\aufg{1}Bestimme den Vektor von A nach B und die Steigung.\par\medskip" + zellen(cells, "7mm"))
-    H.add(r"\par\vspace{5mm}\aufg{2}Zeichne y = $-$x + 4 und y = 0,5x + 1. Wo schneiden sie sich?\par\smallskip" + koord(-1, 6, -1, 5, u=0.6) + antwort(1) + r"\newpage")
+    H.add(r"\par\vspace{5mm}\aufg{2}Zeichne y = $-$x + 4 und y = 0,5x + 1. Wo schneiden sie sich?\par\smallskip" + koord(-1, 6, 0, 5, u=0.6).replace(r"max width=\linewidth", r"max width=\linewidth,max height=52mm") + antwort(1) + r"\newpage")
     H.sol("2)", "−x + 4 = 0,5x + 1: x = 2, y = 2; Schnittpunkt (2|2)")
 
     H.kopf("B", "Länge eines Vektors", "Der Vektor ist die schräge Seite eines rechtwinkligen Dreiecks. Satz des Pythagoras.", art="Brücke")
@@ -180,6 +184,10 @@ Steigung aus zwei Punkten: m = (y\textsubscript{2} $-$ y\textsubscript{1}) : (x\
     H.sol("2)", "Vektor " + V(6, 8) + ", Länge 10")
 
     H.kopf("C", "Mittelpunkt einer Strecke", "Der Mittelpunkt liegt auf halbem Weg: Anfang plus die Hälfte des Vektors.", art="Brücke")
+    H.add(erklaer(r"""\textbf{A(1|2), B(5|4)}\par
+Ganzer Weg von A nach B: \enspace """ + V("5 − 1", "4 − 2") + " = " + V(4, 2) + r"""\par\smallskip
+Halber Weg: \enspace """ + V(2, 1) + r"""\par\smallskip
+Von A aus den halben Weg gehen: 1 + 2 = 3 und 2 + 1 = 3. \enspace \textbf{M(3|3)}""", koord(0, 6, 0, 5, u=0.7, vec=[(1, 2, 5, 4, "")], pts=[(1, 2, "A", "below"), (3, 3, "M", "above"), (5, 4, "B", "above")]), lw="0.58"))
     TC = [((2, 1), (8, 5)), ((-4, 3), (2, -1)), ((0, 0), (5, 7)), ((-3, -6), (-1, 2))]
     cells = []
     for i, ((x1, y1), (x2, y2)) in enumerate(TC):
@@ -200,14 +208,17 @@ def plus():
     T1 = [((1, 1), (5, 2), (6, 5)), ((-2, 0), (3, -1), (4, 3)), ((0, 0), (4, 0), (5, 3))]
     for i, (a, b, c) in enumerate(T1):
         d = (a[0] + c[0] - b[0], a[1] + c[1] - b[1])
-        H.add(r"\aufg{%d}A%s, B%s, C%s. Finde D so, dass ABCD ein Parallelogramm ist.\par\smallskip" % (i + 1, "(%s|%s)" % (nz(a[0]), nz(a[1])), "(%s|%s)" % (nz(b[0]), nz(b[1])), "(%s|%s)" % (nz(c[0]), nz(c[1]))) + koord(-3, 7, -2, 6, u=0.55) + r"\par\smallskip D(%s|%s)" % (lz(0.8), lz(0.8)) + r"\par\vspace{3mm}")
+        H.add(r"\aufg{%d}A%s, B%s, C%s. Finde D so, dass ABCD ein Parallelogramm ist.\par\smallskip" % (i + 1, "(%s|%s)" % (nz(a[0]), nz(a[1])), "(%s|%s)" % (nz(b[0]), nz(b[1])), "(%s|%s)" % (nz(c[0]), nz(c[1]))) + row(koord(-3, 7, -1, 5, u=0.55).replace(r"max width=\linewidth", r"max width=0.86\linewidth"), r"\par\medskip Vektor von B nach C: \enspace %s\par\medskip D(%s|%s)" % (V(r"\square", r"\square"), lz(0.8), lz(0.8)), "0.55") + r"\par\vspace{1mm}")
         H.sol("%d)" % (i + 1), "Verschiebe A um den Vektor von B nach C: D(%s|%s)" % (nz(d[0]), nz(d[1])))
-    H.add(r"\aufg{4}Zu drei Punkten A, B, C gibt es drei verschiedene Parallelogramme. Finde alle drei vierten Ecken für A(0|0), B(4|0), C(1|3).\par\smallskip" + koord(-4, 6, -3, 4, u=0.55) + antwort(1) + r"\newpage")
+    H.weiter(); H.add(r"\aufg{4}Zu drei Punkten A, B, C gibt es drei verschiedene Parallelogramme. Finde alle drei vierten Ecken für A(0|0), B(4|0), C(1|3).\par\smallskip" + koord(-4, 6, -3, 4, u=1.0)+ antwort(1) + r"\newpage")
     H.sol("4)", "(−3|3), (5|3), (3|−3)")
     H.kopf(2, "Vektoren strecken", "2 \\mal{} \\(\\begin{pmatrix}3\\\\1\\end{pmatrix}\\) = \\(\\begin{pmatrix}6\\\\2\\end{pmatrix}\\): doppelt so lang, gleiche Richtung.")
+    H.add(erklaer(r"""Mal 2: Du gehst den Weg zweimal hintereinander.\par\smallskip
+Mal $-$1: Du gehst den Weg zurück. \enspace $-$1 \mal """ + V(3, 1) + " = " + V(-3, -1) + r"""\par\smallskip
+Zwei Vektoren zeigen in dieselbe oder genau in die Gegenrichtung, wenn der eine ein Vielfaches des anderen ist.""", koord(0, 7, 0, 3, u=0.7, vec=[(0, 1, 6, 3, "", True), (0, 0, 3, 1, "")]), lw="0.5"))
     H.add(r"\aufg{1}Berechne 3 \mal %s, \enspace $-$2 \mal %s, \enspace 0,5 \mal %s. Was bedeutet das Minus?" % (V(2, -1), V(1, 4), V(6, 8)) + antwort(2) + r"\par\vspace{3mm}")
     H.sol("1)", V(6, -3) + "; " + V(-2, -8) + "; " + V(3, 4) + ". Minus: Der Vektor zeigt in die Gegenrichtung.")
-    H.add(r"\aufg{2}Liegen A(1|1), B(3|4) und C(7|10) auf einer Geraden? Vergleiche die Vektoren AB und AC.\par\smallskip" + kfeld(2.0) + antwort(1) + r"\par\vspace{3mm}")
+    H.add(r"\aufg{2}Liegen A(1|1), B(3|4) und C(7|10) auf einer Geraden? Vergleiche den Vektor von A nach B mit dem Vektor von A nach C.\par\smallskip" + kfeld(2.0) + antwort(1) + r"\par\vspace{3mm}")
     H.sol("2)", "von A nach B: " + V(2, 3) + ", von A nach C: " + V(6, 9) + " = 3 · " + V(2, 3) + ": ja, auf einer Geraden")
     H.add(r"\aufg{3}Teile die Strecke von A(1|2) nach B(10|8) in drei gleiche Teile. Gib die Teilungspunkte an.\par\smallskip" + kfeld(2.0) + antwort(1) + r"\newpage")
     H.sol("3)", "von A nach B: " + V(9, 6) + ", ein Drittel " + V(3, 2) + ": (4|4) und (7|6)")
@@ -222,6 +233,7 @@ def plus():
     H.sol("2)", "(Gitter bis y = 6; die Parabel geht darüber hinaus.) Vektor " + V(2, 1) + " von (0|0) nach (2|1)")
     H.add(r"\aufg{3}Warum steht bei einer Verschiebung nach rechts ein Minus in der Klammer?" + antwort(2) + r"\newpage")
     H.sol("3)", "Der neue Graph hat bei x = 2 den Wert, den der alte bei x = 0 hatte. Also muss man x − 2 einsetzen.")
+    H.einstieg("raum")
     H.kopf(4, "Vektoren im Raum", "Im Raum kommt eine dritte Achse dazu. Ein Punkt hat drei Koordinaten: P(x|y|z).")
     H.add(erklaer(r"""Ein Würfel mit Kantenlänge 2 steht in der Ecke: Eine Ecke ist (0|0|0), die gegenüberliegende Ecke ist (2|2|2).\par
 Vektoren haben drei Zahlen, z.\,B. \(\begin{pmatrix}2\\0\\1\end{pmatrix}\). Die Länge: $\sqrt{x^2 + y^2 + z^2}$."""))

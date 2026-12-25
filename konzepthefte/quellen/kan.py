@@ -43,10 +43,10 @@ Je mehr Teile, desto \textbf{kleiner} ist jedes Teil.""", streifen(2, 1, W=12, t
         cells.append(M(A(i, r"Zerlege den Streifen in %d gleich große Teile. Schraffiere %s.\par\smallskip " % (n, F(1, n)) + streifen(1, 0, W=6.0))))
         H.sol(A(i, ""), "%d Teile, jeder %s cm breit, einer schraffiert" % (n, de(6 / n)))
     un = pic(r"\begin{tikzpicture}\draw[line width=1pt] (0,0) rectangle (6,0.9); \draw[line width=0.7pt] (1,0) -- (1,0.9) (3.5,0) -- (3.5,0.9) (4.5,0) -- (4.5,0.9); \fill[pattern=north east lines,pattern color=flaecheD!70] (0,0) rectangle (1,0.9);\end{tikzpicture}")
-    cells.append(M(A(4, r"Ist das schraffierte Teil ein Viertel? Kreuze an und begründe.\par\smallskip " + un + r"\par\smallskip ja \enspace nein, weil \linie")))
+    cells.append(M(A(4, r"Ist das schraffierte Teil ein Viertel? Kreuze an und begründe.\par\smallskip " + un + r"\par\smallskip \tikz\draw (0,0) rectangle (0.35,0.35);\ ja \enspace \tikz\draw (0,0) rectangle (0.35,0.35);\ nein, weil \linie")))
     H.sol(A(4, ""), "nein, die 4 Teile sind nicht gleich groß")
-    cells.append(M(A(6, r"Was ist größer: \(\frac{1}{4}\) oder \(\frac{1}{8}\)? Warum?" + antwort(1)), "0.97"))
-    H.sol(A(6, ""), "1/4, weil der Streifen nur in 4 Teile geteilt ist; die Teile sind größer.")
+    cells.append(M(A(5, r"Was ist größer: \(\frac{1}{4}\) oder \(\frac{1}{8}\)? Warum?" + antwort(2))))
+    H.sol(A(5, ""), "1/4, weil der Streifen nur in 4 Teile geteilt ist; die Teile sind größer.")
     ueben(H, 1, "Gleich große Teile", "Miss mit dem Lineal: Der Streifen ist 6 cm lang.", cells, [])
 
     H.kopf(2, "Zähler und Nenner", "")
@@ -69,9 +69,9 @@ Unten der \textbf{Nenner} (4 Teile), oben der \textbf{Zähler} (3 genommen).""",
     ueben(H, 2, "Zähler und Nenner", "a) bis c): Schreibe den Bruch. d) bis f): Schraffiere.", cells, ["1/4", "5/6", "3/8"])
 
     H.kopf(3, "Anteil von einer Menge", "")
-    H.add(erklaer2(r"""\textbf{\(\frac{1}{4}\) von 12 Plättchen}: Ich lege die 12 Plättchen in 4 gleiche Gruppen. Eine Gruppe sind \textbf{3}.\par
+    H.add(erklaer2(r"""\textbf{\(\frac{1}{4}\) von 12 Plättchen}: Ich lege die 12 Plättchen in 4 gleiche Gruppen. Eine Gruppe hat \mbox{\textbf{3} Plättchen}.\par
 \textbf{\(\frac{3}{4}\) von 12}: drei Gruppen, 3 + 3 + 3 = \textbf{9}.""", punkte(4, 3, u=0.6, split=None) + r"\qquad" + streifen(4, 3, W=6, teil="3")))
-    H.add(merke("Ich teile durch den Nenner und nehme mal den Zähler: \\(\\frac{3}{4}\\) von 12 = 12 : 4 \\mal 3 = 9."))
+    H.add(merke("Ich teile durch den Nenner und nehme mal den Zähler: \\(\\frac{3}{4}\\) von 12:\\par 12 : 4 = 3, \\enspace dann 3 \\mal 3 = 9."))
     J = [(3, 1, 15), (4, 3, 20), (5, 2, 10), (6, 5, 18)]
     cells = []
     for i, (n, m, a) in enumerate(J):
@@ -221,7 +221,7 @@ def standard():
     giv = [None, 0, 0, 0, 2, 3, 0, 2]
     rows = []
     for i, r in enumerate(full):
-        rows.append([(x.replace("%", "\\%") if (giv[i] is None or k == giv[i]) else " ") for k, x in enumerate(r)])
+        rows.append([(brueche(x).replace("%", "\\%") if (giv[i] is None or k == giv[i]) else " ") for k, x in enumerate(r)])
     H.add(r"\aufg{1}Fülle die Tabelle aus. Die erste Zeile ist ein Beispiel.\par\medskip" + stelltafel(["Bruch", "Hundertstel (Tausendstel)", "Dezimalzahl", "Prozent"], rows, w=3.4))
     for i, r in enumerate(full[1:]): H.sol("%d. Zeile" % (i + 2), " = ".join(r))
     H.add(r"\newpage")

@@ -88,7 +88,7 @@ Geteilt durch 3 macht mal 3 wieder rückgängig.""", umkehr("4", "\\mal 3", "12"
     H.add(erklaer(r"""\textbf{$\square$ \mal 6 = 42}. Welche Zahl fehlt?\par
 Ich gehe zurück: \textbf{42 : 6 = 7}.\par\medskip
 Probe: 7 \mal 6 = 42. Stimmt!""", umkehr("", "\\mal 6", "42", ": 6", leer=("a",)), lw="0.5"))
-    H.add(merke("Fehlt eine Zahl beim Malnehmen, teile ich. Fehlt beim Teilen die erste Zahl, nehme ich mal (□ : 6 = 7, also 7 \\mal 6). Fehlt die zweite Zahl, teile ich (42 : □ = 6, also 42 : 6)."))
+    H.add(merke("Fehlt eine Zahl beim Malnehmen, teile ich. Fehlt beim Teilen die erste Zahl, nehme ich mal (\\mbox{□ : 6 = 7}, also 7 \\mal 6). Fehlt die zweite Zahl, teile ich (\\mbox{42 : □ = 6}, also 42 : 6)."))
     J = [("*", 5, 35), ("*", 8, 48), (":", 3, 9), (":", 7, 6)]
     cells = []
     for i, (op, b, c) in enumerate(J):
@@ -205,9 +205,9 @@ def standard():
     for i, (st, ops) in enumerate(T3):
         xs = [st]
         for o, v in ops: xs.append(ap(xs[-1], o, v))
-        cells.append(M(A(i, r"x %s ergibt %s\par\smallskip " % (" ".join("%s %s" % (sym[o], de(v)) for o, v in ops), de(xs[-1])) + kfeld(2.0, 7.0) + r"\par\smallskip x = %s" % lz(1.2))))
+        cells.append(M(A(i, r"x \enspace → %s \enspace → \textbf{%s}\par\smallskip " % (r" \enspace → ".join(r"%s\,%s" % (sym[o], de(v)) for o, v in ops), de(xs[-1])) + kfeld(2.0, 7.0) + r"\par\smallskip x = %s" % lz(1.2))))
         H.sol(A(i, ""), "; ".join("%s %s %s = %s" % (de(xs[k + 1]), invt[ops[k][0]], de(ops[k][1]), de(xs[k])) for k in range(len(ops) - 1, -1, -1)))
-    H.add(r"\aufg{1}Welche Zahl x war es? Die Schritte werden von links nach rechts gerechnet.\par\medskip" + zellen(cells, "6mm"))
+    H.add(r"\aufg{1}Welche Zahl x war es? Gehe von links nach rechts, ein Schritt nach dem anderen. Dann gehe rückwärts.\par\medskip" + zellen(cells, "6mm"))
     H.add(kontrolle([de(st) for st, ops in T3], 53), r"\newpage")
 
     H.kopf(4, "Sachaufgaben rückwärts", "Lies die Geschichte. Schreibe die Schritte vorwärts. Dann gehe rückwärts.")
@@ -216,7 +216,7 @@ def standard():
           ("Tom verdoppelt seine Murmeln und verschenkt dann 9. Er hat jetzt 31.", "31 + 9 = 40; 40 : 2 = 20 Murmeln"),
           ("Ein Seil wird in 6 gleiche Stücke geteilt. Von einem Stück schneidet Lea 0,4 m ab. Es bleiben 1,1 m.", "1,1 + 0,4 = 1,5 m; 1,5 · 6 = 9 m")]
     for i, (t, s) in enumerate(T4):
-        H.add(r"\aufg{%d}%s Wie viel war es am Anfang?\par\smallskip Vorwärts: \linie\par\smallskip Rückwärts: \linie\par\smallskip" % (i + 1, t) + antwort(1) + r"\par\vspace{4mm}")
+        H.add(r"\aufg{%d}%s %s\par\smallskip Vorwärts: \linie\par\smallskip Rückwärts: \linie\par\smallskip" % (i + 1, t, ("Wie viel Geld hatte sie am Anfang?", "Wie viele Leute waren am Anfang im Bus?", "Wie viele Murmeln hatte er am Anfang?", "Wie lang war das Seil am Anfang?")[i]) + antwort(1) + r"\par\vspace{4mm}")
         H.sol("%d)" % (i + 1), s)
     H.add(r"\newpage")
 
@@ -245,7 +245,7 @@ Probe: 3 \mal 5 + 2 = 17"""))
     TB = [(64, 8), (121, 11), (169, 13), (0.25, 0.5), (1.44, 1.2), (400, 20)]
     cells = []
     for i, (q, w) in enumerate(TB):
-        cells.append(M(A(i, r"$\sqrt{%s}$ = %s, \enspace denn %s\textsuperscript{2} = %s" % (de(q), lz(1.0), lz(1.0), de(q)))))
+        cells.append(M(A(i, r"$\sqrt{%s}$ = %s, \enspace denn %s\textsuperscript{2} = %s" % (de(q).replace(",", "{,}"), lz(1.0), lz(1.0), de(q)))))
         H.sol(A(i, ""), "√%s = %s, denn %s² = %s" % (de(q), de(w), de(w), de(q)))
     H.add(r"\aufg{1}Ziehe die Wurzel und mache die Probe.\par\medskip" + zellen(cells, "7mm"))
     H.add(r"\par\vspace{6mm}\aufg{2}Ein Quadrat hat 81 cm\textsuperscript{2} Fläche. Wie lang ist eine Seite? Schreibe die Umkehraufgabe." + antwort(1))
@@ -270,9 +270,9 @@ def plus():
     H.add(r"\aufg{4}Bei diesem Trick sagt man das Ergebnis, und der Zauberer nennt sofort die Zahl: mal 5, plus 8, mal 2. Wie rechnet der Zauberer rückwärts?" + antwort(2) + r"\newpage")
     H.sol("4)", "Ergebnis = 10x + 16. Rückwärts: 16 abziehen, durch 10 teilen (Null am Ende streichen).")
     H.kopf(2, "Rückwärtsrätsel", "Gehe von hinten nach vorn. Schreibe jeden Schritt auf.")
-    T2 = [("Ali gibt die Hälfte seiner Murmeln an Bea, dann 3 an Can. Er hat noch 9.", "9 + 3 = 12; 12 · 2 = 24 Murmeln"),
-          ("Eine Zahl wird verdreifacht, um 7 vermindert und halbiert. Es kommt 13 heraus.", "13 · 2 = 26; 26 + 7 = 33; 33 : 3 = 11"),
-          ("Im Korb sind Äpfel. Lea nimmt die Hälfte und einen. Tom nimmt von dem Rest die Hälfte und einen. Es bleibt 1 Apfel.", "(1 + 1) · 2 = 4; (4 + 1) · 2 = 10 Äpfel"),
+    T2 = [("Ali gibt die Hälfte seiner Murmeln an Bea, dann 3 an Can. Er hat noch 9. Wie viele hatte er am Anfang?", "9 + 3 = 12; 12 · 2 = 24 Murmeln"),
+          ("Eine Zahl wird verdreifacht, um 7 vermindert und halbiert. Es kommt 13 heraus. Welche Zahl war es?", "13 · 2 = 26; 26 + 7 = 33; 33 : 3 = 11"),
+          ("Im Korb sind Äpfel. Lea nimmt die Hälfte und einen. Tom nimmt von dem Rest die Hälfte und einen. Es bleibt 1 Apfel. Wie viele Äpfel waren im Korb?", "(1 + 1) · 2 = 4; (4 + 1) · 2 = 10 Äpfel"),
           ("Ein Preis wird um 20 \\% erhöht. Danach kostet die Jacke 84 €. Wie viel kostete sie vorher? Warum ist es nicht 84 − 20 \\% von 84?", "84 : 1,2 = 70 €. Die 20 % beziehen sich auf den alten Preis, nicht auf 84 €.")]
     for i, (t, s) in enumerate(T2):
         H.add(r"\aufg{%d}%s\par\smallskip" % (i + 1, t) + kfeld(2.0) + antwort(1) + r"\par\vspace{3mm}")
@@ -287,7 +287,7 @@ def plus():
     H.sol("3)", "verdoppeln ↔ halbieren; +50 % (mal 1,5) ↔ geteilt durch 1,5 (−33,3 %); −50 % (mal 0,5) ↔ verdoppeln (+100 %). Regel: Umkehrung von mal q ist geteilt durch q.")
     H.kopf(4, "Wann klappt Umkehren nicht?", "Manche Rechnungen haben keine eindeutige Umkehrung.")
     T4 = [("Rechne rückwärts: Eine Zahl mal 0 ergibt 0. Welche Zahl war es?", "Jede Zahl: Mal 0 lässt sich nicht umkehren, durch 0 kann man nicht teilen."),
-          ("Eine Zahl wird auf Zehner gerundet: 50. Welche Zahl war es?", "45 bis 54: Runden lässt sich nicht eindeutig umkehren."),
+          ("Eine Zahl wird auf Zehner gerundet: 50. (Nur ganze Zahlen.) Welche Zahl war es?", "Jede ganze Zahl von 45 bis 54: Runden lässt sich nicht eindeutig umkehren."),
           ("Eine Zahl wird quadriert: 36. Welche Zahl war es?", "6 oder −6: Quadrieren ist nicht eindeutig umkehrbar."),
           ("17 : 5 = 3 Rest 2. Gib eine Umkehraufgabe an, die genau 17 ergibt.", "3 · 5 + 2 = 17: Den Rest muss man dazu zählen.")]
     for i, (t, s) in enumerate(T4):

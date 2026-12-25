@@ -1,5 +1,6 @@
 # Rahmen für die Extended-Hefte (Niveau 4): ein Konzept in neun oder zehn Etappen, von Klasse 1 bis zur Oberstufe
 import os, pickle
+from tipps import TIPP
 os.environ["LEVEL"] = "4"
 from heftlib import *
 from math import exp, log, sqrt, pi, sin, cos, comb
@@ -33,15 +34,20 @@ def m(s):
         t = t.replace("|-", "|{-}").replace("(-", "({-}").replace("[-", "[{-}")
         return "$" + t + "$"
     s = re.sub(r"(?<=[ }])([a-h])\) (?=[$\w\\−])", r"\1)~", s)
-    return re.sub(r"(?<![^\\]\\)\$([^$]+)\$", f, s)
+    return _abstand(re.sub(r"(?<![^\\]\\)\$([^$]+)\$", f, s))
 
 
 LEER = r"\rule{0pt}{5mm}\hspace{9mm}{}"  # Platz zum Hineinschreiben
+def _abstand(s):
+    """Rechenzeichen am Rand einer Formel neben einem Schreibkästchen: Abstand wie im Inneren"""
+    s = re.sub(r"(?<=[\w)}])(\+|-|\\cdot|\\pm|=)\$(?=\s*\\(?:luecke|K\b))", r"\1{}$", s)
+    return re.sub(r"(\\luecke\[[^\]]*\] ?)\$(\+|-|\\cdot|\\pm)(?=[\w(\\$])", r"\1${}\2", s)
 def _z(z): return r"\\".join(str(q) if str(q).strip("\\ ") else LEER for q in z)
 def V(*z): return r"$\begin{pmatrix}" + _z(z) + r"\end{pmatrix}$"
 def v(*z): return r"\begin{pmatrix}" + _z(z) + r"\end{pmatrix}"
 
 RESTKARO = r"""
+\AtBeginEnvironment{pmatrix}{\renewcommand{\arraystretch}{1}}
 \newlength{\rkh}
 \renewcommand{\kfeld}[1]{\par\noindent\begin{tikzpicture}\draw[black!42,line width=0.35pt,step=5mm] (0,0) grid ({floor((\linewidth+1pt)/0.5cm)*0.5cm-0.5cm},#1cm);\draw[black!65,line width=0.6pt] (0,0) rectangle ({floor((\linewidth+1pt)/0.5cm)*0.5cm-0.5cm},#1cm);\end{tikzpicture}\par}
 \newsavebox{\abox}\newlength{\abh}\newlength{\frei}
@@ -71,20 +77,25 @@ class Ext(Heft):
         s.P[0] = s.P[0].replace(r"\begin{document}", RESTKARO + r"\begin{document}")
         s.wege, s.checks, s.idee, s.check_zeilen = [], [], idee, []
         s.lehrer(m(r"\textbf{Ziel.} " + ziel + r"""\par\smallskip
-\textbf{Aufbau.} Neun oder zehn Etappen führen von Klasse 1 bis zur Oberstufe. Jede Etappe hat eine Erklärung mit Bild, ein Beispiel mit Rechenweg, eine geführte Aufgabe (\enquote{Jetzt du}) und Aufgaben zum Üben. Die Klassenangaben sind Richtwerte.\par\smallskip
+\textbf{Aufbau.} Neun oder zehn Etappen führen von Klasse 1 bis zur Oberstufe. Jede Etappe hat eine Erklärung mit Bild, ein Beispiel mit Rechenweg, eine geführte Aufgabe (\enquote{Jetzt du}) und Aufgaben zum Üben. Die Klassenangaben sind Richtwerte.""" + (r" Vor Etappen mit Vektoren und Gleichungssystemen stehen Seiten zum \textbf{langsamen Anfangen}: mit Bildern, kleinen Zahlen und zuerst in der Ebene. Wer schon sicher ist, überspringt sie." if nr in (6, 8, 9) else "") + r"""\par\smallskip
 \textbf{Einsatz.} Als roter Faden durch die ganze Schulzeit. Jedes Kind steigt bei der Etappe ein, die zu ihm passt. Wer in der Oberstufe hängt, geht so weit zurück, bis es wieder sicher ist. In den Etappen für Klasse 1 und 2 liest eine erwachsene Person den Text vor. Welche Etappe im Grund- oder Leistungskurs gebraucht wird, richtet sich nach dem eigenen Lehrplan.\par\smallskip
 \textbf{Hilfsmittel.} Ein Taschenrechner ist nur bei Aufgaben mit gerundeten Ergebnissen (≈) nötig. Zeitbedarf: etwa eine Unterrichtsstunde je Etappe."""))
         s.P.append("@@WEG@@")
 
-    def et(s, titel, stufe, kern, text, bild, bsp, du, tasks, merk=None, quer=False, checks=(), rest=15):
-        """kern: ein Satz für den Wegweiser; du: (Aufgabe, Lösung); tasks: [(Aufgabe, Lösung, Karohöhe in cm)], letzte Aufgabe füllt die Seite"""
-        bruch = lambda q: re.sub(r"(?<!\^\{)(?<!\^\{-)\\frac", r"\\dfrac", q)  # in Hochzahlen klein lassen
-        text, bsp, du = bruch(text), bruch(bsp), (bruch(du[0]), du[1]); tasks = [(bruch(t), l, h) for t, l, h in tasks]
+    def et(s, titel, stufe, kern, text, bild, bsp, du, tasks, merk=None, quer=False, checks=(), rest=15, langsam=()):
+        """kern: ein Satz für den Wegweiser; du: (Aufgabe, Lösung); tasks: [(Aufgabe, Lösung, Karohöhe in cm)], letzte Aufgabe füllt die Seite; langsam: Einstiegsseiten aus langsam.py"""
+        text, bsp, du = lesbar(text), lesbar(bsp), (lesbar(du[0]), lesbar(du[1])); tasks = [(lesbar(t), lesbar(l), h) for t, l, h in tasks]
         s.checks += [(len(s.inh) + 1, c) for c in PPC]; PPC.clear()
         klein = stufe in "13"
         n = len(s.inh) + 1; lab = "%s%d" % (s.key, n); name = "Etappe %d" % n
         s.inh.append(("%s – %s" % (name, m(titel)), lab)); s.order.append(name); s.cur, s.lab = name, lab
         s.wege.append((n, STUFE[stufe], m(titel), m(kern), lab))
+        for k in langsam:
+            import langsam as einstieg
+            t, rumpf, l = einstieg.seite(k)
+            s.P.append(r"\eng\label{lang-%s}\schritt{Etappe %d \enspace·\enspace Langsam anfangen}{%s}{}" % (k, n, t) + rumpf + r"\newpage")
+            s.lab = "lang-" + k; s.sol("Langsam anfangen", l); s.lab = lab
+        if langsam and n == 7: s.checks += [(n, c) for c in einstieg.PRUEF]
         s.P.append((r"\kind" if klein else r"\weit") + r"\label{%s}\schritt{Etappe %d \enspace·\enspace %s}{%s}{\niveau{4}}" % (lab, n, STUFE[stufe], m(titel)))
         s.P.append(m(r"{\large %s}\par\medskip" % kern))
         s.P.append(m(erklaer2(text, bild) if quer else erklaer(text, bild, lw="0.50")))
@@ -92,7 +103,8 @@ class Ext(Heft):
         if merk: s.P.append(m(r"\begin{merke}" + merk + r"\end{merke}"))
         s.P.append(m(r"\begin{jetztdu}" + du[0] + r"\end{jetztdu}")); s.sol("Jetzt du", m(du[1]))
         for i, (t, l, h) in enumerate(tasks):
-            last = i == len(tasks) - 1
+            nt, tipp = TIPP.get("%s.%d" % (s.nr, n), (0, ""))
+            if nt == i + 1: t += r"\par\smallskip{\small\color{black!75}\textbf{Tipp}\enspace " + lesbar(tipp) + r"\par}"
             s.P.append(r"\aufgabe{" + m(r"\aufg{%d}%s" % (i + 1, t)) + "}{%s}" % h)
             lab2 = "%s-%d" % (lab, i + 1); s.P[-1] = s.P[-1].replace(r"\aufg{", r"\label{%s}\aufg{" % lab2, 1)
             s.lab = lab2; s.sol("%d)" % (i + 1), m(l))
@@ -104,7 +116,7 @@ class Ext(Heft):
         rows = []
         lab = s.key + "sc"; s.inh.append(("Selbstcheck", lab)); s.order.append("Selbstcheck"); s.cur, s.lab = "Selbstcheck", lab
         for i, (k, a, l) in enumerate(zeilen):
-            rows.append(m(r"%d & %s & %s & %s & %s \\[1mm]\hline" % (i + 1, k, a.replace(r"\frac", r"\dfrac"), SMILEYS, r"S.\,\pageref{%s}" % s.wege[i][4]))); s.sol("%d)" % (i + 1), m(l))
+            rows.append(m(r"%d & %s & %s & %s & %s \\[1mm]\hline" % (i + 1, k, (r"\rule[-5.5mm]{0pt}{14mm}" if "frac" in a else "") + lesbar(a), SMILEYS, r"S.\,\pageref{%s}" % s.wege[i][4]))); s.sol("%d)" % (i + 1), m(lesbar(l)))
         s.P.append(r"\eng\label{%s}\schritt{Zum Schluss}{Selbstcheck}{\niveau{4}}{\large Löse die Prüfaufgabe auf einem Blatt. Kreuze dann an, wie sicher du bist. Noch nicht sicher? Dann geh zurück zur Etappe.}\par\medskip" % lab + r"""{\renewcommand{\arraystretch}{1.5}\begin{tabular}{|c|>{\raggedright\arraybackslash}p{4.5cm}|>{\raggedright\arraybackslash}p{4.6cm}|c|c|}\hline
  & \textbf{Ich kann …} & \textbf{Prüfaufgabe} & \textbf{\small sicher \enspace fast \enspace noch nicht} & \textbf{\small zurück}\\\hline
 """ + "\n".join(rows) + r"\end{tabular}}\newpage")
@@ -210,12 +222,12 @@ def pfade(p1, sub, W=6.2, dy=1.0):
     y = 0; ys = []
     for s_ in sub: ys.append([-(y + i) * dy for i in range(len(s_))]); y += len(s_)
     y0 = sum(sum(q) for q in ys) / n
-    st = r"fill=white,inner sep=1.5pt,font=\sffamily\footnotesize"
+    st = r"fill=white,inner sep=1.5pt,font=\sffamily\%s" % ("large" if any("frac" in p for p, _ in p1) else "footnotesize")
     for (p, a), yy, s_ in zip(p1, ys, sub):
         ym = sum(yy) / len(yy)
         t.append(r"\draw[line width=0.9pt] (0,%.2f) -- node[%s] {%s} (%.2f,%.2f);" % (y0, st, p, W * 0.42, ym))
         for yk, (q, b) in zip(yy, s_):
-            t.append(r"\draw[line width=0.9pt] (%.2f,%.2f) -- node[%s] {%s} (%.2f,%.2f) node[right] {%s};" % (W * 0.42 + 0.45, ym, st, q, W, yk, b))
+            t.append(r"\draw[line width=0.9pt] (%.2f,%.2f) -- node[pos=0.68,%s] {%s} (%.2f,%.2f) node[right] {%s};" % (W * 0.42 + 0.45, ym, st, q, W, yk, b))
         t.append(r"\node[circle,draw,fill=white,inner sep=2pt,minimum size=7mm] at (%.2f,%.2f) {%s};" % (W * 0.42 + 0.1, ym, a))
     t.append(r"\fill (0,%.2f) circle (0.07);" % y0)
     t.append(r"\end{tikzpicture}")

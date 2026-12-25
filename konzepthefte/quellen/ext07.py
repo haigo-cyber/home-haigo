@@ -17,7 +17,7 @@ H.et("Die Hälfte", "1", "Zwei gleich große Teile sind zwei Hälften.",
      checks=["4*2==8", "14/2==7", "18/2==9", "16/2==8", "9*2==18"])
 H.et("Halbe, Viertel, Achtel", "3", "Teile das Ganze in gleich große Teile. Die Anzahl gibt dem Teil den Namen.",
      r"2 gleiche Teile sind Halbe. 4 gleiche Teile sind Viertel. 8 gleiche Teile sind Achtel.\par Je mehr Teile, desto kleiner ist ein Teil.\par Zwei Viertel sind so lang wie ein Halbes.",
-     streifen(2, 1, W=6.2, h=0.6, teil=r"$\frac12$") + r"\par\smallskip " + streifen(4, 1, W=6.2, h=0.6, teil=r"$\frac14$") + r"\par\smallskip " + streifen(8, 1, W=6.2, h=0.6, teil=r"$\frac18$"),
+     streifen(2, 1, W=6.2, h=0.95, teil=r"\normalsize$\frac12$") + r"\par\smallskip " + streifen(4, 1, W=6.2, h=0.95, teil=r"\normalsize$\frac14$") + r"\par\smallskip " + streifen(8, 1, W=6.2, h=0.95, teil=r"\normalsize$\frac18$"),
      r"$\frac14$ von 12 Äpfeln: Bilde 4 gleiche Gruppen. In jeder Gruppe sind 3 Äpfel. $\frac34$ sind drei Gruppen, also 9 Äpfel.",
      (r"Ein Meter hat 100 cm.\par\medskip $\frac12$ m = \luecke[1.2cm] cm \qquad $\frac14$ m = \luecke[1.2cm] cm \qquad \mbox{$\frac34$ m = \luecke[1.2cm] cm}", "50 cm; 25 cm; 75 cm"),
      [pp("Wie viele Minuten sind es?", [r"$\frac12$ h = {30} min", r"$\frac14$ h = {15} min", r"$\frac34$ h = {45} min"], 3),
@@ -45,7 +45,7 @@ H.et("Prozent: Anteile von hundert", "7", "Prozent ist ein Bruch mit dem Nenner 
       (r"In Klasse A bestehen 80\,\% von 20 Kindern, in Klasse B 60\,\% von 30. Warum sind es zusammen nicht 70\,\%?", r"$16+18=34$ von 50, also 68 \%. Klasse B ist größer und zählt stärker.", 0)],
      checks=["ab(36/.45,80)", "ab(.35*240,84)", "ab(63/.7,90)", "R(16+18,50)==R(68,100)", "R(18,72)==R(1,4)"])
 H.et("Veränderung als Faktor", "9", "Wächst etwas um 20 Prozent, ist der neue Streifen 120 Prozent des alten.",
-     r"$+20\,\%$ bedeutet \mal{} 1,2. \enspace $-20\,\%$ bedeutet \mal{} 0,8.\par Mehrere Änderungen nacheinander: Faktoren \textbf{malnehmen}.\par $+20\,\%$, dann $-20\,\%$: $1,2\cdot 0,8=0,96$. Es fehlen 4\,\%, weil das zweite Ganze größer war.",
+     r"$+20\,\%$ bedeutet mal 1,2.\par $-20\,\%$ bedeutet mal 0,8.\par Mehrere Änderungen nacheinander: Faktoren \textbf{malnehmen}.\par $+20\,\%$, dann $-20\,\%$: $1,2\cdot 0,8=0,96$. Es fehlen 4\,\%, weil das zweite Ganze größer war.",
      r"""\begin{tikzpicture}[font=\sffamily\small]\draw[line width=1pt] (0,1.6) rectangle (5,2.3);\node at (2.5,1.95) {100};
 \draw[line width=1pt] (0,0.7) rectangle (5,1.4);\draw[line width=1pt,pattern=north east lines,pattern color=hoeheD] (5,0.7) rectangle (6,1.4);\node at (2.5,1.05) {120};
 \draw[line width=1pt] (0,-0.2) rectangle (4.8,0.5);\draw[dashed] (4.8,-0.2) rectangle (6,0.5);\node at (2.4,0.15) {96};\end{tikzpicture}""",
@@ -70,11 +70,11 @@ H.et("Bedingte Wahrscheinlichkeit: neues Ganzes", "O", "Mit einer Bedingung schr
 \draw[dashed] (0,1.4)--(0,0.8) (3.6,1.4)--(6,0.8);\fill[pattern=north east lines,pattern color=flaecheD!70] (0,0) rectangle (4.5,0.8);\draw[line width=1pt] (0,0) rectangle (6,0.8);\draw[line width=1pt] (4.5,0)--(4.5,0.8);
 \node[fill=white,inner sep=1.5pt] at (2.25,0.4) {90};\node at (5.25,0.4) {30};\node at (3,-0.35) {neues Ganzes: 120};\end{tikzpicture}""",
      r"Achtung: $P_B(A)$ und $P_A(B)$ sind verschieden. Unter den 100 mit Berufswunsch haben $\frac{90}{100}=0,9$ ein Haustier.",
-     (r"300 Personen, 60 Raucher, davon husten 24. Von den 240 anderen husten 36. \par\smallskip $P_{\text{raucht}}(\text{hustet})=$ \luecke[1cm] : \luecke[1cm] = \luecke[1.2cm] \qquad $P_{\text{hustet}}(\text{raucht})=$ \luecke[1cm] : \luecke[1cm] = \luecke[1.2cm]", "24 : 60 = 0,4; 24 : 60 = 0,4 (hier zufällig gleich, denn es husten auch genau 60)"),
+     (r"300 Personen, 60 Raucher, davon husten 24. Von den 240 anderen husten 72. \par\smallskip $P_{\text{raucht}}(\text{hustet})=$ \luecke[1cm] : \luecke[1cm] = \luecke[1.2cm] \qquad $P_{\text{hustet}}(\text{raucht})=$ \luecke[1cm] : \luecke[1cm] = \luecke[1.2cm]", "24 : 60 = 0,4; es husten 24 + 72 = 96, also 24 : 96 = 0,25"),
      [(r"$P(A)=0,3$, $P_A(B)=0,8$, $P_{\overline A}(B)=0,1$. Bestimme $P(B)$ und $P_B(A)$.", r"$0,24+0,07=0,31$; $\frac{0,24}{0,31}\approx 0,774$", 5),
       (r"Ein Spamfilter erkennt 98\,\% der Spam-Mails. 3\,\% der normalen Mails sortiert er falsch aus. 40\,\% aller Mails sind Spam. Wie sicher ist eine aussortierte Mail wirklich Spam?", r"$\frac{0,392}{0,392+0,018}\approx 0,956$", 5),
       (r"Eine Schlagzeile sagt: \enquote{Die meisten Unfälle passieren in der Nähe der Wohnung.} Ist es dort gefährlicher? Welches Ganze fehlt?", "Man fährt dort auch am meisten. Man müsste die Unfälle pro gefahrenem Kilometer vergleichen.", 0)],
-     checks=["ab(.24+.07,.31,1e-9)", "ab(.24/.31,.774,.001)", "ab(.4*.98/(.4*.98+.6*.03),.956,.001)", "R(24,60)==R(2,5)"])
+     checks=["ab(.24+.07,.31,1e-9)", "ab(.24/.31,.774,.001)", "ab(.4*.98/(.4*.98+.6*.03),.956,.001)", "R(24,60)==R(2,5)", "R(24,96)==R(1,4)"])
 H.et("Wachstum mit festem Anteil", "O", "Ändert sich ein Bestand immer um denselben Anteil seiner selbst, wächst oder fällt er exponentiell.",
      r"$f(t)=c\cdot e^{kt}$ hat die Ableitung $f'(t)=k\cdot f(t)$. Die Änderung ist immer der Anteil $k$ vom Bestand.\par Aus dem Faktor $q$ pro Schritt wird $k=\ln q$.\par Halbwertszeit: $e^{kt}=\frac12$, also $t=\dfrac{\ln\frac12}{k}$",
      graph(0, 10, 0, 100, [(lambda t: 100*exp(-log(2)/3*t), K1)], W=5.6, H=4.4, xt=[(3, "3"), (6, "6"), (9, "9")], yt=[(25, "25"), (50, "50"), (100, "100")], xl="t", yl="f", lines=[(0, 50, 3, 50, HL), (3, 0, 3, 50, HL), (0, 25, 6, 25, HL), (6, 0, 6, 25, HL)]),

@@ -62,7 +62,7 @@ Das Rechteck wird in Stücke zerlegt. Jedes Stück ist \hoe{so hoch wie die Höh
 \end{minipage}
 \end{begin}""".replace(r"\end{begin}", r"\end{erklaer}") + r"""
 \begin{merke}\large Das Rechteck funktioniert mit allem, was man malnehmen kann: mit Zahlen, Kommazahlen, Variablen und Termen.\par
-Im Plusheft fragst du immer auch: \textbf{Warum} geht das? \textbf{Geht es immer?} \textbf{Geht es kürzer?}\end{merke}
+Im Plusheft fragst du immer auch: \mbox{\textbf{Warum} geht das?} \mbox{\textbf{Geht es immer?}} \mbox{\textbf{Geht es kürzer?}}\end{merke}
 \vfill
 \begin{tcolorbox}[enhanced,colback=white,colframe=navy!60,boxrule=0.8pt,arc=2mm,left=4mm,right=4mm]
 \begin{minipage}[c]{0.75\linewidth}\textbf{In den Mathe-Werkzeugen ansehen}\par\small Der QR-Code öffnet \enquote{Teilen am Rechteck} in den Seifferts Mathe-Werkzeugen. Dort kannst du eigene Zahlen und Terme eingeben.\end{minipage}\hfill
@@ -140,7 +140,7 @@ R4 = [("Ein Rechteck hat die Höhe 9, die Breite 37 und den Rest 5. Wie groß is
 for i, (t, s) in enumerate(R4):
     P.append(r"\aufg{%d}%s\par\smallskip" % (i + 1, t) + kfeld(1.5) + antwort(1) + r"\par\vspace{3mm}")
     sol(sec, "f4", "%d)" % (i + 1), s)
-P.append(r"\aufg{5}\textbf{Zahlendetektiv:} Finde alle Zahlen zwischen 100 und 150, die beim Teilen durch 7 den Rest 3 lassen. Wie findest du sie schnell?\par\smallskip" + kfeld(2.0) + antwort(1) + r"\newpage")
+P.append(r"\aufg{5}\textbf{Zahlendetektiv:} Finde alle Zahlen von 100 bis 150, die beim Teilen durch 7 den Rest 3 lassen. Wie findest du sie schnell?\par\smallskip" + kfeld(2.0) + antwort(1) + r"\newpage")
 z5 = [n for n in range(100, 151) if n % 7 == 3]
 sol(sec, "f4", "5)", ", ".join(map(str, z5)) + ". Erste Zahl suchen (7\\mal14 + 3 = 101), dann immer + 7")
 

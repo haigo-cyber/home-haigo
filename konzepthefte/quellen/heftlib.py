@@ -38,9 +38,18 @@ class Heft:
 
     def sol(s, a, text):
         text = re.sub(r"(?<!\\)%", r"\\%", text)
-        text = re.sub(r"(?<![\d,.])(\d{5,})(?![\d,])", lambda m: "{:,}".format(int(m.group(1))).replace(",", "\\,"), text)
+        text = re.sub(r"(?<![\d,.])(?<!\{,\})(\d{5,})(?![\d,]|\)_2)", lambda m: "{:,}".format(int(m.group(1))).replace(",", "\\,"), text)
         s.L.setdefault(s.cur, []).append((s.lab, a, text))
+    def einstieg(s, key, du=None):
+        """Seite "Langsam anfangen" aus langsam.py; du: eigene Aufgabe (Text, Lösung) statt der vorgesehenen"""
+        import langsam
+        t, rumpf, l = langsam.seite(key)
+        if du: rumpf = rumpf[:rumpf.index(r"\begin{jetztdu}")] + langsam.du(du[0]); l = du[1]
+        lab, cur = "lang-" + key, "Langsam anfangen: " + t
+        s.order.append(cur); s.inh.append((cur, lab)); s.lab, s.cur = lab, cur
+        s.P.append(r"\label{%s}\schritt{Langsam anfangen}{%s}{\niveau{%d}}" % (lab, t, s.N) + rumpf + r"\newpage"); s.sol("Jetzt du", l)
     def add(s, *t):
+        t = [lesbar(x) for x in t] if s.N < 4 else t
         s.P.extend(t); s._mark = len(s.L.get(s.cur, []))
     def seite(s): s.P.append(r"\newpage")
 
@@ -56,7 +65,7 @@ class Heft:
                     3: r"\textbf{Hilfsmittel.} Einige Forschen-Seiten greifen Stoff späterer Klassen auf. Den Taschenrechner erlauben, wenn es um die Idee geht. Tipps gibt die Lehrkraft gestuft: erst eine Frage, dann ein Beispiel, dann der erste Schritt. "}[s.N] + "\n\n"
         zus += {1: r"\textbf{Diagnose.} Rechnet ein Kind zählend oder unsicher, geht es zur vorigen Stufe zurück und arbeitet dort mit Material. Der Selbstcheck nennt zu jeder Zeile die Seite für den Rückweg. Wer alle Zeilen sicher löst, kann im Standardheft weiterarbeiten. Zeitbedarf: etwa 5 bis 7 Unterrichtsstunden.",
                 2: r"\textbf{Diagnose.} Gelingt ein Training ohne Gerüst nicht, hilft das Basisheft (gleiches Konzept, mit Bild). Wer die Brücken sicher löst, kann im Plusheft forschen. Zeitbedarf: etwa 4 bis 5 Unterrichtsstunden.",
-                3: r"\textbf{Gemeinsames Lernen.} Alle drei Niveaus arbeiten am selben Konzept. Ein gemeinsamer Einstieg und ein Austausch am Ende sind daher leicht möglich. Zeitbedarf: etwa 3 bis 4 Unterrichtsstunden.",
+                3: r"\textbf{Gemeinsames Lernen.} Alle Niveaus arbeiten am selben Konzept, das Heft Extended führt es bis zur Oberstufe weiter. Ein gemeinsamer Einstieg und ein Austausch am Ende sind daher leicht möglich. Zeitbedarf: etwa 3 bis 4 Unterrichtsstunden.",
                 4: ""}[s.N] + "\n\n"
         s.P[3] = r"""\thispagestyle{info}
 \section*{\sffamily\color{navy}Für Lehrkräfte}
@@ -75,7 +84,7 @@ REIHE = [("1", "Teilen am Rechteck"), ("2", "Zerlegen"), ("3", "Bündeln und Ent
 def rueckseite(H):
     zeilen = "\n".join(r"%s & %s%s\\" % (n, (r"\textbf{%s}" % t) if n == str(H.nr) else t, "") for n, t in REIHE)
     return r"""\newpage\thispagestyle{empty}
-\vspace*{1cm}
+\vspace*{2mm}\normallineskip=1pt \normallineskiplimit=0pt \lineskip=1pt \lineskiplimit=0pt
 {\centering\punktlogo[0.8]\par\medskip{\sffamily\bfseries\Large\color{navy}Seifferts Unterrichtsmedien}\par\smallskip{\sffamily\large Mathematik · Konzepthefte}\par}
 \vspace{1.2cm}
 \begin{center}\begin{tabular}{@{}r@{\quad}l@{}}
@@ -86,7 +95,8 @@ def rueckseite(H):
 \niveau{1} & Basis & für Kinder, die das Konzept mit Bildern aufbauen\\
 \niveau{2} & Standard & Trainieren ohne Bild, Brücken zum Fachunterricht\\
 \niveau{3} & Plus & Begründen, Knobeln, Verallgemeinern\\
-""" + (r"\niveau{4} & Extended & das Konzept von Klasse 1 bis zur Oberstufe\\" if H.N == 4 else "") + r"""\end{tabular}\par\vspace{1cm}
+\niveau{4} & Extended & das Konzept von Klasse 1 bis zur Oberstufe\\
+\end{tabular}\par\vspace{1cm}
 \qrcode[height=3cm]{""" + url().replace("#", r"\#") + r"""}\par\smallskip{\footnotesize\texttt{""" + url().replace("https://", "").replace("#", r"\#") + r"""}}
 \end{center}
 """
@@ -131,11 +141,12 @@ def zstrahl(a, b, step=1, big=None, W=15.0, labs="big", marks=(), jumps=(), boxe
             t.append(r"\draw[hoeheD,line width=1.2pt,-{Latex[length=2.5mm]}] (%.3f,0.15) .. controls (%.3f,%.2f) and (%.3f,%.2f) .. (%.3f,0.15);" % (x1, x1, hh + 0.3, x2, hh + 0.3, x2))
             t.append(r"\node[text=hoeheD,font=\sffamily\bfseries] at (%.3f,%.2f) {%s};" % ((x1 + x2) / 2, hh + 0.35, lab))
         else:
-            t.append(r"\draw[flaecheD,line width=1.2pt,-{Latex[length=2.5mm]}] (%.3f,-0.15) .. controls (%.3f,%.2f) and (%.3f,%.2f) .. (%.3f,-0.15);" % (x1, x1, -hh - 0.9, x2, -hh - 0.9, x2))
-            t.append(r"\node[text=flaecheD,font=\sffamily\bfseries] at (%.3f,%.2f) {%s};" % ((x1 + x2) / 2, -hh - 0.95, lab))
+            t.append(r"\draw[flaecheD,line width=1.2pt,-{Latex[length=2.5mm]}] (%.3f,-0.85) .. controls (%.3f,%.2f) and (%.3f,%.2f) .. (%.3f,-0.85);" % (x1, x1, -hh - 1.4, x2, -hh - 1.4, x2))
+            t.append(r"\node[text=flaecheD,font=\sffamily\bfseries] at (%.3f,%.2f) {%s};" % ((x1 + x2) / 2, -hh - 1.5, lab))
+    anf = {round(f(p), 3): (1 if q > p else -1) for (p, q, _, oben) in jumps if oben}
     for (v, lab) in marks:
         t.append(r"\fill[breiteD] (%.3f,0) circle (0.11);" % f(v))
-        if lab: t.append(r"\node[text=breiteD,font=\sffamily\bfseries,anchor=south] at (%.3f,0.25) {%s};" % (f(v), lab))
+        if lab: t.append(r"\node[text=breiteD,font=\sffamily\bfseries,anchor=%s] at (%.3f,0.25) {%s};" % ({1: "south east", -1: "south west"}.get(anf.get(round(f(v), 3)), "south"), f(v), lab))
     t.append(r"\end{tikzpicture}")
     return pic("\n".join(t))
 
@@ -145,11 +156,11 @@ def buendel(H=0, Z=0, E=0, u=0.22, lab=True, gap=0.35):
     if LEVEL == 1: u = max(u * 1.4, 0.28)
     t = [r"\begin{tikzpicture}[font=\sffamily\bfseries]"]; x = 0
     for i in range(H):
-        t.append(r"\draw[black!45,step=%.3f,line width=0.3pt] (%.3f,0) grid (%.3f,%.3f);" % (u, x, x + 10 * u, 10 * u))
+        t.append(r"\draw[black!45,step=%.3f,line width=0.3pt,shift={(%.3f,0)}] (0,0) grid (%.3f,%.3f);" % (u, x, 10 * u, 10 * u))
         t.append(r"\draw[black,line width=0.9pt] (%.3f,0) rectangle (%.3f,%.3f);" % (x, x + 10 * u, 10 * u)); x += 10 * u + 0.25
     if H: x += gap
     for i in range(Z):
-        t.append(r"\draw[black!45,step=%.3f,line width=0.3pt] (%.3f,0) grid (%.3f,%.3f);" % (u, x, x + u, 10 * u))
+        t.append(r"\draw[black!45,step=%.3f,line width=0.3pt,shift={(%.3f,0)}] (0,0) grid (%.3f,%.3f);" % (u, x, u, 10 * u))
         t.append(r"\draw[black,line width=0.9pt] (%.3f,0) rectangle (%.3f,%.3f);" % (x, x + u, 10 * u)); x += u + 0.12
     if Z: x += gap
     for i in range(E):

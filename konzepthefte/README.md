@@ -8,9 +8,9 @@ Basis (●○○), Standard (●●○), Plus (●●●) und Extended (●●�
 
 Heft 10 Potenzieren (Dezember 2026, Generator `quellen/kpo.py`): Faktorkette, Quadrat, Würfel, Verdopplungsbaum, Zehnerpotenzen (Basis); Potenzen, große Zahlen, Potenzgesetze, kleine Hochzahlen, Wurzel, Wachstum (Standard); Schachbrett, Endziffern, Falten bis zum Mond, Vergleiche, Winkel-Quadrate (Plus).
 
-Extended (Dezember 2026, `quellen/ext01.py` bis `ext10.py`, Rahmen `extlib.py`): je Konzept neun oder zehn Etappen durchgehend von Klasse 1 bis zur Oberstufe (Klasse 1/2, 3/4, 5/6, 7/8, 9/10, Oberstufe; Angaben sind Richtwerte), 26 oder 28 Seiten. Dazu das Gesamtheft `Konzepthefte_Extended_Gesamtheft` mit allen zehn Konzepten, Klassenübersicht und Themenübersicht der Oberstufe (231 Seiten).
+Extended (Dezember 2026, `quellen/ext01.py` bis `ext10.py`, Rahmen `extlib.py`): je Konzept neun oder zehn Etappen durchgehend von Klasse 1 bis zur Oberstufe (Klasse 1/2, 3/4, 5/6, 7/8, 9/10, Oberstufe; Angaben sind Richtwerte), 25 bis 35 Seiten. Dazu das Gesamtheft `Konzepthefte_Extended_Gesamtheft` mit allen zehn Konzepten, Klassenübersicht und Themenübersicht der Oberstufe (240 Seiten).
 Päckchen schreibt man mit `pp("Text", ["7 + {3} = 10", …])`, die Lösung steht in geschweiften Klammern und wird mitgeprüft.
-Die älteren Hefte Basis, Standard und Plus nennen auf ihrer Reihenseite noch drei Niveaus, sie wurden nicht neu gebaut.
+Einstiegsseiten "Langsam anfangen" (vor allem Vektorrechnung) stehen in `langsam.py`, Tipps zu den Aufgaben in `tipps.py`. Alle Hefte (Basis bis Extended) wurden im Dezember 2026 in zwei Runden überarbeitet, siehe `gutachten/C_zwei_runden_2026-12.md`.
 
 ## Ordner
 
@@ -25,7 +25,8 @@ Die älteren Hefte Basis, Standard und Plus nennen auf ihrer Reihenseite noch dr
 Die Skripte erwarten den Arbeitsordner `/home/claude/k3`; bei anderem Ort die Pfade in
 `mk2.sh`, `make.sh`, `buildall.sh` und `all3.sh` anpassen.
 
-- Ein Heft: `./mk2.sh kze:1` (Modul:Niveau, optional Ausgabe `seiffert`, `evt` oder `eduki`)
+- Basis, Standard und Plus, alle 30 Hefte aus jedem Ordner heraus: `./alt.sh eduki` (Ausgabe wählen, Ergebnis in `BAU`), einzelne: `HEFTE="kze:1 basis" ./alt.sh eduki`
+- Älterer Weg, ein Heft: `./mk2.sh kze:1` (Modul:Niveau, optional Ausgabe `seiffert`, `evt` oder `eduki`)
 - Pilotheft 1: `./make.sh standard Konzeptheft_1_Standard_Teilen_am_Rechteck evt`
 - Alles in allen drei Ausgaben: `./all3.sh` (nur Basis, Standard, Plus)
 - Extended, ein Heft: `./ext.sh ext06` (alle drei Ausgaben, optional `seiffert`, `evt` oder `eduki`). `PRUEF=1` rechnet die Beispiele und Lösungen mit sympy nach, `BAU=/pfad` legt den Arbeitsordner fest.

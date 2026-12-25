@@ -25,12 +25,12 @@ def basis():
     H.add(erklaer(r"""Links liegen 3 und 4. Rechts liegt 7.\par
 3 + 4 ist gleich viel wie 7: Die Waage ist im \textbf{Gleichgewicht}.\par\medskip
 \textbf{3 + 4 = 7} \enspace und auch \enspace \textbf{7 = 3 + 4}""", waage(["3", "4"], ["7"], W=7.5), lw="0.5"))
-    H.add(merke("= heißt: Links ist gleich viel wie rechts. ≠ heißt: nicht gleich viel. Ist eine Seite schwerer, kippt die Waage."))
+    H.add(merke("Das Zeichen = heißt: Links ist gleich viel wie rechts.\\par Das Zeichen ≠ heißt: nicht gleich viel. Ist eine Seite schwerer, kippt die Waage."))
     J = [(["2", "5"], ["7"], True), (["4", "4"], ["9"], False), (["6"], ["1", "5"], True), (["3", "3"], ["2", "4"], True)]
     cells = []
     for i, (L, R, ok) in enumerate(J):
         sl, sr = sum(map(int, L)), sum(map(int, R))
-        cells.append(M(A(i, waage(L, R, W=6.5, tilt=(sl > sr) - (sl < sr)) + r"\par\smallskip %s \enspace %s \enspace %s \quad Gleichgewicht? %s" % (" + ".join(L), lz(0.6), " + ".join(R), lz(1.2)))))
+        cells.append(M(A(i, waage(L, R, W=6.5, tilt=(sl > sr) - (sl < sr)) + r"\par\smallskip %s \enspace %s \enspace %s\par\smallskip Gleichgewicht (ja/nein)? %s" % (" + ".join(L), lz(0.6), " + ".join(R), lz(1.2)))))
         H.sol(A(i, ""), "%s %s %s; %s" % (" + ".join(L), "=" if ok else "≠", " + ".join(R), "ja" if ok else "nein"))
     H.add(jetztdu("Setze = oder ≠ ein. Ist die Waage im Gleichgewicht?", cells, "5mm"), r"\newpage")
     U = [("5 + 3", "8"), ("9", "4 + 6"), ("2 + 7", "3 + 6"), ("10", "5 + 5"), ("4 + 4", "3 + 6"), ("6 + 2", "1 + 7")]
@@ -122,7 +122,7 @@ Zwei Boxen wiegen 6, eine Box wiegt die Hälfte: \textbf{x = 3}.\par Probe: 2 \m
     cells = []
     for i, (k, a, c) in enumerate(U):
         cells.append(M(A(i, waage(["x"] * k + [str(a)], [str(c)], W=6.5) + r"\par\smallskip %dx + %d = %d \enspace | %s\par\smallskip %dx = %s \enspace | %s\par\smallskip x = %s" % (k, a, c, lz(0.8), k, lz(0.9), lz(0.8), lz(0.8)))))
-        H.sol(A(i, ""), "| − %d: %dx = %d | : %d: x = %d" % (a, k, c - a, k, (c - a) // k))
+        H.sol(A(i, ""), "| − %d → %dx = %d | : %d → x = %d" % (a, k, c - a, k, (c - a) // k))
     ueben(H, 5, "Mehrere Boxen", "Schreibe beide Schritte auf.", cells, [str((c - a) // k) for k, a, c in U])
 
     selbstcheck(H, [
@@ -169,7 +169,7 @@ def standard():
     H.add(kontrolle([s.rsplit("x = ", 1)[1] for t, s in T2], 82), r"\newpage")
 
     H.kopf(3, "x auf beiden Seiten", "Zuerst alle x auf eine Seite bringen: Nimm die kleinere Anzahl x auf beiden Seiten weg.")
-    H.add(erklaer2(r"""\textbf{3x + 2 = x + 8}: Ich nehme auf beiden Seiten eine Box weg: \enspace 2x + 2 = 8. \enspace Dann $-$ 2: 2x = 6. \enspace x = 3.""", waage(["x", "x", "x", "2"], ["x", "8"], W=10)))
+    H.add(erklaer2(r"""\textbf{3x + 2 = x + 8}: Ich nehme auf beiden Seiten eine Box weg: \enspace 2x + 2 = 8.\par Dann $-$ 2: \enspace 2x = 6. \enspace Dann : 2: \enspace x = 3.""", waage(["x", "x", "x", "2"], ["x", "8"], W=10)))
     T3 = [("5x + 1 = 2x + 13", "| − 2x → 3x + 1 = 13 | − 1 → 3x = 12 | : 3 → x = 4"), ("4x + 6 = x + 21", "| − x → 3x + 6 = 21 | − 6 → 3x = 15 | : 3 → x = 5"), ("7x $-$ 4 = 3x + 8", "| − 3x → 4x − 4 = 8 | + 4 → 4x = 12 | : 4 → x = 3"),
           ("x + 20 = 3x $-$ 4", "| − x → 20 = 2x − 4 | + 4 → 24 = 2x | : 2 → x = 12")]
     cells = []
@@ -191,13 +191,17 @@ def standard():
     T5 = [("Lea denkt sich eine Zahl. Sie nimmt sie mal 4 und addiert 7. Sie erhält 39. Welche Zahl denkt sich Lea?", "x = Leas Zahl; 4x + 7 = 39; x = 8"), ("Ein Rechteck ist 3 cm länger als breit. Sein Umfang ist 30 cm. Wie breit ist es?", "x + x + 3 + x + x + 3 = 30: 4x + 6 = 30; x = 6 cm breit, 9 cm lang"),
           ("Tom ist 3 Jahre älter als Mia. Zusammen sind sie 25 Jahre alt. Wie alt sind Tom und Mia?", "x = Alter von Mia; x + x + 3 = 25; x = 11: Mia ist 11, Tom 14"), ("Ein Taxi kostet 4 € Grundpreis und 2,50 € pro km. Die Fahrt kostete 29 €. Wie weit war sie?", "4 + 2,5x = 29; x = 10 km")]
     for i, (t, s) in enumerate(T5):
-        H.add(r"\aufg{%d}%s\par\smallskip x ist: \linie\par\smallskip Gleichung: \linie\par\smallskip" % (i + 1, t) + kfeld(1.5) + r"\par\smallskip Lösung: x = %s" % lz(1.2) + antwort(1) + r"\par\vspace{3mm}")
+        H.add(r"\aufg{%d}%s\par\smallskip x ist: \linie\par\smallskip Gleichung: \linie\par\smallskip" % (i + 1, t) + kfeld(4.0) + r"\par\smallskip Lösung: x = %s" % lz(1.2) + antwort(1) + ("" if i == 1 else r"\par\vspace{8mm}"))
         H.sol("%d)" % (i + 1), s)
+        if i == 1: H.weiter()  # Aufgabe 3 und 4 stehen auf der nächsten Seite
     H.add(r"\newpage")
 
     H.kopf("A", "Zwei Waagen: Gleichungssysteme", "Zwei Waagen gelten gleichzeitig. Ich verbinde sie, bis nur noch eine Unbekannte übrig ist.", art="Brücke")
     H.add(erklaer2(r"""\textbf{x + y = 10} \enspace und \enspace \textbf{x $-$ y = 2}\par
-Beide Gleichungen addieren: 2x = 12, also x = 6. Einsetzen: 6 + y = 10, y = 4.""", waage(["x", "y"], ["10"], W=7) + r"\qquad" + waage(["x"], ["y", "2"], W=7)))
+\textbf{Addieren:} +y und $-$y heben sich auf. 2x = 12, also x = 6. Einsetzen: 6 + y = 10, y = 4.\par
+\textbf{Subtrahieren:} Steht in beiden +y, ziehe ich ab: 2x + y = 11 und x + y = 7, also x = 4.\par
+\textbf{Einsetzen:} Bei y = 2x schreibe ich 2x für y: x + y = 15 wird x + 2x = 15.\par
+Bild zu x + y = 10 und x = y + 2 (dasselbe wie x $-$ y = 2):""", waage(["x", "y"], ["10"], W=7).replace(r"max width=\linewidth", r"max width=0.44\linewidth") + r"\hfill" + waage(["x"], ["y", "2"], W=7).replace(r"max width=\linewidth", r"max width=0.44\linewidth")))
     TA = [("x + y = 12, x − y = 4", "2x = 16: x = 8, y = 4"), ("x + y = 9, x − y = 1", "x = 5, y = 4"), ("2x + y = 11, x + y = 7", "subtrahieren: x = 4, y = 3"), ("x + 2y = 10, x + y = 7", "subtrahieren: y = 3, x = 4"), ("y = 2x, x + y = 15", "einsetzen: 3x = 15, x = 5, y = 10"), ("3x + y = 14, x + y = 6", "subtrahieren: 2x = 8, x = 4, y = 2")]
     cells = []
     for i, (t, s) in enumerate(TA):
@@ -207,7 +211,7 @@ Beide Gleichungen addieren: 2x = 12, also x = 6. Einsetzen: 6 + y = 10, y = 4.""
 
     H.kopf("B", "Gleichwertige Terme", "Zwei Terme sind gleichwertig, wenn die Waage für jede Zahl x im Gleichgewicht bleibt.", art="Brücke")
     TB = [("2(x + 3)", "2x + 6", True), ("3x + x", "4x", True), ("(x + 1)²", "x² + 1", False), ("5x $-$ 2x", "3", False), ("x + x + x", "3x", True), ("2(x $-$ 4)", "2x $-$ 4", False)]
-    rows = [["%s %s" % (ABC[k], t), u, " ", " ", " ", " "] for k, (t, u, ok) in enumerate(TB)]
+    rows = [["%s) %s" % (ABC[k], t), u, " ", " ", " ", " "] for k, (t, u, ok) in enumerate(TB)]
     H.add(r"\aufg{1}Setze x = 1, 2 und 5 ein. Findest du einen Unterschied, sind die Terme nicht gleichwertig. Stimmen alle drei, vermute ich Gleichwertigkeit und prüfe mit Rechengesetzen (Ausmultiplizieren, Zusammenfassen). Verbessere falsche rechte Terme.\par\medskip" + stelltafel(["Term links", "Term rechts", "x = 1", "x = 2", "x = 5", r"gleich-\newline wertig?"], rows, w=2.2))
     for i, (t, u, ok) in enumerate(TB):
         corr = {"(x + 1)²": "x² + 2x + 1", "5x $-$ 2x": "3x", "2(x $-$ 4)": "2x − 8"}
@@ -241,12 +245,12 @@ def plus():
     H.kopf(3, "Die Waage kippt: Ungleichungen", "x + 3 < 8 heißt: Die linke Seite ist leichter. Welche Zahlen passen?")
     T3 = [("x + 3 < 8", "x < 5"), ("2x $-$ 1 > 9", "x > 5"), ("3x + 4 ≤ 19", "x ≤ 5"), ("5 $-$ x > 2", "| − 5 → −x > −3 | · (−1), Zeichen dreht sich → x < 3")]
     for i, (t, s) in enumerate(T3):
-        H.add(r"\aufg{%d}\textbf{%s}: Forme um. Markiere die ganzen Zahlen, die passen, am Zahlenstrahl.\par\smallskip\linie\par\smallskip\linie\par\smallskip " % (i + 1, t) + zstrahl(-2, 10, 1, W=14, labs="all") + r"\par\smallskip x %s" % lz(1.6) + r"\par\vspace{3mm}")
+        H.add(r"\aufg{%d}\textbf{%s}: Forme um. Markiere die ganzen Zahlen, die passen, am Zahlenstrahl.\par\smallskip\linie\par\smallskip\linie\par\smallskip " % (i + 1, t) + r"\begin{minipage}[c]{0.78\linewidth}" + zstrahl(-2, 10, 1, W=14, labs="all") + r"\end{minipage}\hfill x %s" % lz(1.8) + r"\par\vspace{2mm}")
         H.sol("%d)" % (i + 1), s)
     H.add(r"\aufg{5}Warum dreht sich das Zeichen um, wenn man beide Seiten mit $-$1 malnimmt? Probiere mit 2 < 5." + antwort(2) + r"\newpage")
     H.sol("5)", "2 < 5, aber −2 > −5: Am Zahlenstrahl werden die Seiten gespiegelt.")
     H.kopf(4, "Gleichungen mit Brüchen", "Tipp: Mache zuerst die Brüche weg, indem du beide Seiten mit dem Nenner malnimmst.")
-    T4 = [(r"\(\dfrac{x}{3}\) + 2 = 7", "| − 2 → x/3 = 5 | · 3 → x = 15"), (r"\(\dfrac{x + 4}{2}\) = 9", "| · 2 → x + 4 = 18 | − 4 → x = 14"), (r"\(\dfrac{x}{2}\) + \(\dfrac{x}{3}\) = 10", "| · 6 → 3x + 2x = 60: x = 12"), (r"\(\dfrac{3x}{4}\) = 18", "| · 4 → 3x = 72 | : 3 → x = 24")]
+    T4 = [(r"\(\dfrac{x}{3}\) + 2 = 7", "| − 2 → \\(\\frac{x}{3}\\) = 5 | · 3 → x = 15"), (r"\(\dfrac{x + 4}{2}\) = 9", "| · 2 → x + 4 = 18 | − 4 → x = 14"), (r"\(\dfrac{x}{2}\) + \(\dfrac{x}{3}\) = 10", "| · 6 → 3x + 2x = 60: x = 12"), (r"\(\dfrac{3x}{4}\) = 18", "| · 4 → 3x = 72 | : 3 → x = 24")]
     for i, (t, s) in enumerate(T4):
         H.add(r"\aufg{%d}\textbf{%s}\par\smallskip" % (i + 1, t) + kfeld(2.0) + r"\par\smallskip x = %s" % lz(1.0) + r"\par\vspace{3mm}")
         H.sol("%d)" % (i + 1), s)

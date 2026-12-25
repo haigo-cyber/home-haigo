@@ -19,7 +19,7 @@ def m(s):
         t = t.replace("|-", "|{-}").replace("(-", "({-}").replace("[-", "[{-}")
         return "$" + t + "$"
     s = re.sub(r"(?<=[ }])([a-h])\) (?=[$\w\\−])", r"\1)~", s)
-    return re.sub(r"(?<!\\)\$([^$]+)\$", f, s)
+    return re.sub(r"(?<![^\\]\\)\$([^$]+)\$", f, s)
 
 
 LEER = r"\rule{0pt}{5mm}\hspace{9mm}"  # Platz zum Hineinschreiben

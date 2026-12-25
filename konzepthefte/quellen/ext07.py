@@ -45,7 +45,7 @@ H.et("Prozent: Anteile von hundert", "7", "Prozent ist ein Bruch mit dem Nenner 
       (r"In Klasse A bestehen 80\,\% von 20 Kindern, in Klasse B 60\,\% von 30. Warum sind es zusammen nicht 70\,\%?", r"$16+18=34$ von 50, also 68 \%. Klasse B ist größer und zählt stärker.", 0)],
      checks=["ab(36/.45,80)", "ab(.35*240,84)", "ab(63/.7,90)", "R(16+18,50)==R(68,100)", "R(18,72)==R(1,4)"])
 H.et("Veränderung als Faktor", "9", "Wächst etwas um 20 Prozent, ist der neue Streifen 120 Prozent des alten.",
-     r"$+20\,\%$ bedeutet \mal{} 1,2. \enspace $-20\,\%$ bedeutet \mal{} 0,8.\par Mehrere Änderungen nacheinander: Faktoren \textbf{malnehmen}.\par $+20\,\%$, dann $-20\,\%$: $1,2\cdot 0,8=0,96$. Es fehlen 4\,\%, weil das zweite Ganze größer war.",
+     r"$+20\,\%$ bedeutet mal 1,2.\par $-20\,\%$ bedeutet mal 0,8.\par Mehrere Änderungen nacheinander: Faktoren \textbf{malnehmen}.\par $+20\,\%$, dann $-20\,\%$: $1,2\cdot 0,8=0,96$. Es fehlen 4\,\%, weil das zweite Ganze größer war.",
      r"""\begin{tikzpicture}[font=\sffamily\small]\draw[line width=1pt] (0,1.6) rectangle (5,2.3);\node at (2.5,1.95) {100};
 \draw[line width=1pt] (0,0.7) rectangle (5,1.4);\draw[line width=1pt,pattern=north east lines,pattern color=hoeheD] (5,0.7) rectangle (6,1.4);\node at (2.5,1.05) {120};
 \draw[line width=1pt] (0,-0.2) rectangle (4.8,0.5);\draw[dashed] (4.8,-0.2) rectangle (6,0.5);\node at (2.4,0.15) {96};\end{tikzpicture}""",

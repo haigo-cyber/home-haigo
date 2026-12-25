@@ -34,15 +34,20 @@ def m(s):
         t = t.replace("|-", "|{-}").replace("(-", "({-}").replace("[-", "[{-}")
         return "$" + t + "$"
     s = re.sub(r"(?<=[ }])([a-h])\) (?=[$\w\\−])", r"\1)~", s)
-    return re.sub(r"(?<![^\\]\\)\$([^$]+)\$", f, s)
+    return _abstand(re.sub(r"(?<![^\\]\\)\$([^$]+)\$", f, s))
 
 
 LEER = r"\rule{0pt}{5mm}\hspace{9mm}{}"  # Platz zum Hineinschreiben
+def _abstand(s):
+    """Rechenzeichen am Rand einer Formel neben einem Schreibkästchen: Abstand wie im Inneren"""
+    s = re.sub(r"(?<=[\w)}])(\+|-|\\cdot|\\pm|=)\$(?=\s*\\(?:luecke|K\b))", r"\1{}$", s)
+    return re.sub(r"(\\luecke\[[^\]]*\] ?)\$(\+|-|\\cdot|\\pm)(?=[\w(\\$])", r"\1${}\2", s)
 def _z(z): return r"\\".join(str(q) if str(q).strip("\\ ") else LEER for q in z)
 def V(*z): return r"$\begin{pmatrix}" + _z(z) + r"\end{pmatrix}$"
 def v(*z): return r"\begin{pmatrix}" + _z(z) + r"\end{pmatrix}"
 
 RESTKARO = r"""
+\AtBeginEnvironment{pmatrix}{\renewcommand{\arraystretch}{1}}
 \newlength{\rkh}
 \renewcommand{\kfeld}[1]{\par\noindent\begin{tikzpicture}\draw[black!42,line width=0.35pt,step=5mm] (0,0) grid ({floor((\linewidth+1pt)/0.5cm)*0.5cm-0.5cm},#1cm);\draw[black!65,line width=0.6pt] (0,0) rectangle ({floor((\linewidth+1pt)/0.5cm)*0.5cm-0.5cm},#1cm);\end{tikzpicture}\par}
 \newsavebox{\abox}\newlength{\abh}\newlength{\frei}

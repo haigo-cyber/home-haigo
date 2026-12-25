@@ -63,7 +63,7 @@ S["laenge"] = ("Wie lang ist ein Vektor?",
   block(1, "In der Ebene: Pythagoras", r"Der Weg $%s$ geht 3 nach rechts und 4 nach oben. Der Pfeil ist die \textbf{längste Seite} in einem rechtwinkligen Dreieck.\par\smallskip $3^2+4^2=9+16=25$\par $\sqrt{25}=5$. Der Pfeil ist 5 lang." % v(3, 4),
         gitter(0, 5, 0, 4, treppe(0, 0, 3, 4, "3", "4") + pfeil("0,0", "3,4", BLAU, "5", "above left"), 0.75))
   + block(2, "Im Raum: zweimal Pythagoras", r"Der Weg $%s$ geht 2 nach vorn, 3 nach rechts, 6 nach oben.\par\smallskip \textbf{Auf dem Boden:} $2^2+3^2=13$, der Weg auf dem Boden ist $\sqrt{13}$ lang.\par \textbf{Dann nach oben:} Das zweite Dreieck steht aufrecht. $\left(\sqrt{13}\right)^2+6^2=13+36=49$\par\smallskip $\sqrt{49}=7$. Der Pfeil ist 7 lang." % v(2, 3, 6),
-          raum(n=3, u=0.62, L=(3, 4, 6)).replace(r"\end{tikzpicture}", r"\draw[%s,line width=1.3pt,dashed] (0,0)--node[pos=0.8,left,inner sep=4pt]{2}(-0.62,-0.434)--node[below]{3}(1.24,-0.434);\draw[%s,line width=1.5pt] (0,0)--node[pos=0.62,above,inner sep=2pt]{\footnotesize$\sqrt{13}$}(1.24,-0.434);\draw[%s,line width=1.5pt,dashed] (1.24,-0.434)--node[right]{6}(1.24,3.286);\draw[%s,%s] (0,0)--node[above left,inner sep=2pt]{7}(1.24,3.286);\end{tikzpicture}" % (ORA, ORA, GRUEN, BLAU, PF)), 0.58)
+          raum(n=3, u=0.62, L=(3, 4, 6)).replace(r"\end{tikzpicture}", r"\draw[%s,line width=1.3pt,dashed] (0,0)--node[pos=0.8,left,inner sep=4pt]{2}(-0.62,-0.434)--node[below]{3}(1.24,-0.434);\draw[%s,line width=1.5pt] (0,0)--node[pos=0.55,below,inner sep=2pt,fill=white]{\footnotesize$\sqrt{13}$}(1.24,-0.434);\draw[%s,line width=1.5pt,dashed] (1.24,-0.434)--node[right]{6}(1.24,3.286);\draw[%s,%s] (0,0)--node[above left,inner sep=2pt]{7}(1.24,3.286);\end{tikzpicture}" % (ORA, ORA, GRUEN, BLAU, PF)), 0.58)
   + merke(r"Alle Zahlen quadrieren, addieren, Wurzel ziehen. Minuszeichen verschwinden dabei, denn $(-3)^2=9$.\par Man schreibt $|\vec a|$ und liest: Länge von $\vec a$.")
   + du(r"Wie lang ist $%s$? \enspace Quadrate: $4+1+$ %s $=$ %s \quad Wurzel: %s" % (v(2, -1, 2), L, L, L)),
   r"$4+1+4=9$; $\sqrt9=3$")
@@ -115,10 +115,10 @@ S["normale"] = ("Den Normalenvektor finden",
   block(1, "Was gesucht ist", r"Gegeben sind $\vec u=%s$ und $\vec v=%s$. Gesucht ist ein Vektor $\vec n$, der auf \textbf{beiden} senkrecht steht. Dafür gibt es ein festes Rechenschema, das \textbf{Kreuzprodukt}." % (v(1, 2, 0), v(0, 1, 1)))
   + block(2, "Das Schema", r"Schreibe beide Vektoren zweimal untereinander.\par Streiche die oberste und die unterste Zeile.\par Rechne dreimal über Kreuz: \textcolor{%s}{schräg nach unten} minus \textcolor{%s}{schräg nach oben}.\par\smallskip $2\cdot 1-0\cdot 1=2$\par $0\cdot 0-1\cdot 1=-1$\par $1\cdot 1-2\cdot 0=1$\par\smallskip Also $\vec n=%s$." % (BLAU, ROT, v(2, -1, 1)),
           r"\begin{tikzpicture}[font=\sffamily\large,x=2.4cm,y=0.95cm]\foreach \a/\b [count=\i] in {1/0,2/1,0/1,1/0,2/1,0/1} {\node (a\i) at (0,-\i) {\a};\node (b\i) at (1,-\i) {\b};}\node at (0,-0.1) {$\vec u$};\node at (1,-0.1) {$\vec v$};\foreach \i in {1,6} \draw[black!60,line width=1pt] (-0.25,-\i)--(1.25,-\i);\foreach \i/\j in {2/3,3/4,4/5} {\draw[breiteD,line width=1.3pt] (a\i)--(b\j);\draw[restD,line width=1.3pt,dashed] (a\j)--(b\i);}\foreach \y/\w in {2.5/2,3.5/$-1$,4.5/1} \node[right] at (1.35,-\y) {\w};\end{tikzpicture}", 0.55)
-  + block(3, "Immer prüfen", r"$\vec n\cdot\vec u=2\cdot 1+(-1)\cdot 2+1\cdot 0=0$ \checkmark \qquad $\vec n\cdot\vec v=2\cdot 0+(-1)\cdot 1+1\cdot 1=0$ \checkmark")
+  + block(3, "Immer prüfen: senkrecht heißt Skalarprodukt 0", r"Zeile mal Zeile, dann addieren:\par $\vec n\cdot\vec u=2\cdot 1+(-1)\cdot 2+1\cdot 0=0$ \checkmark \qquad $\vec n\cdot\vec v=2\cdot 0+(-1)\cdot 1+1\cdot 1=0$ \checkmark")
   + merke(r"Haben alle drei Zahlen einen gemeinsamen Teiler, darfst du durch ihn teilen: Aus 18, 12, 6 wird 3, 2, 1. Der Vektor wird kürzer, die Richtung bleibt.")
   + du(r"$\vec u=%s$, $\vec v=%s$. \enspace Zeile 1: $0\cdot 3-2\cdot 1=$ %s \par\medskip Zeile 2: $2\cdot 0-1\cdot 3=$ %s \qquad Zeile 3: $1\cdot 1-0\cdot 0=$ %s \qquad Mache die Probe." % (v(1, 0, 2), v(0, 1, 3), L, L, L)),
-  "−2; −3; 1. Probe: $-2+0+2=0$ und $0-3+3=0$")
+  "−2, −3 und 1; Probe: $-2+0+2=0$ und $0-3+3=0$")
 
 # ---------------------------------------------------------------- 10 Abstand
 S["abstand"] = ("Der kürzeste Weg zur Ebene",

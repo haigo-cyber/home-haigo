@@ -421,7 +421,7 @@ Bei 10\,\% Zinsen wächst das Geld jedes Jahr mit dem Faktor 1,1.""", baum(3, W=
     H.add(r"\aufg{1}Fülle die Tabelle aus. Was wächst schneller?\par\smallskip" + tab(["Stunden", "0", "1", "2", "3", "4", "5"], [[r"\textbf{+ 100}", "100", "", "", "", "", ""], [r"\textbf{\mal 2}", "100", "", "", "", "", ""]], w=1.75))
     H.sol("1)", "+100: 100, 200, 300, 400, 500, 600; ·2: 100, 200, 400, 800, 1600, 3200. Das Verdoppeln wächst schneller.")
     H.add(r"\par\vspace{4mm}\aufg{2}Lena legt 1000 € zu 10\,\% Zinsen an. Rechne Jahr für Jahr. Wie viel hat sie nach 3 Jahren?\par\smallskip" + kfeld(2.0) + antwort(1))
-    H.sol("2)", "1000 · 1,1³ = 1100, 1210, 1331 €")
+    H.sol("2)", "1100 €, 1210 €, 1331 €; denn 1000 · 1,1³ = 1331")
     H.add(r"\par\vspace{4mm}\aufg{3}Eine Seerose bedeckt einen Teich. Ihre Fläche verdoppelt sich jeden Tag. Nach 30 Tagen ist der Teich ganz bedeckt. Wann war er halb bedeckt?" + antwort(2) + r"\newpage")
     H.sol("3)", "nach 29 Tagen, denn am letzten Tag verdoppelt sich die Fläche noch einmal")
     H.finish()

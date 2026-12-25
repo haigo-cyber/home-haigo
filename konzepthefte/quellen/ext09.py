@@ -89,14 +89,14 @@ H.et("Ebenen im Raum", "O", "Ein Startpunkt und zwei Richtungen spannen eine Ebe
       (r"Wie liegt die Ebene $x+y=4$ im Raum? Warum fehlt $z$?", "Sie steht senkrecht auf der x-y-Ebene, parallel zur z-Achse. $z$ darf jeden Wert haben.", 0)],
      langsam=['ebene', 'normale'], checks=["M(2,1,-1).dot(M(1,0,2))==0", "M(2,1,-1).dot(M(0,1,1))==0", "3*1-2+0==1", "3*0-1+2==1", "M(-1,2,0).cross(M(-1,0,4))==M(8,4,2)"])
 H.et("Winkel und Abstände", "O", "Senkrecht ist am kürzesten. Das Skalarprodukt findet den rechten Winkel.",
-     r"$\cos\alpha=\dfrac{\vec a\cdot\vec b}{|\vec a|\cdot|\vec b|}$\par Abstand Punkt–Ebene: Geh von $P$ senkrecht (in Richtung $\vec n$) bis zur Ebene.\par Als Formel für $E$: $n_1x+n_2y+n_3z=d$:\par $\text{Abstand}=\dfrac{|n_1p_1+n_2p_2+n_3p_3-d|}{|\vec n|}$",
+     r"$\cos\alpha=\dfrac{\vec a\cdot\vec b}{|\vec a|\cdot|\vec b|}$\par $\vec a\cdot\vec b$: Zeile mal Zeile, dann addieren.\par Abstand Punkt–Ebene: Geh von $P$ senkrecht (in Richtung $\vec n$) bis zur Ebene.\par Als Formel für $E$: $n_1x+n_2y+n_3z=d$:\par $\text{Abstand}=\dfrac{|n_1p_1+n_2p_2+n_3p_3-d|}{|\vec n|}$",
      r"""\begin{tikzpicture}[font=\sffamily\small]\filldraw[fill=stueckA,draw=breiteD,line width=1pt] (0,0)--(4.4,0)--(5.6,1.5)--(1.2,1.5)--cycle;\fill (2.8,3) circle (0.07) node[above] {$P$};\fill (2.8,0.8) circle (0.07) node[below right] {$F$};
 \draw[hoeheD,line width=1.4pt,dashed] (2.8,3)--node[right] {Abstand}(2.8,0.8);\draw (2.8,1.05)--(3.05,1.05)--(3.05,0.8);\node at (0.9,0.3) {$E$};\draw[flaecheD,line width=1.4pt,-{Latex}] (1.7,0.8)--(1.7,2) node[left] {$\vec n$};\end{tikzpicture}""",
      r"$E$: $2x+y+2z=6$, $P(4|3|5)$: \enspace $\dfrac{|8+3+10-6|}{\sqrt{4+1+4}}=\dfrac{15}{3}=5$",
-     (r"$E$: $x+2y-2z=3$, $P(1|1|-3)$: \enspace Zähler $|1+2+$ \luecke[0.9cm] $-3|=$ \luecke[0.9cm] , \enspace Nenner \luecke[0.9cm] , \enspace Abstand \luecke[0.9cm]", "6; Zähler 6; Nenner 3; Abstand 2"),
+     (r"$E$: $x+2y-2z=3$, $P(1|1|-3)$: \enspace Zähler $|1+2+$ \luecke[0.9cm] $-3|=$ \luecke[0.9cm] , \enspace Nenner \luecke[0.9cm] \par\medskip Abstand \luecke[0.9cm]", "6; Zähler 6; Nenner 3; Abstand 2"),
      [(r"Berechne den Winkel bei $A$ im Dreieck $A(0|0|0)$, $B(2|2|0)$, $C(0|2|2)$.", r"$\cos\alpha=\frac{4}{\sqrt8\cdot\sqrt8}=\frac12$, $\alpha=60°$", 5),
       (r"Bestimme den Fußpunkt $F$ zum Beispiel oben: Gerade durch $P(4|3|5)$ in Richtung $" + v(2, 1, 2) + r"$, geschnitten mit $E$.", "$2(4+2r)+(3+r)+2(5+2r)=6$, $21+9r=6$, $r=-\\frac53$: $F(\\frac23|\\frac43|\\frac53)$", 6),
-      (r"Bestimme den Abstand des Punktes $P(4|3)$ von der Geraden durch $(0|0)$ und $(1|0)$ im Gitter. Warum brauchst du dort keine Formel?", "3. Die Gerade ist die x-Achse, der senkrechte Weg ist die y-Koordinate.", 0)],
+      (r"Bestimme den Abstand des Punktes $P(4|3)$ von der Geraden durch $(0|0)$ und $(1|0)$ im Gitter. Warum brauchst du dort keine Formel?", "Der Abstand ist 3. Die Gerade ist die x-Achse, der senkrechte Weg ist die y-Koordinate.", 0)],
      langsam=['abstand'], checks=["R(abs(8+3+10-6),3)==5", "abs(1+2+6-3)==6", "M(2,2,0).dot(M(0,2,2))==4", "solve(2*(4+2*r)+3+r+2*(5+2*r)-6)==[R(-5,3)]", "M(4,3,5)-R(5,3)*M(2,1,2)==M(R(2,3),R(4,3),R(5,3))"])
 H.fertig([
     (r"Wege beschreiben", r"Rückweg zu $\rightarrow\uparrow\uparrow$", r"$\downarrow\downarrow\leftarrow$"),

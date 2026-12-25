@@ -38,7 +38,7 @@ class Heft:
 
     def sol(s, a, text):
         text = re.sub(r"(?<!\\)%", r"\\%", text)
-        text = re.sub(r"(?<![\d,.])(\d{5,})(?![\d,])", lambda m: "{:,}".format(int(m.group(1))).replace(",", "\\,"), text)
+        text = re.sub(r"(?<![\d,.])(?<!\{,\})(\d{5,})(?![\d,]|\)_2)", lambda m: "{:,}".format(int(m.group(1))).replace(",", "\\,"), text)
         s.L.setdefault(s.cur, []).append((s.lab, a, text))
     def einstieg(s, key, du=None):
         """Seite "Langsam anfangen" aus langsam.py; du: eigene Aufgabe (Text, Lösung) statt der vorgesehenen"""

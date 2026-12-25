@@ -73,7 +73,7 @@ def mb(s):
     """Formeln nicht umbrechen: jede Teilrechnung in \\mbox"""
     out = []
     for p in s.split("; "):
-        out.append(", ".join((r"\mbox{%s}" % q) if len(q) < 45 else q for q in p.split(", ")))
+        out.append(", ".join((r"\mbox{%s}" % q) if len(q) < 45 and len(re.findall(r"(?<!\\)\b[A-Za-zÄÖÜäöüß]{3,}", q)) < 3 else q for q in p.split(", ")))
     return "; ".join(out)
 
 # ---------------------------------------------------------------- Bilder
@@ -331,13 +331,13 @@ Autor und Herausgeber: Heiko Seiffert\par
 \newpage
 """
 
-KNAPP = {"2 Basis", "3 Basis", "2 Standard", "3 Standard", "7 Standard", "9 Standard"}   # Lösungen enger gesetzt, sonst bliebe eine fast leere Seite
+KNAPP = {"2 Basis", "3 Basis", "2 Standard", "3 Standard", "7 Standard", "9 Standard", "4 Extended", "5 Extended", "7 Extended", "8 Extended", "2 Grundkonzepte"}   # Lösungen enger gesetzt, sonst bliebe eine fast leere Seite
 def loesungen(sections, heftname, spalten=1):
     """sections: [(Überschrift, [(label, Aufgabentext, Lösungstext)])] – eine Aufgabe pro Zeile, Seitenverweis"""
     t = [r"\newpage\pagestyle{info}\thispagestyle{info}\section*{\sffamily\Huge\color{navy}Lösungen}\label{loesungen}"]
     t.append(r"{\fontsize{11}{14.5}\selectfont" if spalten == 1 else r"{\fontsize{10}{13}\selectfont\setlength{\parskip}{2.5pt}\begin{multicols}{2}\raggedcolumns\raggedright\lineskiplimit=1.5pt\lineskip=2.5pt ")
     knapp = NR() + " " + heftname in KNAPP
-    if knapp: t.append(r"\setlength{\parskip}{0.6pt}\lineskip=1pt\lineskiplimit=0.5pt ")
+    if knapp: t.append(r"\setlength{\parskip}{0.8pt}\lineskip=2pt\lineskiplimit=1pt ")
     for head, items in sections:
         if knapp: t.append(r"\vspace{-4mm}")
         t.append(r"\subsection*{\sffamily\color{navy}%s}" % head)
@@ -368,7 +368,7 @@ def lesbar(s):
     s = re.sub(r"(?<!\^\{)(?<!\^\{-)\\t?frac(?![a-z])", r"\\dfrac", s)
     s = re.sub(r"\\begin\{tikzpicture\}.*?\\end\{tikzpicture\}", lambda q: q.group(0).replace(r"\dfrac", r"\frac") if "child" in q.group(0) else q.group(0), s, flags=re.S)  # Bäume: kleine Brüche an den Ästen
     s = s.replace(r"\dots", r"\ldots").replace(r"\mal{} ", r"\mal{}~")
-    return re.sub(r"(?<=\d) (?=(?:€|(?:cm|mm|dm|km|m|kg|mg|g|t|ct|h|min|s|Uhr|Minuten|Stunden|Sekunden|Euro|Liter|Grad)\b))", "~", s)
+    return re.sub(r"(?:(?<=\d)|(?<=\d\$)) (?=(?:€|(?:cm|mm|dm|km|m|kg|mg|g|t|ct|h|min|s|Uhr|Minuten|Stunden|Sekunden|Euro|Liter|Grad)(?:\b|[²³])))", "~", s)
 
 BRUCH = re.compile(r"(?<![\w/,.}])(\d+)/(\d+)(?![\w/])")
 MATHE = re.compile(r"(\$[^$]*\$|\\\(.*?\\\))", re.S)

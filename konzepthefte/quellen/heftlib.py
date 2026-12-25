@@ -3,8 +3,8 @@ import sys
 from common import *
 import common
 
-NAMEN = {1: "Basis", 2: "Standard", 3: "Plus"}
-ART = {1: "Stufe", 2: "Training", 3: "Forschen"}
+NAMEN = {1: "Basis", 2: "Standard", 3: "Plus", 4: "Extended"}
+ART = {1: "Stufe", 2: "Training", 3: "Forschen", 4: "Etappe"}
 UML = str.maketrans({"ä": "ae", "ö": "oe", "ü": "ue", "Ä": "Ae", "Ö": "Oe", "Ü": "Ue", "ß": "ss", " ": "_"})
 
 
@@ -56,7 +56,8 @@ class Heft:
                     3: r"\textbf{Hilfsmittel.} Einige Forschen-Seiten greifen Stoff späterer Klassen auf. Den Taschenrechner erlauben, wenn es um die Idee geht. Tipps gibt die Lehrkraft gestuft: erst eine Frage, dann ein Beispiel, dann der erste Schritt. "}[s.N] + "\n\n"
         zus += {1: r"\textbf{Diagnose.} Rechnet ein Kind zählend oder unsicher, geht es zur vorigen Stufe zurück und arbeitet dort mit Material. Der Selbstcheck nennt zu jeder Zeile die Seite für den Rückweg. Wer alle Zeilen sicher löst, kann im Standardheft weiterarbeiten. Zeitbedarf: etwa 5 bis 7 Unterrichtsstunden.",
                 2: r"\textbf{Diagnose.} Gelingt ein Training ohne Gerüst nicht, hilft das Basisheft (gleiches Konzept, mit Bild). Wer die Brücken sicher löst, kann im Plusheft forschen. Zeitbedarf: etwa 4 bis 5 Unterrichtsstunden.",
-                3: r"\textbf{Gemeinsames Lernen.} Alle drei Niveaus arbeiten am selben Konzept. Ein gemeinsamer Einstieg und ein Austausch am Ende sind daher leicht möglich. Zeitbedarf: etwa 3 bis 4 Unterrichtsstunden."}[s.N] + "\n\n"
+                3: r"\textbf{Gemeinsames Lernen.} Alle drei Niveaus arbeiten am selben Konzept. Ein gemeinsamer Einstieg und ein Austausch am Ende sind daher leicht möglich. Zeitbedarf: etwa 3 bis 4 Unterrichtsstunden.",
+                4: ""}[s.N] + "\n\n"
         s.P[3] = r"""\thispagestyle{info}
 \section*{\sffamily\color{navy}Für Lehrkräfte}
 """ + s.lehrtext + "\n\n" + zus + inh + r"\newpage"
@@ -85,7 +86,7 @@ def rueckseite(H):
 \niveau{1} & Basis & für Kinder, die das Konzept mit Bildern aufbauen\\
 \niveau{2} & Standard & Trainieren ohne Bild, Brücken zum Fachunterricht\\
 \niveau{3} & Plus & Begründen, Knobeln, Verallgemeinern\\
-\end{tabular}\par\vspace{1cm}
+""" + (r"\niveau{4} & Extended & das Konzept bis zu den Themen der Oberstufe\\" if H.N == 4 else "") + r"""\end{tabular}\par\vspace{1cm}
 \qrcode[height=3cm]{""" + url().replace("#", r"\#") + r"""}\par\smallskip{\footnotesize\texttt{""" + url().replace("https://", "").replace("#", r"\#") + r"""}}
 \end{center}
 """

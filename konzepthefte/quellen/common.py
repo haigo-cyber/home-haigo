@@ -247,7 +247,7 @@ def preamble(niveau, heftname, titel):
 \newcommand{\luecke}[1][1.4cm]{\tikz[baseline=-0.8ex]\draw[black!80,rounded corners=1.5pt,line width=0.7pt] (0,-0.36) rectangle (#1,0.52);}
 \newcommand{\kfeld}[1]{\par\noindent\begin{tikzpicture}\draw[black!42,line width=0.35pt,step=5mm] (0,0) grid ({floor((\linewidth)/0.5cm)*0.5cm},#1cm);\draw[black!65,line width=0.6pt] (0,0) rectangle ({floor((\linewidth-2pt)/0.5cm)*0.5cm},#1cm);\end{tikzpicture}\par}
 \newcommand{\linie}{\leavevmode\leaders\hbox to 1pt{\rule[-0.5ex]{1pt}{0.4pt}}\hfill\kern0pt}
-\newcommand{\niveau}[2][4]{\tikz[baseline=-0.6ex]{\foreach \i in {1,2,3}{\pgfmathparse{\i<=#2?1:0}\ifnum\pgfmathresult=1 \fill[navy] (\i*#1*0.09,0) circle (#1*0.035);\else \draw[navy,line width=0.6pt] (\i*#1*0.09,0) circle (#1*0.035);\fi}}}
+\newcommand{\niveau}[2][4]{\tikz[baseline=-0.6ex]{\foreach \i in {""" + ("1,2,3,4" if niveau == 4 else "1,2,3") + r"""}{\pgfmathparse{\i<=#2?1:0}\ifnum\pgfmathresult=1 \fill[navy] (\i*#1*0.09,0) circle (#1*0.035);\else \draw[navy,line width=0.6pt] (\i*#1*0.09,0) circle (#1*0.035);\fi}}}
 """ + LOGO + r"""
 % Seitenstile: Aufgabenseiten mit Name/Klasse/Datum, Infoseiten ohne
 \newcommand{\fusszeile}{\fancyfoot[L]{\small\color{black!65}""" + FUSS + r"""}\fancyfoot[R]{\small\color{black!65}Seite \thepage}}
@@ -317,11 +317,12 @@ Autor und Herausgeber: Heiko Seiffert\par
 \textbf{© """ + JAHR + r""" Heiko Seiffert, Seifferts Unterrichtsmedien.} Alle Rechte vorbehalten.\par
 """ + LIZENZ[AUS] + r"""\par
 \textbf{Externe Links:} Der QR-Code führt zu den Seifferts Mathe-Werkzeugen, einer frei zugänglichen Web-Anwendung ohne Anmeldung. Für Inhalte externer Seiten übernimmt der Herausgeber keine Haftung. Stand des Links: """ + JAHR + r""".\par
-\textbf{Die Konzepthefte zu jedem Konzept gibt es in drei Niveaus:}\par
+\textbf{Die Konzepthefte zu jedem Konzept gibt es in """ + ("vier" if heftname == "Extended" else "drei") + r""" Niveaus:}\par
 \begin{tabular}{@{}l@{\quad}l@{\quad}p{10.2cm}@{}}
 \niveau{1} & Basis & Verstehen mit Bild, Üben mit Bild, """ + ("Legematerial" if NR() == "1" else "Selbstcheck") + r"""\\
 \niveau{2} & Standard & Trainieren ohne Bild, Brücken zum Fachunterricht\\
 \niveau{3} & Plus & Begründen, Knobeln, Verallgemeinern\\
+""" + (r"\niveau{4} & Extended & Das Konzept bis zu den Themen der Oberstufe\\" if heftname == "Extended" else "") + r"""
 \end{tabular}
 """ + extra + r"""
 \newpage

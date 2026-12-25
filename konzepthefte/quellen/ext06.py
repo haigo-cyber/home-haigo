@@ -1,0 +1,75 @@
+# Konzeptheft 6 Extended: Malnehmen am Rechteck
+from extlib import *
+def stufen(f, a, b, n, unten=True):
+    h = (b - a) / n
+    return [(a + i * h, a + (i + 1) * h, f(a + i * h) if unten else f(a + (i + 1) * h)) for i in range(n)]
+H = Ext(6, "krm", "Malnehmen am Rechteck", "Höhe mal Breite gleich Fläche:\\\\vom Malkreuz bis zum Integral.",
+        graph(0, 3.4, 0, 9.5, [(lambda x: x*x, K1)], W=9, H=6.4, rects=stufen(lambda x: x*x, 0, 3, 6), yt=[(3, "3"), (6, "6"), (9, "9")]),
+        "Malkreuz \\enspace·\\enspace Terme \\enspace·\\enspace Produktregel \\enspace·\\enspace Integral \\enspace·\\enspace Wahrscheinlichkeit",
+        "Die Jugendlichen nutzen ein Bild für viele Themen: Ein Produkt ist die Fläche eines Rechtecks. Am Rechteck begründen sie Malkreuz, binomische Formeln und Produktregel, sie bauen das Integral aus schmalen Rechtecken auf, deuten das Skalarprodukt und lesen die Unabhängigkeit von Ereignissen am Einheitsquadrat ab.",
+        r"Ein Produkt ist die \fla{Fläche} eines Rechtecks: \hoe{Höhe} \mal{} \brt{Breite}. Wird eine Seite zerlegt, zerfällt die Fläche in Teilflächen. Mehr brauchst du nicht, um die Formeln in diesem Heft zu verstehen.")
+H.et("Das Malkreuz", "G", "Zerlege beide Seiten. Dann entstehen vier leichte Teilflächen.",
+     r"$23\cdot 14$: Zerlege $23=20+3$ und $14=10+4$.\par Vier Teilflächen: 200, 80, 30, 12.\par Zusammen: $200+80+30+12=322$.\par Jeder Teil der Höhe trifft jeden Teil der Breite. Keiner darf fehlen.",
+     rk(["20", "3"], ["10", "4"], [["200", "80"], ["30", "12"]], W=5.6, H=2.8),
+     r"$2,3\cdot 1,4$: gleiche Ziffern, aber beide Zahlen sind zehnmal kleiner. Die Fläche ist hundertmal kleiner: 3,22.",
+     (r"$36\cdot 27$\par\smallskip " + rk(["30", "6"], ["20", "7"], [[" ", " "], [" ", " "]], W=6, H=2.4) + r"\par\smallskip Summe: \luecke[1.2cm] + \luecke[1.2cm] + \luecke[1.2cm] + \luecke[1.2cm] = \luecke[1.4cm]", "600 + 210 + 120 + 42 = 972"),
+     [(r"Rechne mit dem Malkreuz. \enspace a) $45\cdot 32$ \enspace b) $124\cdot 16$ \enspace c) $3,5\cdot 1,2$", "a) 1440; b) 1984; c) 4,2", 5),
+      (r"Jemand rechnet $23\cdot 14=20\cdot 10+3\cdot 4=212$. Welche Teilflächen fehlen?", r"$20\cdot 4=80$ und $3\cdot 10=30$, zusammen 110", 3),
+      (r"Rechne $\frac23\cdot\frac45$ an einem Quadrat mit der Seitenlänge 1. Welcher Anteil der Fläche ist es?", r"In 15 gleiche Felder teilen, 8 davon: $\frac{8}{15}$", 0)],
+     checks=["23*14==322", "36*27==972==600+210+120+42", "45*32==1440", "124*16==1984", "ab(3.5*1.2,4.2,1e-9)", "R(2,3)*R(4,5)==R(8,15)"])
+H.et("Terme malnehmen", "M", "Mit Buchstaben funktioniert das Malkreuz genauso.",
+     r"$(a+b)^2$ ist ein Quadrat mit der Seite $a+b$. Es besteht aus $a^2$, $b^2$ und zweimal $ab$:\par $(a+b)^2=a^2+2ab+b^2$\par Genauso: $(a-b)^2=a^2-2ab+b^2$ \par und $(a+b)(a-b)=a^2-b^2$.",
+     rk(["$a$", "$b$"], ["$a$", "$b$"], [["$a^2$", "$ab$"], ["$ab$", "$b^2$"]], W=4.6, H=3.2),
+     r"$(2x+3)(x-5)=2x^2-10x+3x-15=2x^2-7x-15$",
+     (r"$(3x-2)^2=$ \luecke[1.4cm] $-$ \luecke[1.4cm] $+$ \luecke[1.2cm] \qquad $(x+6)(x-6)=$ \luecke[1.4cm] $-$ \luecke[1.2cm]", "$9x^2-12x+4$; $x^2-36$"),
+     [(r"Multipliziere aus. \enspace a) $(x+4)(x-7)$ \enspace b) $(5-2x)^2$ \enspace c) $(x^2+1)(x^2-1)$ \enspace d) $(e^x+1)^2$", "a) $x^2-3x-28$; b) $25-20x+4x^2$; c) $x^4-1$; d) $e^{2x}+2e^x+1$", 5),
+      (r"$(x+2)(x^2-3x+4)$: Zeichne ein Rechteck mit zwei Zeilen und drei Spalten und fasse zusammen.", "$x^3-x^2-2x+8$", 5),
+      (r"Berechne $(a+b)^3$ als $(a+b)\cdot(a^2+2ab+b^2)$. Vergleiche die Koeffizienten mit $\binom30$, $\binom31$, $\binom32$, $\binom33$.", "$a^3+3a^2b+3ab^2+b^3$; 1, 3, 3, 1 sind genau diese Zahlen", 0)],
+     checks=["expand((3*x-2)**2)==9*x**2-12*x+4", "expand((2*x+3)*(x-5))==2*x**2-7*x-15", "expand((x+4)*(x-7))==x**2-3*x-28", "expand((x+2)*(x**2-3*x+4))==x**3-x**2-2*x+8", "expand((a+b)**3)==a**3+3*a**2*b+3*a*b**2+b**3"])
+H.et("Die Produktregel", "O", "Wie wächst die Fläche, wenn beide Seiten ein kleines Stück wachsen?",
+     r"Ein Rechteck hat die Seiten $u$ und $v$. Beide wachsen ein wenig, um $\Delta u$ und $\Delta v$.\par Neu dazu kommen zwei Streifen und eine winzige Ecke:\par $\Delta u\cdot v+u\cdot\Delta v+\Delta u\cdot\Delta v$\par Teilt man durch $\Delta x$ und lässt es gegen 0 gehen, verschwindet die Ecke:\par $(u\cdot v)'=u'\cdot v+u\cdot v'$",
+     rk(["$u$", r"$\Delta u$"], ["$v$", r"$\Delta v$"], [[r"$u\cdot v$", r"$u\cdot\Delta v$"], [r"$\Delta u\cdot v$", ""]], W=6.2, H=3.8, hh=[3, 1], bb=[2.4, 1.2]),
+     r"$f(x)=x^2\cdot e^x$: \enspace $u=x^2$, $u'=2x$, $v=e^x$, $v'=e^x$. \enspace $f'(x)=2x\cdot e^x+x^2\cdot e^x=(x^2+2x)e^x$",
+     (r"$f(x)=(3x+1)\cdot e^x$: \enspace $u'=$ \luecke[1cm] , $v'=$ \luecke[1cm] \par\medskip $f'(x)=$ \luecke[1.6cm] $+$ \luecke[2.6cm] $=($ \luecke[1.8cm] $)\cdot e^x$", "$u'=3$, $v'=e^x$; $3e^x+(3x+1)e^x=(3x+4)e^x$"),
+     [(r"Leite mit der Produktregel ab. \enspace a) $x\cdot\sin(x)$ \enspace b) $x^3\cdot e^x$ \enspace c) $(x^2-4)\cdot e^{-x}$ \enspace d) $x\cdot\ln(x)$", r"a) $\sin(x)+x\cos(x)$; b) $(x^3+3x^2)e^x$; c) $(-x^2+2x+4)e^{-x}$; d) $\ln(x)+1$", 7),
+      (r"Prüfe die Regel an $x^2\cdot x^3=x^5$.", "$2x\\cdot x^3+x^2\\cdot 3x^2=5x^4$, das ist die Ableitung von $x^5$", 3),
+      (r"Ein Quadrat hat die Seite 10 cm. Jede Seite wächst um 0,1 cm. Wie groß sind die beiden Streifen zusammen, wie groß ist die Ecke? Warum darf man die Ecke fast vergessen?", "Streifen $2\\cdot 10\\cdot 0,1=2$ cm², Ecke 0,01 cm². Sie ist 200-mal kleiner, und bei noch kleinerem Zuwachs wird das Verhältnis immer kleiner.", 0)],
+     checks=["expand(diff((3*x+1)*exp(x))-(3*x+4)*exp(x))==0", "expand(diff(x**3*exp(x))-(x**3+3*x**2)*exp(x))==0", "expand(diff((x**2-4)*exp(-x))-(-x**2+2*x+4)*exp(-x))==0", "diff(x*log(x))==log(x)+1", "ab(10.1**2-100,2.01,1e-9)"])
+H.et("Von Rechtecken zum Integral", "O", "Eine krumme Fläche füllst du mit schmalen Rechtecken. Je schmaler, desto genauer.",
+     r"$f(x)=x^2$ auf $[0;3]$ mit 6 Rechtecken der Breite 0,5.\par Untersumme (Höhe am linken Rand):\par $0,5\cdot(0+0,25+1+2,25+4+6,25)=6,875$\par Obersumme (Höhe am rechten Rand):\par $0,5\cdot(0,25+1+\dots+9)=11,375$\par Der genaue Wert liegt dazwischen: 9.",
+     graph(0, 3.4, 0, 9.5, [(lambda x: x*x, K1)], W=5.6, H=5, rects=stufen(lambda x: x*x, 0, 3, 6), yt=[(3, "3"), (6, "6"), (9, "9")]),
+     r"Für immer schmalere Rechtecke treffen sich Unter- und Obersumme: $\displaystyle\int_0^3 x^2\,dx=9$. Das Zeichen $\int$ ist ein langes S wie \enquote{Summe}, $f(x)\cdot dx$ ist Höhe mal Breite.",
+     (r"$f(x)=2x$ auf $[0;4]$ mit 4 Rechtecken. \par\smallskip Untersumme: $1\cdot(0+2+$ \luecke[0.9cm] $+$ \luecke[0.9cm] $)=$ \luecke[1.1cm] \qquad Obersumme: \luecke[1.2cm] \par\medskip Genau (Dreieck): \luecke[1.2cm]", "0 + 2 + 4 + 6 = 12; 20; 16"),
+     [(r"Berechne Unter- und Obersumme von $f(x)=x^2+1$ auf $[0;2]$ mit 4 Rechtecken. Vergleiche mit dem Integral.", r"Untersumme 3,75; Obersumme 5,75; Integral $\frac83+2=\frac{14}{3}\approx 4,67$", 7),
+      (r"Ein Auto fährt in je 10 s mit 8, 12, 15 und 11 m/s. Wie weit fährt es ungefähr? Was sind hier Höhe, Breite und Fläche?", "$10\\cdot 46=460$ m. Höhe: Geschwindigkeit, Breite: Zeit, Fläche: Weg.", 4),
+      (r"Nimm als Höhe die Mitte jedes Streifens: $f(x)=x^2$ auf $[0;3]$ mit 3 Streifen. Wie nah kommst du an 9?", "$0,25+2,25+6,25=8,75$, schon mit drei Rechtecken nur 0,25 daneben", 0)],
+     checks=["ab(.5*sum((.5*i)**2 for i in range(6)),6.875,1e-9)", "ab(.5*sum((.5*i)**2 for i in range(1,7)),11.375,1e-9)", "ab(.5*sum((.5*i)**2+1 for i in range(4)),3.75,1e-9)", "ab(.5*sum((.5*i)**2+1 for i in range(1,5)),5.75,1e-9)", "integrate(x**2+1,(x,0,2))==R(14,3)", "8+12+15+11==46", "0.25+2.25+6.25==8.75"])
+H.et("Das Skalarprodukt", "O", "Nur der Teil eines Vektors, der in Richtung des anderen zeigt, zählt beim Malnehmen mit.",
+     r"$\vec a\cdot\vec b=a_1b_1+a_2b_2$\par Am Bild: Lies ab, wie weit $\vec a$ in Richtung $\vec b$ reicht (Schatten). Dann gilt\par Schatten \mal{} Länge von $\vec b$.\par $" + v(3, 4) + r"\cdot" + v(5, 0) + r"=15$: Schatten 3, Länge 5.\par Steht $\vec a$ senkrecht auf $\vec b$, ist der Schatten 0. Dann ist $\vec a\cdot\vec b=0$.",
+     graph(0, 6, 0, 5, W=5, H=4.2, lines=[(0, 0, 3, 4, "hoeheD,line width=1.5pt,-{Latex}"), (0, 0, 5, 0, "breiteD,line width=1.5pt,-{Latex}"), (3, 4, 3, 0, HL), (0, 0.08, 3, 0.08, "flaecheD,line width=3pt")], labs=[(1.2, 2.4, r"$\vec a$"), (4.5, 0.45, r"$\vec b$")]),
+     r"Winkel: $\cos\alpha=\dfrac{\vec a\cdot\vec b}{|\vec a|\cdot|\vec b|}=\dfrac{15}{5\cdot 5}=0,6$, also $\alpha\approx 53,1°$.",
+     (V(2, -1, 3) + r"$\cdot$" + V(4, 5, 1) + r"$=8+$ \luecke[1.2cm] $+$ \luecke[1.2cm] $=$ \luecke[1.2cm]", "8 + (−5) + 3 = 6"),
+     [(r"Sind die Vektoren senkrecht zueinander? \enspace a) " + V(6, 2) + " und " + V(-1, 3) + r" \enspace b) " + V(1, 2, 2) + " und " + V(2, 1, -2), "a) $-6+6=0$, ja; b) $2+2-4=0$, ja", 4),
+      (r"Bestimme $k$ so, dass " + V(3, "k", -1) + " und " + V(2, -4, 10) + " senkrecht sind.", "$6-4k-10=0$, $k=-1$", 4),
+      (r"Berechne den Winkel zwischen " + V(1, 0, 1) + " und " + V(0, 1, 1) + ".", r"$\cos\alpha=\frac{1}{\sqrt2\cdot\sqrt2}=\frac12$, also 60°", 0)],
+     checks=["M(2,-1,3).dot(M(4,5,1))==6", "M(6,2).dot(M(-1,3))==0", "M(1,2,2).dot(M(2,1,-2))==0", "solve(6-4*k-10)==[-1]", "ab(acos(.6)*180/pi,53.13,.01)", "acos(R(1,2))==pi/3"])
+H.et("Wahrscheinlichkeiten malnehmen", "O", "Im Einheitsquadrat ist jede Wahrscheinlichkeit eine Fläche.",
+     r"30\,\% der Jugendlichen spielen ein Instrument ($I$), 60\,\% treiben Sport ($S$). Sind $I$ und $S$ \textbf{unabhängig}, teilt eine gerade Linie das ganze Quadrat:\par $P(I\cap S)=0,3\cdot 0,6=0,18$\par Sonst sind die Linien versetzt. Dann gilt nur\par $P(I\cap S)=P(I)\cdot P_I(S)$.",
+     rk(["$0,3$", "$0,7$"], ["$0,6$", "$0,4$"], [["$0,18$", "$0,12$"], ["$0,42$", "$0,28$"]], W=4.2, H=3.8, hh=[3, 7], bb=[6, 4]),
+     r"Prüfen auf Unabhängigkeit: Vergleiche $P(A\cap B)$ mit $P(A)\cdot P(B)$. Gleich: unabhängig. Verschieden: abhängig.",
+     (r"$P(A)=0,4$, $P(B)=0,5$, $P(A\cap B)=0,25$. \enspace $P(A)\cdot P(B)=$ \luecke[1.2cm] \par\medskip Also sind $A$ und $B$ \luecke[3cm] . \enspace $P_A(B)=0,25:0,4=$ \luecke[1.4cm]", "0,2; abhängig; 0,625"),
+     [(r"Ergänze zur Vierfeldertafel: $P(A)=0,7$, $P(B)=0,4$, $A$ und $B$ unabhängig. Bestimme alle vier Felder.", r"$A\cap B$: 0,28; $A\cap\overline B$: 0,42; $\overline A\cap B$: 0,12; $\overline A\cap\overline B$: 0,18", 5),
+      (r"Von 200 Befragten sind 80 unter 18. 50 davon nutzen die App, insgesamt nutzen sie 100. Hängen Alter und Nutzung zusammen?", r"$0,4\cdot 0,5=0,2$, aber $\frac{50}{200}=0,25$: ja, abhängig. Unter 18 nutzen sie 62,5 \%, insgesamt 50 \%.", 5),
+      (r"Zwei Schalter fallen unabhängig mit 5\,\% und 2\,\% aus. Berechne die Wahrscheinlichkeit, dass beide funktionieren, und dass mindestens einer ausfällt.", r"$0,95\cdot 0,98=0,931$; 0,069", 0)],
+     checks=["ab(.3*.6,.18,1e-9)", "ab(.25/.4,.625,1e-9)", "ab(.7*.4,.28,1e-9)", "ab(.3*.6,.18,1e-9)", "ab(.95*.98,.931,1e-9)", "ab(50/80,.625,1e-9)"])
+H.et("Größtes Rechteck gesucht", "O", "Zwei Seiten hängen zusammen. Welche Wahl macht das Produkt am größten?",
+     r"Ein Rechteck liegt unter $f(x)=9-x^2$, eine Ecke im Ursprung, die gegenüberliegende auf dem Graphen.\par Breite $x$, Höhe $9-x^2$:\par $A(x)=x\cdot(9-x^2)=9x-x^3$\par $A'(x)=9-3x^2=0$ für $x=\sqrt3$\par $A(\sqrt3)=6\sqrt3\approx 10,39$",
+     graph(0, 3.4, 0, 10, [(lambda x: 9-x*x if x <= 3 else None, K1)], W=5, H=5, rects=[(0, sqrt(3), 6)], pts=[(sqrt(3), 6, "$P$", "above right")], yt=[(3, "3"), (6, "6"), (9, "9")]),
+     r"\textbf{Plan:} 1. Was soll maximal werden? 2. Welche Bedingung verbindet die Größen? 3. Zielfunktion mit einer Variablen. 4. Ableiten, prüfen, Ränder ansehen.",
+     (r"20 m Zaun für ein rechteckiges Gehege. Breite $x$, Höhe \luecke[1.6cm] \par\medskip $A(x)=$ \luecke[2.4cm] , \enspace $A'(x)=$ \luecke[2cm] $=0$, \enspace $x=$ \luecke[1cm] , \enspace $A=$ \luecke[1.2cm] m²", "Höhe $10-x$; $A(x)=10x-x^2$; $10-2x$; $x=5$; 25 m²"),
+     [(r"Das Gehege steht jetzt an einer Hauswand. Nur drei Seiten brauchen Zaun (20 m). Bestimme die größte Fläche.", "$A(x)=x(20-2x)$, $x=5$: 5 m mal 10 m, 50 m²", 6),
+      (r"Aus einem Karton (30 cm mal 30 cm) wird eine offene Schachtel gefaltet. An den Ecken werden Quadrate der Seite $x$ ausgeschnitten. Für welches $x$ ist das Volumen am größten?", "$V(x)=x(30-2x)^2$; $V'(x)=(30-2x)(30-6x)$; $x=5$, $V=2000$ cm³", 7),
+      (r"Warum musst du bei solchen Aufgaben auch die Ränder des erlaubten Bereichs ansehen?", "Der größte Wert kann am Rand liegen, dort muss die Ableitung nicht 0 sein.", 0)],
+     checks=["solve(9-3*x**2)[1]==sqrt(3)", "ab(6*sqrt(3),10.392)", "solve(diff(x*(20-2*x)))==[5]", "expand(diff(x*(30-2*x)**2)-(30-2*x)*(30-6*x))==0", "5*20**2==2000"])
+H.fertig([("mit dem Malkreuz rechnen", r"$34\cdot 26$", "884"), ("Terme ausmultiplizieren", "$(x-3)(2x+5)$", "$2x^2-x-15$"), ("die Produktregel anwenden", r"$f(x)=x\cdot e^x$", "$(x+1)e^x$"), ("Ober- und Untersummen berechnen", "$f(x)=x$ auf $[0;4]$, 4 Streifen", "6 und 10"),
+          ("Skalarprodukte berechnen", V(2, 3) + r"$\cdot$" + V(6, -4), "0, also senkrecht"), ("Unabhängigkeit prüfen", r"$P(A)=0,2$, $P(B)=0,5$, $P(A\cap B)=0,1$", "unabhängig"), ("Extremwertaufgaben lösen", "Zwei Zahlen, Summe 12, Produkt maximal", "6 und 6, Produkt 36")])

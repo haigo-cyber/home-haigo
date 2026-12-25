@@ -1,0 +1,76 @@
+# Konzeptheft 3 Extended: Bündeln und Entbündeln
+from extlib import *
+H = Ext(3, "kbu", "Bündeln und Entbündeln", "Gleiches zusammenfassen:\\\\vom Zehner bis zur Binomialverteilung.",
+        staebe([(k, bin_(10, .5, k)) for k in range(11)], W=10, H=5.4, hl=(4, 5, 6)),
+        "Stellenwerte \\enspace·\\enspace Zehnerpotenzen \\enspace·\\enspace Kombinatorik \\enspace·\\enspace Verteilungen",
+        "Die Jugendlichen erkennen: Bündeln heißt, Gleichwertiges zu einer neuen Einheit zusammenzufassen, Entbündeln heißt, sie wieder aufzulösen. Aus Zehnern werden Zehnerpotenzen und Polynome. In der Kombinatorik werden gleichwertige Reihenfolgen gebündelt, in der Binomialverteilung gleichwertige Pfade.",
+        r"Beim Bündeln fasst du \textbf{Gleichwertiges} zu einer neuen Einheit zusammen: zehn Einer zu einem Zehner, gleiche Terme zu einem Term, gleich wahrscheinliche Pfade zu einem Ereignis. Beim Entbündeln tauschst du die große Einheit wieder zurück.")
+H.et("Zehn Einer sind ein Zehner", "G", "Immer zehn gleiche Einheiten werden in die nächstgrößere getauscht.",
+     r"$304-127$: Von 4 Einern kann man nicht 7 Einer wegnehmen. Es gibt auch keinen Zehner zum Tauschen. Also tausche zuerst 1 Hunderter in 10 Zehner, dann 1 Zehner in 10 Einer:\par 304 = 2 H + 9 Z + 14 E",
+     stelltafel(["H", "Z", "E"], [["3", "0", "4"], ["2", "9", "14"], ["− 1", "2", "7"], ["1", "7", "7"]]),
+     r"$14-7=7$, \enspace $9-2=7$, \enspace $2-1=1$. \enspace Ergebnis: 177. \enspace Probe: $177+127=304$.",
+     (r"$502-268$. Entbündle: 502 = \luecke[0.8cm] H + \luecke[0.8cm] Z + \luecke[1cm] E \par\medskip Ergebnis: \luecke[1.6cm]", "4 H + 9 Z + 12 E; 234"),
+     [(r"Rechne und schreibe die Entbündelung auf. \enspace a) $600-345$ \enspace b) $1003-478$", "a) 5 H 9 Z 10 E, 255; b) 9 H 9 Z 13 E, 525", 4),
+      (r"Zeit wird anders gebündelt: 60 s = 1 min, 60 min = 1 h. Rechne \enspace a) 3 h 10 min − 1 h 45 min \enspace b) 5000 s in h, min und s.", "a) 1 h 25 min; b) 1 h 23 min 20 s", 4),
+      (r"Schreibe 0,3 in Hundertsteln und in Tausendsteln. Was wurde hier entbündelt?", "30 Hundertstel, 300 Tausendstel. Jedes Zehntel wurde in 10 Hundertstel getauscht, jedes Hundertstel in 10 Tausendstel.", 0)],
+     checks=["304-127==177", "502-268==234", "1003-478==525", "3600+23*60+20==5000"])
+H.et("Bündeln mit anderen Zahlen", "M", "Man kann auch immer zwei Dinge bündeln. Dann entsteht das Zweiersystem.",
+     r"Bei der Bündelzahl 2 heißen die Stellen 1, 2, 4, 8, 16, …, also $2^0,2^1,2^2,2^3,\dots$\par $13=8+4+1=1\cdot 2^3+1\cdot 2^2+0\cdot 2^1+1\cdot 2^0$\par Geschrieben: $13=(1101)_2$",
+     stelltafel(["16", "8", "4", "2", "1"], [["", "1", "1", "0", "1"], ["1", "0", "1", "1", "0"]], w=0.8),
+     r"Zweite Zeile: $(10110)_2=16+4+2=22$. \enspace Durch fortgesetztes Teilen: $22:2=11$ R 0, $11:2=5$ R 1, $5:2=2$ R 1, $2:2=1$ R 0, $1:2=0$ R 1.",
+     (r"Schreibe 45 im Zweiersystem. \enspace 45 = 32 + \luecke[1cm] + \luecke[1cm] + \luecke[1cm] \par\medskip $45=($ \luecke[4cm] $)_2$", "32 + 8 + 4 + 1; $(101101)_2$"),
+     [(r"Wandle um. \enspace a) $(11011)_2$ ins Zehnersystem \enspace b) 100 ins Zweiersystem \enspace c) $(2A)_{16}$ ins Zehnersystem (A steht für 10)", "a) 27; b) $(1100100)_2$; c) $2\\cdot 16+10=42$", 5),
+      (r"Addiere $(1011)_2+(110)_2$ schriftlich im Zweiersystem. Wann wird gebündelt?", "$(10001)_2$ (11 + 6 = 17); gebündelt wird, sobald zwei Einsen zusammenkommen", 4),
+      (r"Wie viele verschiedene Zahlen kann man mit 8 Stellen im Zweiersystem schreiben? Welche ist die größte?", "$2^8=256$ Zahlen, die größte ist 255", 0)],
+     checks=["int('1101',2)==13", "int('10110',2)==22", "bin(45)=='0b101101'", "int('11011',2)==27", "bin(100)=='0b1100100'", "int('2A',16)==42", "int('1011',2)+int('110',2)==int('10001',2)"])
+H.et("Zehnerpotenzen", "M", "Sehr große und sehr kleine Zahlen bündelst du mit Zehnerpotenzen.",
+     r"Jede Stelle ist eine Zehnerpotenz: $100=10^2$, $1=10^0$, $0,01=10^{-2}$.\par Wissenschaftliche Schreibweise: eine Zahl zwischen 1 und 10 mal Zehnerpotenz.\par $384\,000=3,84\cdot 10^5$\par $0,00072=7,2\cdot 10^{-4}$",
+     stelltafel(["$10^2$", "$10^1$", "$10^0$", "$10^{-1}$", "$10^{-2}$"], [["4", "0", "7", "2", "5"]], w=0.85),
+     r"$(3\cdot 10^4)\cdot(5\cdot 10^3)=15\cdot 10^7=1,5\cdot 10^8$. Zum Schluss wird gebündelt: 15 = 1,5 · 10.",
+     (r"$0,000056=5,6\cdot 10$\,\luecke[1cm] \qquad $(8\cdot 10^6):(2\cdot 10^{-2})=$ \luecke[1cm] $\cdot 10$\,\luecke[1cm]", "Hochzahl −5; $4\\cdot 10^8$"),
+     [(r"Schreibe mit Zehnerpotenz. \enspace a) 7\,300\,000 \enspace b) 0,0091 \enspace c) $450\cdot 10^3$", r"a) $7,3\cdot 10^6$; b) $9,1\cdot 10^{-3}$; c) $4,5\cdot 10^5$", 3),
+      (r"Licht legt $3\cdot 10^8$ m pro Sekunde zurück. Die Erde ist $1,5\cdot 10^{11}$ m von der Sonne entfernt. Wie lange braucht das Licht? Gib Minuten und Sekunden an.", "$500$ s = 8 min 20 s", 4),
+      (r"Addiere $3\cdot 10^5+4\cdot 10^4$. Warum darf man die Hochzahlen nicht einfach addieren?", "$3,4\\cdot 10^5$. Erst müssen beide in derselben Einheit stehen: $30\\cdot 10^4+4\\cdot 10^4=34\\cdot 10^4$.", 0)],
+     checks=["ab(3.84*10**5,384000)", "ab(1.5e11/3e8,500)", "3*10**5+4*10**4==340000", "8*10**6/R(2,100)==4*10**8"])
+H.et("Gleiche Terme bündeln", "M", "Ein Polynom ist wie eine Stellenwerttafel mit der Bündelzahl x.",
+     r"$4x^2+3x+2$ ist für $x=10$ die Zahl 432.\par Addieren geht wie in der Tafel: nur Gleiches zu Gleichem.\par $(4x^2+3x+2)+(x^2+5x+1)=5x^2+8x+3$\par \textbf{Aber:} Übertragen kann man nicht, denn $10x$ ist nicht $x^2$.",
+     stelltafel(["$x^2$", "$x$", "1"], [["4", "3", "2"], ["1", "5", "1"], ["5", "8", "3"]], w=1.1),
+     r"$5a^2b-2ab+3a^2b=8a^2b-2ab$. Gebündelt werden nur Terme mit genau denselben Variablen und Hochzahlen.",
+     (r"$(2x^2-3x+4)-(x^2+x-6)=$ \luecke[1.4cm] $-$ \luecke[1.4cm] $+$ \luecke[1.2cm]", "$x^2-4x+10$"),
+     [(r"Fasse zusammen. \enspace a) $7x^2-4x+3x^2+9x$ \enspace b) $3e^x+2x-e^x+5x$ \enspace c) $(x+3)^2-(x-3)^2$", "a) $10x^2+5x$; b) $2e^x+7x$; c) $12x$", 4),
+      (r"Rechne $21\cdot 13$ und $(2x+1)(x+3)$. Setze $x=10$ in das zweite Ergebnis ein. Was fällt dir auf?", "273; $2x^2+7x+3$, für $x=10$ ebenfalls 273", 4),
+      (r"Bestimme $a$, $b$, $c$ so, dass $ax^2+bx+c=(x-4)(2x+1)$ für alle $x$ gilt (Koeffizientenvergleich).", "$2x^2-7x-4$: $a=2$, $b=-7$, $c=-4$", 0)],
+     checks=["expand((2*x**2-3*x+4)-(x**2+x-6))==x**2-4*x+10", "expand((x+3)**2-(x-3)**2)==12*x", "21*13==273", "expand((2*x+1)*(x+3))==2*x**2+7*x+3", "expand((x-4)*(2*x+1))==2*x**2-7*x-4"])
+H.et("Reihenfolgen bündeln: n über k", "O", "Wenn die Reihenfolge egal ist, bündelst du alle Reihenfolgen, die dieselbe Auswahl zeigen.",
+     r"Aus 5 Personen werden 3 ausgewählt. Mit Reihenfolge: $5\cdot 4\cdot 3=60$ Möglichkeiten.\par Dieselben drei Personen kommen in $3\cdot 2\cdot 1=6$ Reihenfolgen vor. Diese 6 sind ein Bündel.\par $60:6=10$ Auswahlen, geschrieben $\binom53=10$.",
+     r"""\begin{tikzpicture}[font=\sffamily\small]
+\draw[line width=1pt,rounded corners=2mm] (0,0) rectangle (4.6,2.4);
+\foreach \t/\x/\y in {ABC/0.9/1.9,ACB/2.3/1.9,BAC/3.7/1.9,BCA/0.9/1.1,CAB/2.3/1.1,CBA/3.7/1.1} \node at (\x,\y) {\t};
+\node at (2.3,0.4) {ein Bündel: 6 Reihenfolgen}; \draw[line width=1.2pt,-{Latex}] (2.3,-0.1) -- (2.3,-0.8); \node[draw,rounded corners=1mm,line width=1pt] at (2.3,-1.3) {eine Auswahl \{A, B, C\}};\end{tikzpicture}""",
+     r"$\displaystyle\binom nk=\frac{n\cdot(n-1)\cdot\ldots\cdot(n-k+1)}{k!}$ \qquad Lotto: $\displaystyle\binom{49}{6}=13\,983\,816$",
+     (r"Aus 8 Büchern nimmst du 2 mit. Mit Reihenfolge: $8\cdot$ \luecke[1cm] $=$ \luecke[1cm] \par\medskip Bündelgröße: \luecke[1cm] \par\medskip Also $\binom82=$ \luecke[1.2cm]", "$8\\cdot 7=56$, Bündelgröße 2, 28"),
+     [(r"Berechne. \enspace a) $\binom62$ \enspace b) $\binom{10}{3}$ \enspace c) $\binom{10}{7}$ \enspace Warum sind b) und c) gleich?", "a) 15; b) 120; c) 120. Wer 3 auswählt, lässt 7 übrig.", 4),
+      (r"Eine Klasse hat 12 Mädchen und 10 Jungen. Es werden 2 Mädchen und 2 Jungen ausgelost. Wie viele Gruppen sind möglich?", r"$\binom{12}{2}\cdot\binom{10}{2}=66\cdot 45=2970$", 4),
+      (r"Wie viele verschiedene Wörter (auch sinnlose) kann man aus den Buchstaben ANANAS bilden? Bündle gleiche Buchstaben.", "$\\frac{6!}{3!\\cdot 2!}=\\frac{720}{12}=60$", 0)],
+     checks=["C(5,3)==10", "C(49,6)==13983816", "C(8,2)==28", "C(6,2)==15", "C(10,3)==C(10,7)==120", "C(12,2)*C(10,2)==2970", "factorial(6)/(factorial(3)*factorial(2))==60"])
+H.et("Pfade bündeln: Binomialverteilung", "O", "Alle Pfade mit gleich vielen Treffern sind gleich wahrscheinlich. Sie bilden ein Bündel.",
+     r"Ein Würfel wird 4-mal geworfen, Treffer ist die 6. Für genau 2 Treffer hat jeder passende Pfad die Wahrscheinlichkeit $\left(\frac16\right)^2\cdot\left(\frac56\right)^2$.\par Es gibt $\binom42=6$ solche Pfade.\par $P(X=2)=6\cdot\frac{25}{1296}\approx 0,116$",
+     staebe([(k, bin_(4, 1/6, k)) for k in range(5)], W=5.4, H=3.6, hl=(2,)),
+     r"\textbf{Formel von Bernoulli:} $P(X=k)=\binom nk\cdot p^k\cdot(1-p)^{n-k}$ \enspace (Anzahl der Pfade mal Wahrscheinlichkeit eines Pfades)",
+     (r"$n=5$, $p=0,4$, genau 3 Treffer. \enspace Anzahl der Pfade: $\binom53=$ \luecke[1cm] \par\medskip Ein Pfad: $0,4^3\cdot 0,6^2=$ \luecke[1.8cm] \qquad $P(X=3)=$ \luecke[1.8cm]", "10; 0,02304; 0,2304"),
+     [(r"Eine Schützin trifft mit $p=0,8$. Sie schießt 6-mal. Berechne die Wahrscheinlichkeit für \enspace a) genau 5 Treffer \enspace b) mindestens 5 Treffer.", r"a) $6\cdot 0,8^5\cdot 0,2\approx 0,393$; b) $0,393+0,8^6\approx 0,655$", 5),
+      (r"Bei 10 Münzwürfen: Welche Trefferzahl ist am wahrscheinlichsten? Wie wahrscheinlich ist sie?", r"5; $\binom{10}{5}\cdot 0,5^{10}=\frac{252}{1024}\approx 0,246$", 4),
+      (r"Wann darf man die Formel nicht benutzen? Denke an das Ziehen ohne Zurücklegen.", "Wenn sich p von Stufe zu Stufe ändert. Dann sind die Versuche nicht unabhängig und keine Bernoulli-Kette.", 0)],
+     checks=["ab(bv(4,1/6,2),.1157)", "ab(bv(5,.4,3),.2304,1e-6)", "ab(bv(6,.8,5),.3932)", "ab(bv(6,.8,5)+.8**6,.6554)", "ab(bv(10,.5,5),.2461)", "ab(.4**3*.6**2,.02304,1e-9)"])
+H.et("Werte bündeln: Erwartungswert und Streuung", "O", "Statt vieler Einzelwerte bündelst du gleiche Werte und gewichtest sie.",
+     r"Gleiche Werte werden zusammengefasst. Jeder Wert zählt so stark, wie er wahrscheinlich ist:\par $\mu=x_1\cdot p_1+x_2\cdot p_2+\dots$\par Die Streuung bündelt die Abstände zu $\mu$:\par $\sigma=\sqrt{(x_1-\mu)^2p_1+\dots}$\par Binomialverteilung: $\mu=np$, $\sigma=\sqrt{np(1-p)}$",
+     stelltafel(["$x$", "0", "1", "5"], [["$p$", "0,5", "0,4", "0,1"]], w=0.95),
+     r"$\mu=0\cdot 0,5+1\cdot 0,4+5\cdot 0,1=0,9$. \enspace $\sigma^2=0,81\cdot 0,5+0,01\cdot 0,4+16,81\cdot 0,1=2,09$, also $\sigma\approx 1,45$.",
+     (r"Zwei Münzen werden geworfen, $X$ zählt Kopf. \enspace $P(0)=$ \luecke[1cm] \enspace $P(1)=$ \luecke[1cm] \enspace $P(2)=$ \luecke[1cm] \par\medskip $\mu=$ \luecke[1cm] \qquad $\sigma^2=$ \luecke[1.2cm]", r"$\frac14$, $\frac12$, $\frac14$; $\mu=1$; $\sigma^2=\frac12$"),
+     [(r"Ein Los kostet 2 €. Es gewinnt mit 10\,\% 10 €, mit 1\,\% 50 €, sonst nichts. Bestimme den erwarteten Gewinn der Käufer pro Los.", r"Auszahlung $1+0,5=1,50$ €, also im Mittel 0,50 € Verlust", 4),
+      (r"Berechne $\mu$ und $\sigma$ für $n=100$, $p=0,2$ und für $n=400$, $p=0,2$. Was passiert mit $\sigma$, wenn $n$ viermal so groß wird?", r"$\mu=20$, $\sigma=4$; $\mu=80$, $\sigma=8$; $\sigma$ verdoppelt sich nur", 4),
+      (r"In einer Klasse schreiben 4 Kinder eine 1, 8 eine 2, 9 eine 3, 3 eine 4 und 1 Kind eine 5. Berechne den Durchschnitt durch Bündeln.", "$(4+16+27+12+5):25=64:25=2,56$", 0)],
+     checks=["ab(.4+.5,.9)", "ab(.81*.5+.01*.4+4.1**2*.1,2.09,1e-6)", "ab(sqrt(2.09),1.4457)", "ab(10*.1+50*.01,1.5,1e-9)", "ab(sqrt(100*.2*.8),4)", "ab(sqrt(400*.2*.8),8)", "ab(64/25,2.56)", "4+8+9+3+1==25"])
+H.fertig([("beim Minusrechnen entbündeln", "701 − 356", "345"), ("im Zweiersystem bündeln", "19 im Zweiersystem", "$(10011)_2$"), ("mit Zehnerpotenzen rechnen", r"$(6\cdot 10^5)\cdot(4\cdot 10^{-2})$", r"$2,4\cdot 10^4$"),
+          ("gleiche Terme zusammenfassen", "$3x^2-x-(x^2-4x)$", "$2x^2+3x$"), ("Auswahlen zählen", r"4 von 9 Personen", r"$\binom94=126$"), ("mit der Bernoulli-Formel rechnen", "$n=3$, $p=0,5$, genau 2 Treffer", "0,375"),
+          (r"$\mu$ und $\sigma$ berechnen", "$n=50$, $p=0,5$", r"$\mu=25$, $\sigma\approx 3,54$")])

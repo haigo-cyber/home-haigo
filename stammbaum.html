@@ -2576,7 +2576,7 @@ function srcFilesHtml(sid, compact) {
 const shortFile = (n) => n.length > 26 ? n.slice(0, 20) + "…" + n.slice(-5) : n;
 
 /* ---- Programmstand und Prüfung auf eine neuere Fassung (gegen veraltete Zwischenspeicher) ---- */
-const BUILD = "26.12.2026 21:52"; /* BUILD_ID=26.12.2026 21:52 */
+const BUILD = "22.12.2026 21:30"; /* BUILD_ID=22.12.2026 21:30 */
 async function checkFresh() {
   if (!/^https?:$/.test(location.protocol)) return false;
   try {
@@ -9913,16 +9913,67 @@ const MD_AI_RULES = [
   "      - oo Fritz Weber * 1925",
   "        - Peter * 1953"
 ].join("\n");
+const MD_AI_RULES_FLAT = [
+  "AUFGABE",
+  "Wandle die Einträge aus meinem Quelltext (zum Beispiel eine Verkartung eines Tauf-, Heirats- oder Sterbebuchs) in eine flache Markdown-Liste um, die ich in meinen Stammbaum-Editor importiere. Jeder Eintrag der Quelle wird ein eigener, unverbundener Block. Gib als Antwort NUR die fertige Liste in einem einzigen Codeblock aus, ohne Erklärungen davor oder danach.",
+  "",
+  "GRUNDAUFBAU (FLACH)",
+  "- Jeder Eintrag der Quelle ist ein eigener Block. Ein Block beginnt mit einer Zeile ganz links ohne Einrückung.",
+  "- Taufeintrag: erste Zeile der Vater, darunter eingerückt \"oo\" mit der Mutter, darunter eingerückt das Kind. Ist nur die Mutter bekannt, steht sie oben und das Kind direkt eingerückt darunter.",
+  "- Heiratseintrag: erste Zeile der Bräutigam, darunter eingerückt \"oo\" mit der Braut und Datum und Ort der Heirat in runden Klammern am Ende. Eltern von Braut oder Bräutigam, wenn angegeben, als eigener Block davor: Vater, darunter \"oo\" Mutter, darunter das Kind (Braut oder Bräutigam) mit denselben Angaben wie im Heiratsblock.",
+  "- Sterbeeintrag: die verstorbene Person als eigene Zeile ganz links, Ehepartner oder Eltern wie oben, wenn angegeben.",
+  "- Verknüpfe NICHTS über die Blöcke hinweg. Kommt dieselbe Person in mehreren Einträgen vor (zum Beispiel dieselben Eltern bei mehreren Taufen), wird sie in jedem Block neu geschrieben, mit genau den Angaben dieses Eintrags. Der Editor erkennt Dubletten selbst.",
+  "- Pro Ebene genau 2 Leerzeichen Einrückung, keine Tabulatoren. Jede Zeile beginnt mit \"- \".",
+  "- Reihenfolge der Blöcke wie in der Quelle.",
+  "",
+  "ANGABEN EINER PERSON",
+  "Format einer Zeile: Vorname Nachname * Geburt ~ Taufe † Tod begr. Beerdigung ; Schlüssel: Wert ; Schlüssel: Wert",
+  "- Name zuerst, der letzte Wortteil ist der Nachname. Frauen mit Geburtsname: Anna Müller geb. Schmidt.",
+  "- Ein Kind nur mit Vornamen bekommt den Nachnamen des Vaters. Weicht er ab (zum Beispiel uneheliches Kind), schreibe ihn voll aus.",
+  "- Marker mit Leerzeichen davor und danach: \"*\" Geburt, \"~\" Taufe, \"†\" Tod, \"begr.\" Beerdigung, danach Datum und Ort: ~ 14.3.1801 Hamm.",
+  "- Datumsformate: 12.3.1901, 3.1901, 1901, 12. März 1901. Ungefähr: um 1850. Vor oder nach: vor 1900, nach 1900.",
+  "- Geschlecht: ♂ oder ♀ direkt hinter dem Namen, wenn es aus der Quelle sicher hervorgeht. Mütter und Bräute bekommen immer ♀.",
+  "- Weitere Angaben nach Semikolon: Beruf, Wohnort, Religion, Notiz, Quelle, Pate, Patin.",
+  "- Paten beim Täufling: ; Pate: Name * Geburt (Beruf und Wohnort) und ; Patin: Name (Beruf und Wohnort). Für jeden Paten eine eigene Angabe. Was in Klammern steht, wird als Notiz beim Paten gespeichert.",
+  "- Quelle: bei der ersten Person jedes Blocks und beim Täufling, Buch und Fundstelle immer gleich geschrieben, zum Beispiel ; Quelle: Taufbuch Hamm St. Agnes 1801 Nr. 23",
+  "- Alter statt Datum (zum Beispiel \"alt 63 Jahre\" bei einem Sterbeeintrag) als Notiz übernehmen, kein Geburtsjahr ausrechnen.",
+  "",
+  "STRENGE REGELN",
+  "- Erfinde nichts. Fehlende Angaben weglassen, keine Platzhalter wie \"unbekannt\" oder \"?\".",
+  "- Keine Überschriften, keine Tabellen, keine Fettschrift, keine Nummerierung, keine Kommentarzeilen, keine Leerzeilen.",
+  "- Alte Schreibweisen von Namen und Orten so übernehmen, wie sie in der Quelle stehen.",
+  "",
+  "BEISPIEL",
+  "Quelltext: Taufbuch Hamm 1801 Nr. 23: Am 14. März 1801 getauft Johann Heinrich, Sohn des Bauern Caspar Müller und der Anna Maria Schulte, Eheleute zu Hamm. Paten: Heinrich Schulte, Bauer zu Mark, und Maria Müller. Nr. 24: Am 20. März getauft Anna Catharina, Tochter des Tagelöhners Peter Becker und der Elisabeth Vogt. Patin: Catharina Vogt.",
+  "Ausgabe:",
+  "- Caspar Müller ♂; Beruf: Bauer; Wohnort: Hamm; Quelle: Taufbuch Hamm 1801 Nr. 23",
+  "  - oo Anna Maria Schulte ♀",
+  "    - Johann Heinrich ♂ ~ 14.3.1801 Hamm; Quelle: Taufbuch Hamm 1801 Nr. 23; Pate: Heinrich Schulte (Bauer zu Mark); Patin: Maria Müller",
+  "- Peter Becker ♂; Beruf: Tagelöhner; Quelle: Taufbuch Hamm 1801 Nr. 24",
+  "  - oo Elisabeth Vogt ♀",
+  "    - Anna Catharina ♀ ~ 20.3.1801 Hamm; Quelle: Taufbuch Hamm 1801 Nr. 24; Patin: Catharina Vogt"
+].join("\n");
+const mdAiRules = () => lsGet("st.md.aikind", "tree") === "flat" ? MD_AI_RULES_FLAT : MD_AI_RULES;
 function mdAiBlockHtml() {
+  const k = lsGet("st.md.aikind", "tree");
   return `<details class="mdhelp mdai"><summary>Regeln für eine KI (zum Kopieren)</summary><div class="hint"><p>Kopiere diesen Text in ein KI-Programm, füge danach deinen Quelltext an und lass die KI die Liste erzeugen. Die Antwort kopierst du hier ins Textfeld.</p>
-    <p class="hint">Für ganze Kirchenbücher und Verkartungen (Taufen, Heiraten, Sterbefälle) gibt es jetzt das eigene Linux-Programm Seifferts Familienbuch. Es schreibt je Eintrag eine GEDCOM-Datei und setzt daraus ein Ortsfamilienbuch.</p>
+    <p><label>Art der Liste <select id="mdAiKind"><option value="tree"${k === "tree" ? " selected" : ""}>Stammbaum (Familien verbunden, zum Beispiel Ahnentafel oder Buchabschnitt)</option><option value="flat"${k === "flat" ? " selected" : ""}>Flache Liste (Verkartung, zum Beispiel Taufbuch: jeder Eintrag eine eigene Familie, mit Paten)</option></select></label></p>
+    <p class="mdaiflat"${k === "flat" ? "" : " hidden"}>Bei der flachen Liste steht jede Familie für sich, auch wenn dieselben Eltern mehrmals vorkommen. Die Dubletten legst du danach in der Vorschau zusammen, am bequemsten unter „Familie für Familie“. Paten schreibt die KI als <code>; Pate: Name</code> und <code>; Patin: Name</code> an den Täufling, sie werden als Taufpate oder Taufpatin verknüpft.</p>
     <button class="btn sm pri" data-act="mdAiCopy">Regeln kopieren</button> <span class="hint" id="mdAiMsg"></span>
-    <textarea class="mdtx mdaitx" readonly rows="10" onclick="this.select()">${E(MD_AI_RULES)}</textarea></div></details>`;
+    <textarea class="mdtx mdaitx" readonly rows="10" onclick="this.select()">${E(mdAiRules())}</textarea></div></details>`;
 }
+document.addEventListener("change", (e) => {
+  const t = e.target; if (!t || t.id !== "mdAiKind") return;
+  lsSet("st.md.aikind", t.value);
+  const box = t.closest(".mdai"); if (!box) return;
+  const ta = box.querySelector("textarea"); if (ta) ta.value = mdAiRules();
+  const fl = box.querySelector(".mdaiflat"); if (fl) fl.hidden = t.value !== "flat";
+  const msg = box.querySelector("#mdAiMsg"); if (msg) msg.textContent = "";
+});
 ACT.mdAiCopy = async (d, e) => {
   const box = e && e.target && e.target.closest(".mdai"), ta = box && box.querySelector("textarea"), msg = box && box.querySelector("#mdAiMsg");
   let okc = false;
-  try { await navigator.clipboard.writeText(MD_AI_RULES); okc = true; } catch (x) { if (ta) { ta.focus(); ta.select(); try { okc = document.execCommand("copy"); } catch (y) {} } }
+  try { await navigator.clipboard.writeText(mdAiRules()); okc = true; } catch (x) { if (ta) { ta.focus(); ta.select(); try { okc = document.execCommand("copy"); } catch (y) {} } }
   if (msg) msg.textContent = okc ? "Kopiert." : "Kopieren nicht möglich, markiere den Text unten und kopiere ihn mit Strg+C.";
   toast(okc ? "Regeln kopiert" : "Bitte den Text unten markieren und mit Strg+C kopieren");
 };

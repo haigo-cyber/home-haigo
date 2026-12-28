@@ -55,7 +55,7 @@ Ich schreibe: \textbf{7 = 3 + 4}""", teile("7", "3", "4", w=5.5, h=1.2)))
     H.sol(A(6, ""), "z.\\,B. 6 = 1 + 5, 6 = 2 + 4, 6 = 3 + 3")
     cells.append(M(A(7, r"Zerlege 9 auf drei Arten.\par\smallskip 9 = %s + %s\par\smallskip 9 = %s + %s\par\smallskip 9 = %s + %s" % ((lz(1.0),) * 6))))
     H.sol(A(7, ""), "z.\\,B. 9 = 1 + 8, 9 = 4 + 5, 9 = 6 + 3")
-    ueben(H, 1, "Zahlen zerlegen", "Schreibe das fehlende Teil in das Bild und in die Rechnung.", cells, [str(g - a) for g, a in U1])
+    ueben(H, 1, "Zahlen zerlegen", "Schreibe den fehlenden Teil in das Bild und in die Rechnung.", cells, [str(g - a) for g, a in U1])
 
     # --- Stufe 2
     H.kopf(2, "Die 10 zerlegen", "")
@@ -202,7 +202,7 @@ Ich zerlege in 5 Reihen und 2 Reihen:\par
         z, e = b // 10 * 10, b % 10
         cells.append(M(A(4 + j, r"%d \mal %d = %d \mal %d + %d \mal %d\par\smallskip\hspace*{1.1cm}= %s + %s = %s" % (a, b, a, z, a, e, lz(1.0), lz(1.0), lz(1.1)))))
         H.sol(A(4 + j, ""), "%d · %d = %d · %d + %d · %d = %d + %d = %d" % (a, b, a, z, a, e, a * z, a * e, a * b))
-    ueben(H, 7, "Zerlegen beim Malnehmen", "Zerlege. Rechne beide Teile. Rechne die Teile zusammen.", cells, [str(a * b) for a, b in U7 + U7b])
+    ueben(H, 7, "Zerlegen beim Malnehmen", "Schreibe die fehlende Zahl. Rechne beide Teile aus. Rechne sie zusammen.", cells, [str(a * b) for a, b in U7 + U7b])
 
     selbstcheck(H, [
         ("Zahlen bis 10 zerlegen.", r"9 = 4 + %s" % lz(1.0), "9 = 4 + 5"),
@@ -367,7 +367,7 @@ Geordnet: \enspace 60 = 2 \mal 2 \mal 3 \mal 5\par\smallskip
     for i, n in enumerate(TB):
         cells.append(M(A(i, r"%d = \linie\par\smallskip " % n + kfeld(3.5, 7.5))))
         H.sol(A(i, ""), "%d = %s" % (n, " · ".join(map(str, pf(n)))))
-    H.add(r"\aufg{1}Zerlege in Primfaktoren. Schreibe den Baum ins Rechenfeld.\par\medskip" + zellen(cells, "5mm") + r"\newpage")
+    H.add(r"\aufg{1}Zerlege in Primfaktoren. Zeichne den Baum ins Rechenfeld.\par\medskip" + zellen(cells, "5mm") + r"\newpage")
 
     # Brücke C
     H.kopf("C", "Zerlegen bei Termen", "Wie bei 7 \\mal 48 = 7 \\mal 40 + 7 \\mal 8: Jeder Teil in der Klammer wird malgenommen.", art="Brücke")
@@ -380,7 +380,7 @@ Das nennt man \textbf{Ausmultiplizieren} (Distributivgesetz). Am Rechteck: Höhe
         cells.append(M(A(i, r"%s \mal (%s) = %s \mal %s %s %s \mal %s\par\smallskip\hspace*{1.4cm}= \linie" % (f, k, f, lz(0.9), "+" if "+" in k else "$-$", f, lz(0.9)))))
         H.sol(A(i, ""), "%s · (%s) = %s" % (f, k.replace("$-$", "−"), r))
     H.add(r"\aufg{1}Multipliziere aus. Schreibe den Zwischenschritt.\par\medskip" + zellen(cells, "7mm"))
-    H.add(r"\par\vspace{6mm}\aufg{2}Rückwärts: Klammere aus.\par\medskip " + zellen([M(A(0, r"6x + 18 = %s \mal (x + %s)\par\smallskip " % (lz(0.8), lz(0.8)) + kfeld(1.0, 7.0))), M(A(1, r"10a + 15 = 5 \mal (%s + %s)\par\smallskip " % (lz(1.0), lz(0.8)) + kfeld(1.0, 7.0)))], "5mm"))
+    H.add(r"\par\vspace{6mm}\aufg{2}Rückwärts: Klammere aus. Suche die Zahl, die in beiden Teilen steckt.\par\medskip " + zellen([M(A(0, r"6x + 18 = %s \mal (x + %s)\par\smallskip " % (lz(0.8), lz(0.8)) + kfeld(1.0, 7.0))), M(A(1, r"10a + 15 = 5 \mal (%s + %s)\par\smallskip " % (lz(1.0), lz(0.8)) + kfeld(1.0, 7.0)))], "5mm"))
     H.sol("2a)", "6 · (x + 3)"); H.sol("2b)", "5 · (2a + 3)")
     H.add(r"\newpage")
     H.finish()

@@ -33,7 +33,7 @@ Das heißt \textbf{bündeln}. Ich tausche 10 Einer in 1 Zehner.\par\medskip
     for i, n in enumerate([15, 12]):
         cells.append(M(A(i, buendel(0, 0, n, u=0.38) + r"\par\medskip %d Einer = %s Zehner und %s Einer" % (n, lz(0.9), lz(0.9)))))
         H.sol(A(i, ""), "%d Einer = 1 Zehner und %d Einer" % (n, n - 10))
-    H.add(jetztdu("Kreise 10 Würfel ein. Schreibe auf.", cells, "4mm"), r"\newpage")
+    H.add(jetztdu("Kreise 10 Würfel ein. Schreibe auf, wie viele Zehner und Einer es sind.", cells, "4mm"), r"\newpage")
     U = [14, 11, 17, 20, 16, 19]
     cells = []
     for i, n in enumerate(U):
@@ -73,14 +73,14 @@ Jetzt: 3 Zehner und 2 Einer.\par\medskip
         cells.append(M(A(i, r"\textbf{%d + %d}\par\smallskip Einer: %d + %d = %s Einer\par\smallskip Tausch: %s Zehner und %s Einer\par\smallskip Ergebnis: %s" % (a, b, a % 10, b, lz(0.9), lz(0.8), lz(0.8), lz(1.0)))))
         s = a % 10 + b
         H.sol(A(i, ""), "%d + %d = %d Einer; %d Zehner und %d Einer; %d" % (a % 10, b, s, a // 10 + 1, s - 10, a + b))
-    H.add(jetztdu("Erst die Einer, dann tauschen.", cells, "6mm"), r"\newpage")
+    H.add(jetztdu("Rechne zuerst die Einer. Tausche dann 10 Einer in 1 Zehner.", cells, "6mm"), r"\newpage")
     U3 = [(26, 8), (47, 5), (59, 3), (34, 9), (68, 7), (15, 6)]
     cells = []
     for i, (a, b) in enumerate(U3):
         s = a % 10 + b
         cells.append(M(A(i, r"\textbf{%d + %d}\par\smallskip Einer: %s \enspace Tausch: %s Z %s E\par\smallskip %d + %d = %s" % (a, b, lz(0.9), lz(0.8), lz(0.8), a, b, lz(1.0)) + r"\par\smallskip " + T("ZE", [[" ", " "], [" ", " "], [" ", " "]], 1.0))))
         H.sol(A(i, ""), "Einer %d + %d = %d; Tausch: %d Z %d E; %d" % (a % 10, b, s, a // 10 + 1, s - 10, a + b))
-    ueben(H, 3, "Plus: Einer bündeln", "Lege mit Material oder zeichne in die Stellentafel.", cells, [str(a + b) for a, b in U3])
+    ueben(H, 3, "Plus: Einer bündeln", "Rechne. In die Tafel kommen die erste Zahl, die zweite Zahl und das Ergebnis.", cells, [str(a + b) for a, b in U3])
 
     # 4
     H.kopf(4, "Minus: Zehner entbündeln", "")
@@ -95,13 +95,13 @@ Ich tausche 1 Zehner in 10 Einer: \enspace 2 Zehner und \textbf{12 Einer}.\par
     for i, (a, b) in enumerate(J):
         cells.append(M(A(i, r"\textbf{%d $-$ %d}\par\smallskip Tausch: %s Zehner und %s Einer\par\smallskip Einer: %s $-$ %d = %s\par\smallskip Ergebnis: %s" % (a, b, lz(0.8), lz(0.9), lz(0.9), b, lz(0.8), lz(1.0)))))
         H.sol(A(i, ""), "%d Zehner und %d Einer; %d − %d = %d; %d" % (a // 10 - 1, a % 10 + 10, a % 10 + 10, b, a % 10 + 10 - b, a - b))
-    H.add(jetztdu("Erst tauschen, dann wegnehmen.", cells, "6mm"), r"\newpage")
+    H.add(jetztdu("Tausche zuerst 1 Zehner in 10 Einer. Nimm dann die Einer weg.", cells, "6mm"), r"\newpage")
     U4 = [(42, 6), (35, 8), (61, 3), (54, 9), (70, 4), (83, 5)]
     cells = []
     for i, (a, b) in enumerate(U4):
-        cells.append(M(A(i, r"\textbf{%d $-$ %d}\par\smallskip Tausch: %s Z %s E\par\smallskip Einer: %s \enspace Ergebnis: %s" % (a, b, lz(0.8), lz(0.9), lz(1.2), lz(1.0)) + r"\par\smallskip " + buendel(0, a // 10, a % 10, u=0.22))))
+        cells.append(M(A(i, r"\textbf{%d $-$ %d}\par\smallskip Tausch: %s Z %s E\par\smallskip Einer: %s $-$ %d = %s \enspace Ergebnis: %s" % (a, b, lz(0.8), lz(0.9), lz(0.8), b, lz(0.7), lz(1.0)) + r"\par\smallskip " + buendel(0, a // 10, a % 10, u=0.22))))
         H.sol(A(i, ""), "%d Z %d E; %d − %d = %d; %d" % (a // 10 - 1, a % 10 + 10, a % 10 + 10, b, a % 10 + 10 - b, a - b))
-    ueben(H, 4, "Minus: Zehner entbündeln", "Streiche eine Stange durch und male 10 Würfel dazu.", cells, [str(a - b) for a, b in U4])
+    ueben(H, 4, "Minus: Zehner entbündeln", "Streiche eine Stange durch. Male dafür 10 Würfel dazu. Rechne dann.", cells, [str(a - b) for a, b in U4])
 
     # 5
     H.kopf(5, "Zehn Zehner sind ein Hunderter", "")
@@ -112,7 +112,7 @@ Ich tausche 1 Zehner in 10 Einer: \enspace 2 Zehner und \textbf{12 Einer}.\par
     for i, (h, z, e) in enumerate([(2, 4, 1), (1, 0, 8)]):
         cells.append(M(A(i, buendel(h, z, e, u=0.12) + r"\par\smallskip " + T("HZE", [[" ", " ", " "]], 0.9) + r"\par\smallskip Zahl: %s" % lz(1.2))))
         H.sol(A(i, ""), "%d" % (100 * h + 10 * z + e))
-    H.add(jetztdu("Trage ein und schreibe die Zahl.", cells, "4mm"), r"\newpage")
+    H.add(jetztdu("Trage die Ziffern in die Tafel ein. Schreibe die Zahl.", cells, "4mm"), r"\newpage")
     U5 = [(2, 13, 4), (1, 15, 0), (4, 10, 7), (3, 12, 15), (0, 14, 3), (5, 9, 12)]
     cells = []
     for i, (h, z, e) in enumerate(U5):
@@ -132,7 +132,7 @@ Ich tausche 10 Zehntel in 1 Einer: \enspace \textbf{1 Einer und 2 Zehntel = 1,2}
         s = a + b
         cells.append(M(A(i, r"0,%d + 0,%d = %s Zehntel\par\smallskip = %s Einer und %s Zehntel = %s" % (a, b, lz(0.9), lz(0.8), lz(0.8), lz(1.0)))))
         H.sol(A(i, ""), "%d Zehntel = %d Einer und %d Zehntel = %s" % (s, s // 10, s % 10, de(s / 10)))
-    H.add(jetztdu("Erst Zehntel zählen, dann tauschen.", cells, "6mm"), r"\newpage")
+    H.add(jetztdu("Zähle zuerst alle Zehntel zusammen. Tausche dann 10 Zehntel in 1 Einer.", cells, "6mm"), r"\newpage")
     U6 = [(3, 8, "+"), (6, 6, "+"), (12, 5, "−"), (14, 7, "−"), (7, 9, "+"), (11, 3, "−")]
     cells = []
     for i, (a, b, op) in enumerate(U6):
@@ -143,7 +143,7 @@ Ich tausche 10 Zehntel in 1 Einer: \enspace \textbf{1 Einer und 2 Zehntel = 1,2}
         else:
             cells.append(M(A(i, r"%s $-$ %s: \enspace Tausch: %s Zehntel\par\smallskip %s Zehntel $-$ %d Zehntel = %s" % (fa, fb, lz(0.9), lz(0.9), b, lz(1.0)) + r"\par\smallskip " + streifen(10, 0, W=7.5) + r"\par\smallskip " + streifen(10, 0, W=7.5))))
         H.sol(A(i, ""), "%s %s %s = %d Zehntel = %s" % (fa, op, fb, r, de(r / 10)))
-    ueben(H, 6, "Zehn Zehntel sind ein Einer", "Male in die Streifen. Ein Streifen ist 1 Einer. Tausche beim Minus 1 Einer in 10 Zehntel.", cells, [de((a + b if op == "+" else a - b) / 10) for a, b, op in U6])
+    ueben(H, 6, "Zehn Zehntel sind ein Einer", "Male die Zehntel in die Streifen. Ein Streifen ist 1 Einer. Bei Minus tauschst du zuerst 1 Einer in 10 Zehntel.", cells, [de((a + b if op == "+" else a - b) / 10) for a, b, op in U6])
 
     # 7
     H.kopf(7, "Größen umrechnen", "")

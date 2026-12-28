@@ -217,14 +217,15 @@ def waage(L, R, W=11.0, lab=True, tilt=0):
     return pic("\n".join(t))
 
 
-def umkehr(a, hin, b, rueck, leer=()):
-    """a --hin--> b, darunter b --rueck--> a; leer: Menge aus 'a','b','hin','rueck' als Kästchen"""
+def umkehr(a, hin, b, rueck, leer=(), flach=False):
+    """a --hin--> b, darunter b --rueck--> a; leer: Menge aus 'a','b','hin','rueck' als Kästchen; flach: niedrigeres Bild"""
     L = lambda k, v: (r"\tikz\draw[black!80,rounded corners=1pt,line width=0.6pt] (0,0) rectangle (1.3,0.7);" if k in ("hin", "rueck") else r"\phantom{00}") if k in leer else v
+    gr, bg = ("12mm", 18) if flach else ("15mm", 28)
     t = [r"\begin{tikzpicture}[font=\sffamily\bfseries]"]
-    t.append(r"\node[draw=black,line width=1pt,circle,minimum size=15mm] (A) at (0,0) {\Large %s};" % L("a", a))
-    t.append(r"\node[draw=black,line width=1pt,circle,minimum size=15mm] (B) at (6,0) {\Large %s};" % L("b", b))
-    t.append(r"\draw[hoeheD,line width=1.4pt,-{Stealth[length=3.5mm]}] (A.north east) to[bend left=28] node[above,text=hoeheD] {\large %s} (B.north west);" % L("hin", hin))
-    t.append(r"\draw[flaecheD,line width=1.4pt,dash pattern=on 4pt off 2.5pt,-{Stealth[length=3.5mm]}] (B.south west) to[bend left=28] node[below,text=flaecheD] {\large %s} (A.south east);" % L("rueck", rueck))
+    t.append(r"\node[draw=black,line width=1pt,circle,minimum size=%s] (A) at (0,0) {\Large %s};" % (gr, L("a", a)))
+    t.append(r"\node[draw=black,line width=1pt,circle,minimum size=%s] (B) at (6,0) {\Large %s};" % (gr, L("b", b)))
+    t.append(r"\draw[hoeheD,line width=1.4pt,-{Stealth[length=3.5mm]}] (A.north east) to[bend left=%d] node[above,text=hoeheD] {\large %s} (B.north west);" % (bg, L("hin", hin)))
+    t.append(r"\draw[flaecheD,line width=1.4pt,dash pattern=on 4pt off 2.5pt,-{Stealth[length=3.5mm]}] (B.south west) to[bend left=%d] node[below,text=flaecheD] {\large %s} (A.south east);" % (bg, L("rueck", rueck)))
     t.append(r"\end{tikzpicture}")
     return pic("\n".join(t))
 

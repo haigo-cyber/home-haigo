@@ -202,15 +202,15 @@ Lies \(2^3\) als \enquote{2 hoch 3}. Bei \(5^2\) sagt man auch \enquote{5 Quadra
 
     # Stufe 1
     H.kopf(1, "Gleiche Faktoren kurz schreiben", "")
-    H.add(erklaer(r"""Mia rechnet 2 \mal 2 \mal 2.\par Das sind drei gleiche Faktoren.\par\medskip
+    H.add(erklaer(r"""Mia rechnet 2 \mal 2 \mal 2.\par Das sind drei gleiche Faktoren. Faktoren sind die Zahlen, die ich malnehme.\par\medskip
 Kurz schreibe ich: \textbf{\(2^3\)}.\par
 Die 2 heißt \textbf{Basis}. Die kleine 3 heißt \textbf{Hochzahl}. Sie sagt, wie oft die 2 als Faktor dasteht.\par\medskip
 \(2^3\) = 2 \mal 2 \mal 2 = 4 \mal 2 = \textbf{8}""", kette(2, 3), lw="0.5"))
     H.add(merke(r"Die Hochzahl sagt, wie oft ich die Basis malnehme. \(2^3\) = 2 \mal 2 \mal 2 = 8. \enspace Vorsicht: nicht 2 \mal 3!"))
     cells = [M(A(0, kette(5, 4, leer=True, u=0.8))),
              M(A(1, kette(3, 2, leer=True, u=0.8))),
-             M(A(2, r"Schreibe als Produkt und rechne aus:\par\medskip %s = %s \mal %s \mal %s \mal %s = %s" % (PO(2, 4), r"\luecke[0.6cm]", r"\luecke[0.6cm]", r"\luecke[0.6cm]", r"\luecke[0.6cm]", r"\luecke[0.9cm]"))),
-             M(A(3, r"Schreibe als Produkt und rechne aus:\par\medskip %s = %s \mal %s \mal %s = %s" % (PO(4, 3), r"\luecke[0.6cm]", r"\luecke[0.6cm]", r"\luecke[0.6cm]", r"\luecke[0.9cm]")))]
+             M(A(2, r"Schreibe als Malaufgabe. Rechne:\par\medskip %s = %s \mal %s \mal %s \mal %s = %s" % (PO(2, 4), r"\luecke[0.6cm]", r"\luecke[0.6cm]", r"\luecke[0.6cm]", r"\luecke[0.6cm]", r"\luecke[0.9cm]"))),
+             M(A(3, r"Schreibe als Malaufgabe. Rechne:\par\medskip %s = %s \mal %s \mal %s = %s" % (PO(4, 3), r"\luecke[0.6cm]", r"\luecke[0.6cm]", r"\luecke[0.6cm]", r"\luecke[0.9cm]")))]
     H.sol(A(0, ""), "4 Faktoren; 5 · 5 · 5 · 5 = 5⁴")
     H.sol(A(1, ""), "2 Faktoren; 3 · 3 = 3²")
     H.sol(A(2, ""), "2⁴ = 2 · 2 · 2 · 2 = 16")
@@ -244,7 +244,7 @@ Darum schreibe ich \textbf{\(3^2\) = 9} und sage \enquote{3 Quadrat} oder \enquo
     for i, n in enumerate(U):
         cells.append(M(A(i, quadrat(n, u=0.24 if n > 1 else 0.4) + r"\par\smallskip %s = %s \mal %s = %s" % (PO(n, 2), lz(0.6), lz(0.6), lz(1.0)))))
         H.sol(A(i, ""), "%d · %d = %d" % (n, n, n * n))
-    ueben(H, 2, "Quadratzahlen", "Seite mal Seite. Tipp für 11: erst 10 \\mal 11, dann noch 11 dazu.", cells, [str(n * n) for n in U])
+    ueben(H, 2, "Quadratzahlen", "Rechne Seite mal Seite. Tipp für f): erst 10 \\mal 11, dann noch 11 dazu.", cells, [str(n * n) for n in U])
 
     # Stufe 3
     H.kopf(3, "Kubikzahlen am Würfel", "")
@@ -267,7 +267,7 @@ Es gibt 2 Schichten: 4 \mal 2 = \textbf{8}.\par\medskip
              M(A(5, r"Ein Würfel hat %s = 27 kleine Würfel.\par\smallskip Wie lang ist eine Kante? %s" % (PO("n", 3), lz(0.8))))]
     sols = ["36 · 6 = 216", "100 · 10 = 1000", "3² = 9, 2³ = 8: 3² ist mehr", "4² = 16, 2⁴ = 16: beide gleich", "5³ = 125", "3, denn 3 · 3 · 3 = 27"]
     for i, s in enumerate(sols): H.sol(A(i, ""), s)
-    ueben(H, 3, "Kubikzahlen", "Erst eine Schicht, dann mal die Schichten.", cells, ["216", "1000", "9", "8", "16", "125", "3"])
+    ueben(H, 3, "Kubikzahlen", "Rechne zuerst eine Schicht aus. Nimm sie dann mal die Anzahl der Schichten.", cells, ["216", "1000", "9", "8", "16", "125", "3"])
 
     # Stufe 4
     H.kopf(4, "Immer wieder verdoppeln", "")
@@ -278,7 +278,7 @@ Der Baum zeigt es: Jeder Punkt bekommt zwei neue.""", baum(3, W=5.4, h=0.9), lw=
     rows = [[r"\textbf{Lagen}"] + [""] * 6, [r"\textbf{Potenz}"] + [""] * 6]
     H.add(jetztdu("Falte selbst ein Blatt. Zähle die Lagen und fülle die Tabelle aus.",
                   [r"\aufg{a)} " + tab([r"gefaltet", "1-mal", "2-mal", "3-mal", "4-mal", "5-mal", "6-mal"], rows, w=1.55),
-                   r"\aufg{b)} Wie oft musst du verdoppeln, bis es mehr als 100 Lagen sind? \enspace " + lz(0.8) + r"\par\smallskip\aufg{c)} Warum kann man ein Blatt kaum öfter als 7-mal falten?" + antwort(1)], "5mm", spalten=1))
+                   r"\aufg{b)} Wie oft musst du verdoppeln, bis es mehr als 100 Lagen sind? \enspace " + lz(0.8) + r"\par\smallskip\aufg{c)} Warum kann man ein Blatt kaum öfter als 7-mal falten?\par\medskip Der Stapel ist \linie"], "5mm", spalten=1))
     H.sol("a)", "2, 4, 8, 16, 32, 64; 2¹, 2², 2³, 2⁴, 2⁵, 2⁶")
     H.sol("b)", "7-mal: 2⁷ = 128")
     H.sol("c)", "128 Lagen sind zu dick, das Papier lässt sich nicht mehr knicken.")
@@ -287,7 +287,7 @@ Der Baum zeigt es: Jeder Punkt bekommt zwei neue.""", baum(3, W=5.4, h=0.9), lw=
              M(A(1, r"Ein Gerücht: Jede Person erzählt es 3 neuen Personen.\par\smallskip " + baum(2, W=5.0, h=0.7, rechts=False, b=3) + r"\par\smallskip %s = %s \enspace %s = %s" % (PO(3, 2), lz(0.7), PO(3, 3), lz(0.8)))),
              M(A(2, r"Rechne Schritt für Schritt:\par\smallskip %s = 2 \mal 2 \mal 2 \mal 2 \mal 2 = %s" % (PO(2, 5), lz(0.9)))),
              M(A(3, r"Rechne Schritt für Schritt:\par\smallskip %s = %s \mal 2 = %s" % (PO(2, 6), PO(2, 5), lz(0.9)))),
-             M(A(4, r"Wie oft verdoppeln von 1 bis 64?\par\smallskip 64 = \(2^{\Box}\) \enspace Hochzahl: " + lz(0.6))),
+             M(A(4, r"Du beginnst mit 1. Wie oft verdoppelst du bis 64?\par\smallskip 64 = \(2^{\Box}\) \enspace Hochzahl: " + lz(0.6))),
              M(A(5, r"%s = %s \mal 3 = %s" % (PO(3, 4), PO(3, 3), lz(0.9))))]
     for i, s in enumerate(["16; 2⁴ = 16", "3² = 9, 3³ = 27", "32", "32 · 2 = 64", "6-mal: 64 = 2⁶", "27 · 3 = 81"]): H.sol(A(i, ""), s)
     ueben(H, 4, "Verdoppeln und verdreifachen", "Nutze das Ergebnis davor: Eine Hochzahl mehr heißt einmal mehr malnehmen.", cells, ["16", "9", "27", "32", "64", "6", "81"])
@@ -302,14 +302,14 @@ Zehn Platten sind ein Block: 1000 = 10 \mal 10 \mal 10 = \(10^3\). \enspace Und 
              M(A(4, r"3 Platten: 3 \mal %s = %s" % (PO(10, 2), lz(1.2)))), M(A(5, r"5 Blöcke: 5 \mal %s = %s" % (PO(10, 3), lz(1.4))))]
     for i, s in enumerate(["10\\,000", "1\\,000\\,000", "10³", "10⁵", "300", "5000"]): H.sol(A(i, ""), s)
     H.add(jetztdu("Zähle die Nullen.", cells, "7mm"), r"\newpage")
-    cells = [M(A(0, zehner(2, u=0.16, leer=True) + r"\par\smallskip Trage die Potenzen ein.")),
+    cells = [M(A(0, r"Schreibe die Potenz unter jedes Bild.\par\smallskip " + zehner(2, u=0.16, leer=True))),
              M(A(1, r"%s = %s" % (PO(10, 5), lz(2.0)))),
              M(A(2, r"10\,000\,000 = \(10^{\Box}\) \enspace Hochzahl: " + lz(0.6))),
              M(A(3, r"4 \mal %s = %s" % (PO(10, 2), lz(1.2)))),
              M(A(4, r"7 \mal %s = %s" % (PO(10, 3), lz(1.4)))),
              M(A(5, r"2 \mal %s = %s" % (PO(10, 4), lz(1.6))))]
     for i, s in enumerate(["10⁰, 10¹, 10²", "100\\,000", "10⁷", "400", "7000", "20\\,000"]): H.sol(A(i, ""), s)
-    ueben(H, 5, "Zehnerpotenzen", "Die Hochzahl zählt die Nullen.", cells, [r"100\,000", "7", "400", "7000", r"20\,000"])
+    ueben(H, 5, "Zehnerpotenzen", "Rechne aus. Die Hochzahl zählt die Nullen.", cells, [r"100\,000", "7", "400", "7000", r"20\,000"])
 
     selbstcheck(H, [
         ("gleiche Faktoren als Potenz schreiben.", r"7 \mal 7 \mal 7 \mal 7 = %s" % lz(1.0), "7⁴"),

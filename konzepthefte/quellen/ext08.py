@@ -10,7 +10,7 @@ H.et("Auf beiden Seiten gleich viel", "1", "Das Zeichen = heißt: Links ist so v
      waage(["5", "3"], ["6", "?"], W=7),
      r"$4+5=9$, also passt rechts zum Beispiel auch $7+2$. \enspace $4+5=7+2$",
      (r"$7+3$ \enspace ist so viel wie \enspace 5 + \luecke[1.1cm] \qquad Links sind es \luecke[1.1cm] , rechts auch.", "5 + 5; links 10"),
-     [pp("Mache beide Seiten gleich.", ["6 + 2 = 5 + {3}", "4 + 4 = 7 + {1}", "9 + 1 = 8 + {2}", "10 + 5 = 12 + {3}", "8 + 6 = {4} + 10", "7 + 7 = {5} + 9"], 2),
+     [pp("Welche Zahl fehlt? Beide Seiten sollen gleich viel sein.", ["6 + 2 = 5 + {3}", "4 + 4 = 7 + {1}", "9 + 1 = 8 + {2}", "10 + 5 = 12 + {3}", "8 + 6 = {4} + 10", "7 + 7 = {5} + 9"], 2),
       pp("Setze das richtige Zeichen ein: <, > oder =.", ["3 + 4 {<} 9", "8 + 2 {=} 5 + 5", "12 − 2 {>} 8"], 3),
       (r"Links liegen 9 Würfel, rechts 5. Wie viele Würfel musst du rechts dazulegen? Findest du noch einen Weg?", "rechts 4 dazulegen; oder links 4 wegnehmen; oder 2 von links nach rechts legen", 4),
       (r"Finde drei verschiedene Aufgaben, die alle so viel sind wie 6 + 6.", "zum Beispiel 10 + 2, 8 + 4, 15 − 3", 0)],

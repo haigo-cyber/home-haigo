@@ -62,7 +62,7 @@ Bei einem anderen Zahlenstrahl ist ein Schritt \textbf{10}. Dann steht B bei \te
     for k, (a, b, st, bg, vals) in enumerate([(0, 100, 10, 50, [20, 60, 90]), (20, 50, 1, 10, [24, 38, 46]), (0, 100, 5, 10, [15, 45, 85]), (60, 100, 2, 10, [64, 78, 96])]):
         cells.append(A(k, r"Ein Schritt ist %s.\par\smallskip " % lz(0.8) + ablesen(a, b, st, bg, vals, W=15)))
         H.sol(A(k, ""), "Ein Schritt ist %d; " % st + ", ".join("%s = %d" % (ABCm[i], v) for i, v in enumerate(vals)))
-    ueben(H, 2, "Zahlen finden bis 100", "Erst die Schrittgröße, dann die Zahlen.", cells, ["10", "1", "5", "2"], spalten=1)
+    ueben(H, 2, "Zahlen finden bis 100", "Wie groß ist ein Schritt? Schreibe es zuerst auf. Lies dann die Zahlen ab.", cells, ["10", "1", "5", "2"], spalten=1)
 
     # 3
     # Stufe 3: bis 1000
@@ -78,7 +78,7 @@ Vergrößert (wie mit der Lupe) sind die Schritte 1: Der Punkt B steht bei \text
     for k, (a, b, st, bg, vals) in enumerate([(0, 1000, 100, 500, [200, 600, 900]), (300, 400, 10, 50, [320, 370, 390]), (700, 800, 5, 50, [715, 745, 790]), (500, 600, 2, 10, [506, 548, 592])]):
         cells.append(A(k, r"Ein Schritt ist %s.\par\smallskip " % lz(0.8) + ablesen(a, b, st, bg, vals, W=15)))
         H.sol(A(k, ""), "Ein Schritt ist %d; " % st + ", ".join("%s = %d" % (ABCm[i], v) for i, v in enumerate(vals)))
-    ueben(H, 3, "Zahlen finden bis 1000", "Erst die Schrittgröße, dann die Zahlen.", cells, ["100", "10", "5", "2"], spalten=1)
+    ueben(H, 3, "Zahlen finden bis 1000", "Wie groß ist ein Schritt? Schreibe es zuerst auf. Lies dann die Zahlen ab.", cells, ["100", "10", "5", "2"], spalten=1)
 
     H.kopf(4, "Ergänzen mit Sprüngen", "")
     H.add(erklaer2(r"""\textbf{Von 37 bis 60. Wie weit ist das?}\par
@@ -99,7 +99,7 @@ Zusammen: 3 + 20 = \textbf{23}. \enspace Also 37 + 23 = 60.""", zstrahl(30, 60, 
         z = (a // 10 + 1) * 10
         cells.append(A(i, r"Von %d bis %d: \enspace %s + %s = %s" % (a, b, lz(0.8), lz(0.9), lz(0.9)) + r"\par\smallskip " + zstrahl(a // 10 * 10, (b + 9) // 10 * 10, 1, big=10, W=15)))
         H.sol(A(i, ""), "%d + %d = %d" % (z - a, b - z, b - a))
-    ueben(H, 4, "Ergänzen mit Sprüngen", "Zeichne die Sprünge ein und schreibe sie auf.", cells, [str(b - a) for a, b in U], spalten=1)
+    ueben(H, 4, "Ergänzen mit Sprüngen", "Springe zuerst zum nächsten Zehner. Zeichne beide Sprünge ein. Schreibe sie auf.", cells, [str(b - a) for a, b in U], spalten=1)
 
     # 4
     H.kopf(5, "Mal und Geteilt als Sprünge", "")
@@ -110,7 +110,7 @@ Zusammen: 3 + 20 = \textbf{23}. \enspace Also 37 + 23 = 60.""", zstrahl(30, 60, 
     for i, (n, s) in enumerate([(4, 3), (5, 2)]):
         cells.append(A(i, r"%d \mal %d = %s \enspace und \enspace %d : %d = %s" % (n, s, lz(0.9), n * s, s, lz(0.9)) + r"\par\smallskip " + zstrahl(0, 20, 1, big=5, W=15)))
         H.sol(A(i, ""), "%d · %d = %d; %d : %d = %d" % (n, s, n * s, n * s, s, n))
-    H.add(jetztdu("Zeichne die Sprünge ein.", cells, "4mm", spalten=1), r"\newpage")
+    H.add(jetztdu("Zeichne die Sprünge ein. Rechne beide Aufgaben aus.", cells, "4mm", spalten=1), r"\newpage")
     U = [(3, 5), (6, 3), (4, 4), (2, 9), (5, 4)]
     cells = []
     for i, (n, s) in enumerate(U):
@@ -151,7 +151,7 @@ Der Punkt A steht bei \textbf{0,6}. Der Punkt B steht bei \textbf{1,3}: 1 Einer 
         H.sol(A(k, ""), ", ".join("%s = %s" % (ABCm[i], de(v)) for i, v in enumerate(vals)))
     cells.append(A(3, r"Trage ein: 0,5; \enspace 1,2; \enspace 1,9\par\smallskip " + zstrahl(0, 2, 0.1, big=1, W=15)))
     H.sol(A(3, ""), "0,5 in der Mitte zwischen 0 und 1; 1,2 zwei Schritte nach 1; 1,9 ein Schritt vor 2")
-    ueben(H, 7, "Zehntel am Zahlenstrahl", "Zähle die Zehntel nach der ganzen Zahl.", cells, ["0,2", "1,6", "2,5", "3,9", "5,8", "6,7"], spalten=1)
+    ueben(H, 7, "Zehntel am Zahlenstrahl", "Welche ganze Zahl steht links vom Punkt? Zähle von dort die Zehntel.", cells, ["0,2", "1,6", "2,5", "3,9", "5,8", "6,7"], spalten=1)
 
     selbstcheck(H, [
         ("Zahlen bis 20 finden.", r"Zwei Schritte nach 15 kommt %s" % lz(0.9), "17"),
@@ -281,7 +281,7 @@ def plus():
         H.sol("%d)" % (i + 1), "Abstand %s, halb %s, Mitte %s" % (de(b - a), de((b - a) / 2), nz(de((a + b) / 2))))
     H.add(r"\aufg{6}Begründe: Die Mitte ist (a + b) : 2." + antwort(2))
     H.sol("6)", "Mitte = a + (b − a) : 2 = (2a + b − a) : 2 = (a + b) : 2")
-    H.add(r"\par\vspace{4mm}\aufg{7}Gibt es zwischen 0,1 und 0,2 eine Zahl, die genau in der Mitte zwischen 0,1 und 0,15 liegt? Gibt es immer wieder eine Mitte? Was folgt daraus?\par\smallskip" + kfeld(2.5) + antwort(2) + r"\newpage")
+    H.add(r"\par\vspace{4mm}\aufg{7}0,15 ist die Mitte zwischen 0,1 und 0,2. Welche Zahl ist die Mitte zwischen 0,1 und 0,15? Gibt es immer wieder eine Mitte? Was folgt daraus?\par\smallskip" + kfeld(2.5) + antwort(2) + r"\newpage")
     H.sol("7)", "0,125. Ja, man kann immer weiter halbieren: Zwischen zwei Zahlen liegen unendlich viele Zahlen.")
     H.kopf(2, "Brüche dazwischen", "Zwischen zwei Brüchen liegt immer noch ein Bruch.")
     H.add(r"\aufg{1}Finde drei Brüche zwischen \(\dfrac{1}{3}\) und \(\dfrac{1}{2}\). Tipp: Erweitere beide auf Zwölftel oder Vierundzwanzigstel.\par\smallskip" + kfeld(3.0) + antwort(1) + r"\par\vspace{4mm}")

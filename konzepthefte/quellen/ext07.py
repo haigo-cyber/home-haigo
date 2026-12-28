@@ -20,7 +20,7 @@ H.et("Halbe, Viertel, Achtel", "3", "Teile das Ganze in gleich große Teile. Die
      streifen(2, 1, W=6.2, h=0.95, teil=r"\normalsize$\frac12$") + r"\par\smallskip " + streifen(4, 1, W=6.2, h=0.95, teil=r"\normalsize$\frac14$") + r"\par\smallskip " + streifen(8, 1, W=6.2, h=0.95, teil=r"\normalsize$\frac18$"),
      r"$\frac14$ von 12 Äpfeln: Bilde 4 gleiche Gruppen. In jeder Gruppe sind 3 Äpfel. $\frac34$ sind drei Gruppen, also 9 Äpfel.",
      (r"Ein Meter hat 100 cm.\par\medskip $\frac12$ m = \luecke[1.2cm] cm \qquad $\frac14$ m = \luecke[1.2cm] cm \qquad \mbox{$\frac34$ m = \luecke[1.2cm] cm}", "50 cm; 25 cm; 75 cm"),
-     [pp("Wie viele Minuten sind es?", [r"$\frac12$ h = {30} min", r"$\frac14$ h = {15} min", r"$\frac34$ h = {45} min"], 3),
+     [pp("Wie viele Minuten sind es? h heißt Stunde. 1 h = 60 min.", [r"$\frac12$ h = {30} min", r"$\frac14$ h = {15} min", r"$\frac34$ h = {45} min"], 3),
       pp("Wie viel ist das?", [r"$\frac12$ von 24: {12}", r"$\frac14$ von 24: {6}", r"$\frac18$ von 24: {3}", r"$\frac12$ kg = {500} g", r"$\frac14$ kg = {250} g", r"$\frac34$ kg = {750} g"], 3),
       (r"Zeichne einen Streifen mit 8 Kästchen. Male $\frac14$ rot und $\frac38$ blau. Wie viele Kästchen bleiben weiß?", "2 rot, 3 blau, 3 bleiben weiß", 3),
       (r"Was ist mehr: $\frac14$ oder $\frac18$ einer Torte? Erkläre mit einem Bild.", "$\\frac14$ ist mehr. Bei 8 Teilen ist jedes Stück kleiner als bei 4 Teilen.", 0)],

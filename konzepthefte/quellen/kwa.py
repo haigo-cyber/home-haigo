@@ -53,7 +53,7 @@ Ich ergänze: 7 + \textbf{3} = 10.""", waage(["7", "?"], ["10"], W=7.5), lw="0.5
         miss = tot - (known - tot)
         cells.append(M(A(i, waage(L, R, W=6.5) + r"\par\smallskip %s = %s" % (" + ".join(L).replace("?", lz(0.8)), " + ".join(R).replace("?", lz(0.8))))))
         H.sol(A(i, ""), "Es fehlt %d" % miss)
-    H.add(jetztdu("Was fehlt?", cells, "5mm"), r"\newpage")
+    H.add(jetztdu("Welche Zahl gehört zum Fragezeichen? Schreibe sie ins Kästchen.", cells, "5mm"), r"\newpage")
     U = [("4 + ?", "10"), ("? + 8", "15"), ("20", "? + 12"), ("? + 7", "13"), ("16", "9 + ?"), ("? + 25", "40")]
     cells = []
     for i, (l, r) in enumerate(U):
@@ -83,7 +83,7 @@ Achtung: Nicht 9 in das Kästchen schreiben!""", waage(["4", "5"], ["?", "3"], W
         tot = eval(l); k = int([x for x in r.split(" + ") if x != "?"][0])
         cells.append(M(A(i, waage(l.split(" + "), r.split(" + "), W=6.5) + r"\par\smallskip Links: %s \enspace Also: %s = %s" % (lz(0.8), l, r.replace("?", lz(0.8))))))
         H.sol(A(i, ""), str(tot - k))
-    ueben(H, 3, "Rechnungen auf beiden Seiten", "Erst die volle Seite ausrechnen.", cells, [str(eval(l) - int([x for x in r.split(" + ") if x != "?"][0])) for l, r in U])
+    ueben(H, 3, "Rechnungen auf beiden Seiten", "Rechne zuerst die Seite ohne Fragezeichen aus. Ergänze dann die andere Seite.", cells, [str(eval(l) - int([x for x in r.split(" + ") if x != "?"][0])) for l, r in U])
 
     H.kopf(4, "Die Box knacken", "")
     H.add(erklaer(r"""\textbf{x + 3 = 8}: In der Box steckt eine unbekannte Zahl x.\par
@@ -95,13 +95,13 @@ Ich nehme auf \textbf{beiden Seiten} 3 weg. Die Waage bleibt im Gleichgewicht.\p
     for i, (a, c) in enumerate(J):
         cells.append(M(A(i, waage(["x", str(a)], [str(c)], W=6.5) + r"\par\smallskip x + %d = %d \enspace | beide Seiten $-$ %d\par\smallskip x = %s \enspace Probe: %s + %d = %d" % (a, c, a, lz(0.8), lz(0.8), a, c))))
         H.sol(A(i, ""), "x = %d; Probe %d + %d = %d" % (c - a, c - a, a, c))
-    H.add(jetztdu("Nimm auf beiden Seiten gleich viel weg.", cells, "5mm"), r"\newpage")
+    H.add(jetztdu("Nimm auf beiden Seiten gleich viel weg. Hinter dem Strich steht, was du tust.", cells, "5mm"), r"\newpage")
     U = [(5, 12), (8, 13), (3, 20), (9, 18), (10, 25), (6, 14)]
     cells = []
     for i, (a, c) in enumerate(U):
         cells.append(M(A(i, waage(["x", str(a)], [str(c)], W=6.5) + r"\par\smallskip x + %d = %d \enspace | $-$ %s\par\smallskip x = %s \enspace Probe: \linie" % (a, c, lz(0.7), lz(0.8)))))
         H.sol(A(i, ""), "| − %d; x = %d" % (a, c - a))
-    ueben(H, 4, "Die Box knacken", "Schreibe auf, was du wegnimmst. Mache die Probe.", cells, [str(c - a) for a, c in U])
+    ueben(H, 4, "Die Box knacken", "Schreibe hinter den Strich, was du auf beiden Seiten wegnimmst. Mache die Probe.", cells, [str(c - a) for a, c in U])
 
     H.kopf(5, "Mehrere Boxen", "")
     H.add(erklaer(r"""\textbf{2x + 1 = 7}: zwei gleiche Boxen und ein Gewicht 1.\par
@@ -117,13 +117,13 @@ Zwei Boxen wiegen 6, eine Box wiegt die Hälfte: \textbf{x = 3}.\par Probe: 2 \m
         else:
             cells.append(M(A(i, waage(["x"] * k + [str(a)], [str(c)], W=6.5) + r"\par\smallskip %dx + %d = %d \enspace | $-$ %d\par\smallskip %dx = %s \enspace | : %d\par\smallskip x = %s" % (k, a, c, a, k, lz(0.8), k, lz(0.8)))))
             H.sol(A(i, ""), "%dx = %d; x = %d" % (k, c - a, (c - a) // k))
-    H.add(jetztdu("Erst nur Boxen: teilen. Dann zwei Schritte: wegnehmen, dann teilen.", cells, "5mm"), r"\newpage")
+    H.add(jetztdu("Bei a) und b) teilst du nur. Bei c) und d) nimmst du zuerst weg, dann teilst du.", cells, "5mm"), r"\newpage")
     U = [(2, 4, 10), (3, 3, 18), (5, 2, 22), (2, 7, 19), (4, 4, 24), (3, 6, 30)]
     cells = []
     for i, (k, a, c) in enumerate(U):
         cells.append(M(A(i, waage(["x"] * k + [str(a)], [str(c)], W=6.5) + r"\par\smallskip %dx + %d = %d \enspace | %s\par\smallskip %dx = %s \enspace | %s\par\smallskip x = %s" % (k, a, c, lz(0.8), k, lz(0.9), lz(0.8), lz(0.8)))))
         H.sol(A(i, ""), "| − %d → %dx = %d | : %d → x = %d" % (a, k, c - a, k, (c - a) // k))
-    ueben(H, 5, "Mehrere Boxen", "Schreibe beide Schritte auf.", cells, [str((c - a) // k) for k, a, c in U])
+    ueben(H, 5, "Mehrere Boxen", "Nimm zuerst weg. Teile dann. Schreibe jeden Schritt hinter den Strich.", cells, [str((c - a) // k) for k, a, c in U])
 
     selbstcheck(H, [
         ("das Gleichheitszeichen richtig setzen.", r"6 + 3 \enspace %s \enspace 4 + 5" % lz(0.6), "="),
@@ -150,7 +150,7 @@ def standard():
 
     def gl(i, t, sol, lines=3):
         return M(A(i, r"\textbf{%s}\par\smallskip " % t + r"\par\smallskip ".join([r"\linie \enspace | %s" % lz(1.2)] * (lines - 1)) + r"\par\smallskip x = %s \enspace Probe: \linie" % lz(1.0)))
-    H.kopf(1, "Ein Schritt", "Eine Umformung genügt. Schreibe sie hinter den Strich.")
+    H.kopf(1, "Ein Schritt", "Ein Schritt auf beiden Seiten genügt. Er heißt Umformung. Schreibe ihn hinter den Strich.")
     T1 = [("x + 12 = 30", "| − 12; x = 18"), ("x $-$ 8 = 15", "| + 8; x = 23"), ("x + 2,5 = 7", "| − 2,5; x = 4,5"), ("6x = 42", "| : 6; x = 7"), ("x : 4 = 9", "| · 4; x = 36"), ("45 = x + 17", "| − 17; x = 28"), ("x $-$ 13 = $-$4", "| + 13; x = 9"), ("0,5x = 6", "| : 0,5; x = 12")]
     cells = []
     for i, (t, s) in enumerate(T1):
@@ -188,7 +188,7 @@ def standard():
     H.add(kontrolle([s.rsplit("x = ", 1)[1] for t, s in T4], 84), r"\newpage")
 
     H.kopf(5, "Gleichungen aufstellen", "Schreibe zuerst auf, was x ist. Dann die Gleichung, dann die Lösung und einen Antwortsatz.")
-    T5 = [("Lea denkt sich eine Zahl. Sie nimmt sie mal 4 und addiert 7. Sie erhält 39. Welche Zahl denkt sich Lea?", "x = Leas Zahl; 4x + 7 = 39; x = 8"), ("Ein Rechteck ist 3 cm länger als breit. Sein Umfang ist 30 cm. Wie breit ist es?", "x + x + 3 + x + x + 3 = 30: 4x + 6 = 30; x = 6 cm breit, 9 cm lang"),
+    T5 = [("Lea denkt sich eine Zahl. Sie nimmt sie mal 4 und addiert 7. Sie erhält 39. Welche Zahl denkt sich Lea?", "x = Leas Zahl; 4x + 7 = 39; x = 8"), ("Ein Rechteck ist 3 cm länger als breit. Sein Umfang (alle vier Seiten zusammen) ist 30 cm. Wie breit ist es?", "x + x + 3 + x + x + 3 = 30: 4x + 6 = 30; x = 6 cm breit, 9 cm lang"),
           ("Tom ist 3 Jahre älter als Mia. Zusammen sind sie 25 Jahre alt. Wie alt sind Tom und Mia?", "x = Alter von Mia; x + x + 3 = 25; x = 11: Mia ist 11, Tom 14"), ("Ein Taxi kostet 4 € Grundpreis und 2,50 € pro km. Die Fahrt kostete 29 €. Wie weit war sie?", "4 + 2,5x = 29; x = 10 km")]
     for i, (t, s) in enumerate(T5):
         H.add(r"\aufg{%d}%s\par\smallskip x ist: \linie\par\smallskip Gleichung: \linie\par\smallskip" % (i + 1, t) + kfeld(4.0) + r"\par\smallskip Lösung: x = %s" % lz(1.2) + antwort(1) + ("" if i == 1 else r"\par\vspace{8mm}"))

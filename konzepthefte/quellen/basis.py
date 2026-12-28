@@ -195,7 +195,7 @@ s.append(jetzt_rows("Welches erste Stück passt? Kreuze an. Rechne seine Fläche
 P += s + [r"\newpage"]
 U3 = [(78, 6), (92, 4), (75, 5)]
 SEC, LAB = "Stufe 3 · Üben", "u3"
-P += ueben(3, "Erst ein großes Stück", "Finde das erste Stück. Prüfe, dass das nächstgrößere zu viel ist.", [a3(k, A, m) for k, (A, m) in enumerate(U3)], "u3", [str(stuecke(A, m)[0][0]) for A, m in U3] + [str(stuecke(A, m)[0][1]) for A, m in U3])
+P += ueben(3, "Erst ein großes Stück", "Finde das erste Stück. Prüfe auch: Ist das nächstgrößere Stück zu viel?", [a3(k, A, m) for k, (A, m) in enumerate(U3)], "u3", [str(stuecke(A, m)[0][0]) for A, m in U3] + [str(stuecke(A, m)[0][1]) for A, m in U3])
 
 # ================================================================ Stufe 4
 s = [r"\label{st4}" + schritt(4, "Was ist noch übrig?")]
@@ -220,10 +220,10 @@ def a4(k, A, m, note=""):
     sol(SEC, LAB, "%s) %d : %d" % (ABC[k], A, m), q_int(A, m))
     return row(kopf_a(k, A, m, note) + pic, right)
 SEC, LAB = "Stufe 4", "j4"
-s.append(jetzt_rows("Rechne die Aufgaben aus Stufe 3 zu Ende.", [a4(k, A, m, r" \enspace{\small(wie Stufe 3)}") for k, (A, m) in enumerate(S34)], "j4"))
+s.append(jetzt_rows("Das erste Stück ist schon gelegt. Was ist übrig? Finde das zweite Stück.", [a4(k, A, m, r" \enspace{\small(wie Stufe 3)}") for k, (A, m) in enumerate(S34)], "j4"))
 P += s + [r"\newpage"]
 SEC, LAB = "Stufe 4 · Üben", "u4"
-P += ueben(4, "Was ist noch übrig?", "Rechne die Aufgaben von Stufe 3 (Üben mit Bild) zu Ende.", [a4(k, A, m) for k, (A, m) in enumerate(U3)], "u4", [str(A // m) for A, m in U3])
+P += ueben(4, "Was ist noch übrig?", "Das erste Stück ist schon gelegt. Was ist übrig? Finde das zweite Stück.", [a4(k, A, m) for k, (A, m) in enumerate(U3)], "u4", [str(A // m) for A, m in U3])
 
 # ================================================================ Stufe 5
 A0, m0 = 744, 6; pc0 = stuecke(A0, m0)
@@ -250,7 +250,7 @@ s.append(jetzt_rows("Fülle die Stück-Tabelle aus. Probe: Zähle alle Flächen 
 P += s + [r"\newpage"]
 U5 = [(84, 7), (195, 5), (276, 12)]
 SEC, LAB = "Stufe 5 · Üben", "u5"
-P += ueben(5, "Die Stück-Tabelle", "Fülle die Tabelle aus. Das Bild hilft dir beim Stück-Legen.", [a5(k, A, m) for k, (A, m) in enumerate(U5)], "u5", [str(A // m) for A, m in U5])
+P += ueben(5, "Die Stück-Tabelle", "Fülle die Tabelle aus. Schreibe jedes Stück in eine neue Zeile.", [a5(k, A, m) for k, (A, m) in enumerate(U5)], "u5", [str(A // m) for A, m in U5])
 
 # ================================================================ Stufe 6 (Null)
 s = [r"\label{st6}" + schritt(6, "Es fehlt ein Stück: die Null")]
@@ -354,7 +354,7 @@ P += ueben(8, "Kommazahlen teilen", "Das erste Stück ist schon eingezeichnet. W
 s = [r"\label{st9}" + schritt(9, "Ausklammern")]
 s.append(r"""\begin{erklaer}
 \begin{minipage}[c]{0.54\linewidth}
-Schreibe \fla{6x + 18} als Produkt.\par
+Schreibe \fla{6x + 18} als Malaufgabe (Produkt).\par
 Ich denke mir ein Rechteck aus zwei Teilen: \fla{6x} und \fla{18}.\par
 Diesmal suche ich die \hoe{Höhe}: Welche Zahl steckt in 6x und in 18? \hoe{6}.\par
 Dann teile ich: 6x : 6 = \brt{x}, \enspace 18 : 6 = \brt{3}.\par\medskip
@@ -364,7 +364,7 @@ Dann teile ich: 6x : 6 = \brt{x}, \enspace 18 : 6 = \brt{3}.\par\medskip
 """ + rect([{"lab": "6", "h": 1}], [{"lab": "x", "w": 3, "cells": ["6x"]}, {"lab": "3", "w": 1.4, "cells": ["18"]}], total="x + 3", W=5.2, H=2.2) + r"""
 \end{minipage}
 \end{erklaer}
-\begin{merke}\large Ausklammern: Die \hoe{Höhe} ist der größte gemeinsame Faktor. Teile beide Teile durch die Höhe. Die \brt{Breiten} kommen in die Klammer.\par\normalsize Distributivgesetz rückwärts: a\mal b + a\mal c = a\mal(b + c)\end{merke}""")
+\begin{merke}\large Ausklammern: Die \hoe{Höhe} ist der größte gemeinsame Faktor: die größte Zahl, die in beiden Teilen steckt. Teile beide Teile durch die Höhe. Die \brt{Breiten} kommen in die Klammer.\par\normalsize Distributivgesetz rückwärts: a\mal b + a\mal c = a\mal(b + c)\end{merke}""")
 def a9(k, mm, nn):
     g = r"""\begin{minipage}[t]{\linewidth}"""
     kk = math.gcd(mm, nn); a, b = mm // kk, nn // kk; T1 = cx(mm, "x")
@@ -373,11 +373,11 @@ def a9(k, mm, nn):
     sol(SEC, LAB, "%s) %s + %d" % (ABC[k], T1, nn), "Höhe %d; %s : %d = %s, %d : %d = %d; %d\\mal(%s + %d)" % (kk, T1, kk, cx(a, "x"), nn, kk, b, kk, cx(a, "x"), b))
     return row(r"\aufg{%s)} \fla{%s + %d}\par\smallskip " % (ABC[k], T1, nn) + pic, right, "0.42")
 SEC, LAB = "Stufe 9", "j9"
-s.append(jetzt_rows("Finde die Höhe. Teile. Schreibe als Produkt.", [a9(k, mm, nn) for k, (mm, nn) in enumerate([(4, 12), (5, 35)])], "j9"))
+s.append(jetzt_rows("Finde die Höhe. Teile beide Teile durch die Höhe. Schreibe die Malaufgabe.", [a9(k, mm, nn) for k, (mm, nn) in enumerate([(4, 12), (5, 35)])], "j9"))
 P += s + [r"\newpage"]
 U9 = [(3, 21), (8, 20), (10, 15)]
 SEC, LAB = "Stufe 9 · Üben", "u9"
-P += ueben(9, "Ausklammern", "Finde die Höhe, teile beide Teile, schreibe das Produkt.", [a9(k, mm, nn) for k, (mm, nn) in enumerate(U9)], "u9", ["%d\\mal(%s + %d)" % (math.gcd(mm, nn), cx(mm // math.gcd(mm, nn), "x"), nn // math.gcd(mm, nn)) for mm, nn in U9])
+P += ueben(9, "Ausklammern", "Finde die Höhe. Teile beide Teile durch die Höhe. Schreibe die Malaufgabe.", [a9(k, mm, nn) for k, (mm, nn) in enumerate(U9)], "u9", ["%d\\mal(%s + %d)" % (math.gcd(mm, nn), cx(mm // math.gcd(mm, nn), "x"), nn // math.gcd(mm, nn)) for mm, nn in U9])
 
 # ================================================================ Stufe 10 (Terme teilen)
 s = [r"\label{st10}" + schritt(10, "Terme teilen")]

@@ -45,7 +45,7 @@ Je mehr Teile, desto \textbf{kleiner} ist jedes Teil.""", streifen(2, 1, W=12, t
     un = pic(r"\begin{tikzpicture}\draw[line width=1pt] (0,0) rectangle (6,0.9); \draw[line width=0.7pt] (1,0) -- (1,0.9) (3.5,0) -- (3.5,0.9) (4.5,0) -- (4.5,0.9); \fill[pattern=north east lines,pattern color=flaecheD!70] (0,0) rectangle (1,0.9);\end{tikzpicture}")
     cells.append(M(A(4, r"Ist das schraffierte Teil ein Viertel? Kreuze an und begründe.\par\smallskip " + un + r"\par\smallskip \tikz\draw (0,0) rectangle (0.35,0.35);\ ja \enspace \tikz\draw (0,0) rectangle (0.35,0.35);\ nein, weil \linie")))
     H.sol(A(4, ""), "nein, die 4 Teile sind nicht gleich groß")
-    cells.append(M(A(5, r"Was ist größer: \(\frac{1}{4}\) oder \(\frac{1}{8}\)? Warum?" + antwort(2))))
+    cells.append(M(A(5, r"Was ist größer: \(\frac{1}{4}\) oder \(\frac{1}{8}\)? Warum?\par\medskip Größer ist \luecke[1cm], weil \linie\par\medskip \linie")))
     H.sol(A(5, ""), "1/4, weil der Streifen nur in 4 Teile geteilt ist; die Teile sind größer.")
     ueben(H, 1, "Gleich große Teile", "Miss mit dem Lineal: Der Streifen ist 6 cm lang.", cells, [])
 
@@ -77,13 +77,13 @@ Unten der \textbf{Nenner} (4 Teile), oben der \textbf{Zähler} (3 genommen).""",
     for i, (n, m, a) in enumerate(J):
         cells.append(M(A(i, r"%s von %d: \enspace %d : %d = %s, \enspace %s \mal %d = %s" % (F(m, n), a, a, n, lz(0.8), lz(0.8), m, lz(0.9)) + r"\par\smallskip " + streifen(n, m, W=7.0))))
         H.sol(A(i, ""), "%d : %d = %d; %d · %d = %d" % (a, n, a // n, a // n, m, a // n * m))
-    H.add(jetztdu("Erst teilen, dann malnehmen. Schreibe die Zahl in jedes Teil.", cells, "6mm"), r"\newpage")
+    H.add(jetztdu("Teile zuerst. Nimm dann mal. Schreibe in jedes Teil des Streifens, wie viele es sind.", cells, "6mm"), r"\newpage")
     U = [(2, 1, 16), (4, 1, 24), (3, 2, 12), (5, 3, 25), (8, 3, 16), (10, 7, 30)]
     cells = []
     for i, (n, m, a) in enumerate(U):
         cells.append(M(A(i, r"%s von %d: \enspace %d : %d = %s, \enspace %s \mal %d = %s" % (F(m, n), a, a, n, lz(0.8), lz(0.8), m, lz(0.9)) + r"\par\smallskip " + streifen(n, m, W=7.0))))
         H.sol(A(i, ""), "%d : %d = %d; %d · %d = %d" % (a, n, a // n, a // n, m, a // n * m))
-    ueben(H, 3, "Anteil von einer Menge", "Erst durch den Nenner, dann mal den Zähler.", cells, [str(a // n * m) for n, m, a in U])
+    ueben(H, 3, "Anteil von einer Menge", "Teile durch den Nenner. Nimm das Ergebnis mal den Zähler.", cells, [str(a // n * m) for n, m, a in U])
 
     H.kopf(4, "Verfeinern: gleich viel", "")
     H.add(erklaer2(r"""Ich teile jedes Viertel noch einmal in 2 Teile. Aus Vierteln werden Achtel.\par
@@ -112,14 +112,14 @@ Es ist \textbf{gleich viel} schraffiert: \enspace \textbf{\(\frac{3}{4}\) = \(\f
         r = Fr(a, b) - Fr(c, d); z = ">" if r > 0 else "<" if r < 0 else "="
         cells.append(M(A(i, streifen(b, a, W=6.5) + r"\par\smallskip" + streifen(d, c, W=6.5) + r"\par\smallskip %s \enspace %s \enspace %s" % (F(a, b), lz(0.7), F(c, d)))))
         H.sol(A(i, ""), "%d/%d %s %d/%d" % (a, b, z, c, d))
-    H.add(jetztdu("Setze <, > oder = ein.", cells, "5mm"), r"\newpage")
+    H.add(jetztdu("Setze <, > oder = ein. Die Spitze zeigt zum kleineren Bruch.", cells, "5mm"), r"\newpage")
     U = [((1, 4), (3, 4)), ((1, 3), (1, 5)), ((1, 2), (5, 8)), ((2, 3), (4, 6)), ((3, 5), (7, 10)), ((2, 6), (2, 3))]
     cells = []
     for i, ((a, b), (c, d)) in enumerate(U):
         r = Fr(a, b) - Fr(c, d); z = ">" if r > 0 else "<" if r < 0 else "="
         cells.append(M(A(i, streifen(b, a, W=7.0) + r"\par\smallskip" + streifen(d, 0, W=7.0) + r"\par\smallskip %s \enspace %s \enspace %s" % (F(a, b), lz(0.7), F(c, d)))))
         H.sol(A(i, ""), "%d/%d %s %d/%d" % (a, b, z, c, d))
-    ueben(H, 5, "Brüche vergleichen", "Schraffiere den zweiten Bruch unten. Vergleiche dann. In der Kontrolle steht jeweils der größere Bruch (oder: gleich).", cells, [("gleich" if Fr(a, b) == Fr(c, d) else "%d/%d" % max((a, b), (c, d), key=lambda t: Fr(*t))) for (a, b), (c, d) in U])
+    ueben(H, 5, "Brüche vergleichen", "Schraffiere unten den zweiten Bruch. Setze <, > oder = ein. In der Kontrolle steht der größere Bruch (oder: gleich).", cells, [("gleich" if Fr(a, b) == Fr(c, d) else "%d/%d" % max((a, b), (c, d), key=lambda t: Fr(*t))) for (a, b), (c, d) in U])
 
     H.kopf(6, "Zehntel als Kommazahl", "")
     H.add(erklaer2(r"""Der Streifen hat 10 Teile. 3 sind schraffiert: \textbf{\(\frac{3}{10}\)}.\par
@@ -237,7 +237,7 @@ def standard():
     H.add(r"\aufg{1}Rechne mit dem Streifen. Schreibe die Zwischenschritte auf.\par\medskip" + zellen(cells, "6mm") + r"\newpage")
 
     H.kopf("B", "Wahrscheinlichkeit", "Bei gleich wahrscheinlichen Ergebnissen gilt: günstige Ergebnisse durch alle Ergebnisse.", art="Brücke")
-    H.add(erklaer2(r"""Ein Glücksrad hat 8 gleiche Felder, 3 sind rot. \enspace P(rot) = \(\frac{3}{8}\) = 0,375 = 37,5 \%.""", streifen(8, 3, W=12, lab="rot")))
+    H.add(erklaer2(r"""Ein Glücksrad hat 8 gleiche Felder, 3 sind rot. P(rot) heißt: Wahrscheinlichkeit für Rot.\par P(rot) = \(\frac{3}{8}\) = 0,375 = 37,5 \%.""", streifen(8, 3, W=12, lab="rot")))
     TB = [("Würfel: eine 6", "1/6"), ("Würfel: eine gerade Zahl", "3/6 = 1/2"), ("Würfel: mehr als 4", "2/6 = 1/3"), ("Münze: Kopf", "1/2"),
           ("Beutel mit 5 roten und 15 blauen Kugeln: rot", "5/20 = 1/4 = 25 %"), ("Karten 1 bis 20: Vielfaches von 3", "6/20 = 3/10 = 30 %")]
     cells = []
@@ -275,7 +275,7 @@ def plus():
     H.add(r"\aufg{1}Zeichne und rechne.\par\medskip" + zellen(cells, "6mm"))
     H.add(r"\par\vspace{5mm}\aufg{2}Ein Kuchen: Ali isst die Hälfte. Bea isst die Hälfte vom Rest. Can isst die Hälfte vom neuen Rest, und so weiter. Wie viel bleibt nach 5 Kindern? Wird der Kuchen jemals ganz aufgegessen?\par\smallskip" + streifen(32, 0, W=15) + r"\par\smallskip" + kfeld(2.0) + antwort(2) + r"\newpage")
     H.sol("2)", "Es bleibt 1/32. Nie ganz: Der Rest wird immer halbiert, aber nie 0. Zusammen nähern sich 1/2 + 1/4 + 1/8 + … immer mehr der 1.")
-    H.kopf(3, "Perioden", "Manche Brüche haben als Dezimalzahl eine unendlich lange Wiederholung, die Periode.")
+    H.kopf(3, "Perioden", "Manche Brüche haben als Dezimalzahl Ziffern, die sich ohne Ende wiederholen: 0,3333\\dots{} Diese Ziffern heißen Periode.")
     T3 = [(1, 3), (2, 3), (1, 9), (4, 9), (1, 11), (1, 7)]
     def dec(a, b, n=12):
         digs, seen, r = [], {}, a % b

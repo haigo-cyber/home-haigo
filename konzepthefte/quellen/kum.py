@@ -38,9 +38,9 @@ Minus 5 macht plus 5 wieder rückgängig.""", umkehr("7", "+ 5", "12", "$-$ 5"),
     U = [(12, 4), (7, 8), (15, 5), (9, 9), (13, 6), (6, 11)]
     cells = []
     for i, (a, b) in enumerate(U):
-        cells.append(M(A(i, umkehr(str(a), "+ %d" % b, "", "", leer=("b", "rueck")) + r"\par\smallskip Hin: %s \quad Zurück: %s" % (lz(2.2), lz(2.2)))))
+        cells.append(M(A(i, umkehr(str(a), "+ %d" % b, "", "", leer=("b", "rueck"), flach=True) + r"\par\smallskip Hin: \hspace*{6.4mm}%s\par\smallskip Zurück: %s" % (lz(4.2), lz(4.2)))))
         H.sol(A(i, ""), "%d + %d = %d; %d − %d = %d" % (a, b, a + b, a + b, b, a))
-    ueben(H, 1, "Plus und Minus", "Schreibe die Aufgabe hin und die Aufgabe zurück.", cells, [str(a + b) for a, b in U])
+    ueben(H, 1, "Plus und Minus", "Fülle das Bild aus. Schreibe die Aufgabe hin und die Aufgabe zurück.", cells, [str(a + b) for a, b in U])
 
     # 2
     H.kopf(2, "Lücken füllen mit der Umkehraufgabe", "")
@@ -61,9 +61,9 @@ Probe: 9 + 6 = 15. Stimmt!""", umkehr("", "+ 6", "15", "$-$ 6", leer=("a",)), lw
     for i, (op, b, c) in enumerate(U):
         x = c - b if op == "+" else c + b
         o = "+" if op == "+" else MI
-        cells.append(M(A(i, umkehr("", "%s %d" % (o, b), str(c), "", leer=("a", "rueck")) + r"\par\smallskip Zurück: %s \enspace Probe: %s" % (lz(2.0), lz(2.0)))))
+        cells.append(M(A(i, umkehr("", "%s %d" % (o, b), str(c), "", leer=("a", "rueck"), flach=True) + r"\par\smallskip Zurück: %s\par\smallskip Probe: \hspace*{2.2mm}%s" % (lz(4.2), lz(4.2)))))
         H.sol(A(i, ""), "Zurück: %d %s %d = %d; Probe: %d %s %d = %d" % (c, "−" if op == "+" else "+", b, x, x, op, b, c))
-    ueben(H, 2, "Lücken füllen", "Schreibe den Pfeil zurück in das Bild. Rechne dann.", cells, [str(c - b if op == "+" else c + b) for op, b, c in U])
+    ueben(H, 2, "Lücken füllen", "Schreibe an den unteren Pfeil, wie du zurück rechnest. Rechne dann.", cells, [str(c - b if op == "+" else c + b) for op, b, c in U])
 
     # 3
     H.kopf(3, "Mal und Geteilt gehören zusammen", "")
@@ -79,9 +79,9 @@ Geteilt durch 3 macht mal 3 wieder rückgängig.""", umkehr("4", "\\mal 3", "12"
     U = [(6, 6), (9, 4), (3, 8), (7, 7), (5, 9), (8, 6)]
     cells = []
     for i, (a, b) in enumerate(U):
-        cells.append(M(A(i, umkehr(str(a), "\\mal %d" % b, "", "", leer=("b", "rueck")) + r"\par\smallskip Hin: %s \quad Zurück: %s" % (lz(2.2), lz(2.2)))))
+        cells.append(M(A(i, umkehr(str(a), "\\mal %d" % b, "", "", leer=("b", "rueck"), flach=True) + r"\par\smallskip Hin: \hspace*{6.4mm}%s\par\smallskip Zurück: %s" % (lz(4.2), lz(4.2)))))
         H.sol(A(i, ""), "%d · %d = %d; %d : %d = %d" % (a, b, a * b, a * b, b, a))
-    ueben(H, 3, "Mal und Geteilt", "Schreibe die Aufgabe hin und die Aufgabe zurück.", cells, [str(a * b) for a, b in U])
+    ueben(H, 3, "Mal und Geteilt", "Fülle das Bild aus. Schreibe die Aufgabe hin und die Aufgabe zurück.", cells, [str(a * b) for a, b in U])
 
     # 4
     H.kopf(4, "Lücken beim Mal und Geteilt", "")
@@ -102,9 +102,9 @@ Probe: 7 \mal 6 = 42. Stimmt!""", umkehr("", "\\mal 6", "42", ": 6", leer=("a",)
     for i, (op, b, c) in enumerate(U):
         x = c // b if op == "*" else c * b
         o = "\\mal" if op == "*" else ":"
-        cells.append(M(A(i, umkehr("", "%s %d" % (o, b), str(c), "", leer=("a", "rueck")) + r"\par\smallskip Zurück: %s \enspace Probe: %s" % (lz(2.0), lz(2.0)))))
+        cells.append(M(A(i, umkehr("", "%s %d" % (o, b), str(c), "", leer=("a", "rueck"), flach=True) + r"\par\smallskip Zurück: %s\par\smallskip Probe: \hspace*{2.2mm}%s" % (lz(4.2), lz(4.2)))))
         H.sol(A(i, ""), "Zurück: %d %s %d = %d" % (c, ":" if op == "*" else "·", b, x))
-    ueben(H, 4, "Lücken beim Mal und Geteilt", "Erst den Pfeil zurück, dann rechnen.", cells, [str(c // b if op == "*" else c * b) for op, b, c in U])
+    ueben(H, 4, "Lücken beim Mal und Geteilt", "Schreibe an den unteren Pfeil, wie du zurück rechnest. Rechne dann.", cells, [str(c // b if op == "*" else c * b) for op, b, c in U])
 
     # 5
     H.kopf(5, "Rechenketten rückwärts", "")
@@ -145,15 +145,15 @@ Die gedachte Zahl ist \textbf{5}. Probe: (5 + 4) \mal 2 = 18.""", pk([("+", 4), 
     for i, (st, ops) in enumerate(U):
         e = kette(st, ops)
         hin = ", dann ".join("%s %d" % (sym[o], v) for o, v in ops)
-        cells.append(M(A(i, r"%s ergibt %d.\par\smallskip " % (("Zahl " + hin), e) + pk(ops, e) + r"\par\smallskip Rückwärts: \linie\par\smallskip Gedachte Zahl: %s \enspace Probe: \linie" % lz(1.0))))
+        cells.append(M(A(i, r"%s ergibt %d.\par\smallskip " % (("Zahl " + hin), e) + pk(ops, e) + r"\par\smallskip Rückwärts: \linie\par\smallskip Zahl: %s \enspace Probe: \linie" % lz(1.0))))
         mid = kette(st, ops[:1])
         H.sol(A(i, ""), "%d %s %d = %d; %d %s %d = %d" % (e, invt[ops[1][0]], ops[1][1], mid, mid, invt[ops[0][0]], ops[0][1], st))
     ueben(H, 5, "Rechenketten rückwärts", "Schreibe jeden Schritt rückwärts auf.", cells, [str(st) for st, ops in U])
 
     selbstcheck(H, [
-        ("Plus und Minus umkehren.", r"9 + 6 = 15, zurück: %s" % lz(2.0), "15 − 6 = 9"),
+        ("Plus und Minus umkehren.", r"9 + 6 = 15, zurück: %s" % lz(3.4), "15 − 6 = 9"),
         ("Lücken bei Plus und Minus füllen.", r"%s + 8 = 20" % lz(0.9), "12, denn 20 − 8 = 12"),
-        ("Mal und Geteilt umkehren.", r"6 \mal 7 = 42, zurück: %s" % lz(2.0), "42 : 7 = 6"),
+        ("Mal und Geteilt umkehren.", r"6 \mal 7 = 42, zurück: %s" % lz(3.4), "42 : 7 = 6"),
         ("Lücken bei Mal und Geteilt füllen.", r"%s : 4 = 9" % lz(0.9), "36, denn 9 · 4 = 36"),
         ("Rechenketten rückwärts lösen.", r"Zahl + 2, dann \mal 3 ergibt 21. Zahl: %s" % lz(0.9), "21 : 3 = 7; 7 − 2 = 5")])
     H.finish()
@@ -271,7 +271,7 @@ def plus():
     H.sol("4)", "Ergebnis = 10x + 16. Rückwärts: 16 abziehen, durch 10 teilen (Null am Ende streichen).")
     H.kopf(2, "Rückwärtsrätsel", "Gehe von hinten nach vorn. Schreibe jeden Schritt auf.")
     T2 = [("Ali gibt die Hälfte seiner Murmeln an Bea, dann 3 an Can. Er hat noch 9. Wie viele hatte er am Anfang?", "9 + 3 = 12; 12 · 2 = 24 Murmeln"),
-          ("Eine Zahl wird verdreifacht, um 7 vermindert und halbiert. Es kommt 13 heraus. Welche Zahl war es?", "13 · 2 = 26; 26 + 7 = 33; 33 : 3 = 11"),
+          ("Eine Zahl wird verdreifacht, um 7 vermindert (minus 7) und halbiert. Es kommt 13 heraus. Welche Zahl war es?", "13 · 2 = 26; 26 + 7 = 33; 33 : 3 = 11"),
           ("Im Korb sind Äpfel. Lea nimmt die Hälfte und einen. Tom nimmt von dem Rest die Hälfte und einen. Es bleibt 1 Apfel. Wie viele Äpfel waren im Korb?", "(1 + 1) · 2 = 4; (4 + 1) · 2 = 10 Äpfel"),
           ("Ein Preis wird um 20 \\% erhöht. Danach kostet die Jacke 84 €. Wie viel kostete sie vorher? Warum ist es nicht 84 − 20 \\% von 84?", "84 : 1,2 = 70 €. Die 20 % beziehen sich auf den alten Preis, nicht auf 84 €.")]
     for i, (t, s) in enumerate(T2):

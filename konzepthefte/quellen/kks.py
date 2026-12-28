@@ -37,7 +37,7 @@ Ich schreibe \textbf{A(4|3)}. Die erste Zahl ist immer x.""", koord(0, 6, 0, 4, 
     for k, ps in enumerate(U):
         cells.append(A(k, r"\par " + row(koord(0, 6, 0, 5, u=0.8, pts=ps), r"\par\smallskip ".join(r"%s(%s|%s)" % (n, lz(0.7), lz(0.7)) for x, y, n in ps), "0.5")))
         H.sol(A(k, ""), ", ".join(P(n, x, y) for x, y, n in ps))
-    cells.append(A(2, r"Achtung: Warum sind (2|5) und (5|2) verschiedene Punkte?" + antwort(1)))
+    cells.append(A(2, r"Achtung: Warum sind (2|5) und (5|2) verschiedene Punkte?\par\medskip (2|5) heißt: 2 nach rechts, 5 nach oben. (5|2) heißt: \linie"))
     H.sol(A(2, ""), "(2|5): 2 nach rechts, 5 nach oben. (5|2): 5 nach rechts, 2 nach oben. Die Reihenfolge zählt.")
     ueben(H, 1, "Punkte ablesen", "Schreibe die Koordinaten. Erst x, dann y.", cells, ["(3|2)", "(1|5)", "(6|4)", "(0|3)", "(4|0)", "(5|5)"], spalten=1)
 
@@ -83,10 +83,10 @@ Ein einziger Pfeil schafft dasselbe: 4 nach rechts, 3 nach oben.""", koord(0, 5,
         cells.append(M(A(i, r"\par Pfeil 1: \enspace %d nach rechts, %d nach oben\par Pfeil 2: \enspace %d nach rechts, %d nach oben\par\smallskip zusammen: \enspace %s rechts, %s hoch" % (a, b, c, d, lz(0.7), lz(0.7)))))
         H.sol(A(i, ""), "%d nach rechts, %d nach oben" % (a + c, b + d))
     H.add(jetztdu("Welcher eine Pfeil ersetzt beide?", cells, "6mm"), r"\newpage")
-    cells = [A(0, r"Zeichne vom Ursprung: erst 2 rechts, 3 hoch; dann 4 rechts, 1 hoch. Zeichne gestrichelt den einen Pfeil, der beides ersetzt.\par\smallskip " + koord(0, 7, 0, 5, u=0.85) + r"\par\smallskip Ein Pfeil: %s nach rechts, %s nach oben" % (lz(0.7), lz(0.7))),
+    cells = [A(0, r"Zeichne den ersten Pfeil ab (0|0): 2 rechts, 3 hoch. Der zweite Pfeil beginnt an seiner Spitze: 4 rechts, 1 hoch. Zeichne gestrichelt den einen Pfeil, der beide ersetzt.\par\smallskip " + koord(0, 7, 0, 5, u=0.85) + r"\par\smallskip Ein Pfeil: %s nach rechts, %s nach oben" % (lz(0.7), lz(0.7))),
              A(1, r"Schatzsuche: Start bei (0|0). Gehe 1 nach rechts, 2 nach oben. Dann 2 nach rechts, 0 nach oben. Dann 1 nach rechts, 3 nach oben. Wo ist der Schatz?\par\smallskip Schatz: (%s|%s)" % (lz(0.7), lz(0.7)))]
     H.sol(A(0, ""), "6 nach rechts, 4 nach oben"); H.sol(A(1, ""), "(4|5)")
-    ueben(H, 4, "Zwei Pfeile hintereinander", "Rechne die Schritte nach rechts und die Schritte nach oben getrennt zusammen.", cells, ["6", "4", "(4|5)"], spalten=1)
+    ueben(H, 4, "Zwei Pfeile hintereinander", "Rechne alle Schritte nach rechts zusammen. Rechne dann alle Schritte nach oben zusammen.", cells, ["6", "4", "(4|5)"], spalten=1)
 
     selbstcheck(H, [
         ("Punkte ablesen.", r"\adjustbox{valign=t}{" + koord(0, 4, 0, 3, u=0.45, pts=[(3, 2, "A")]) + r"} \ A(%s|%s)" % (lz(0.6), lz(0.6)), "A(3|2)"),
@@ -228,7 +228,7 @@ Zwei Vektoren zeigen in dieselbe oder genau in die Gegenrichtung, wenn der eine 
     for i, ((d, e), s) in enumerate(T3):
         cells.append(M(A(i, r"Normalparabel um %s:\par\smallskip y = \linie\par\smallskip Scheitel (%s|%s)" % (V(d, e), lz(0.8), lz(0.8)))))
         H.sol(A(i, ""), "%s, Scheitel (%s|%s)" % (s, nz(d), nz(e)))
-    H.add(r"\aufg{1}Schreibe die Gleichung und den Scheitelpunkt auf.\par\medskip" + zellen(cells, "8mm"))
+    H.add(r"\aufg{1}Schreibe die Gleichung und den Scheitelpunkt (tiefster Punkt) auf.\par\medskip" + zellen(cells, "8mm"))
     H.add(r"\par\vspace{5mm}\aufg{2}Zeichne y = x² und y = (x $-$ 2)² + 1. Zeichne den Verschiebungsvektor vom Scheitel zum Scheitel.\par\smallskip" + koord(-3, 5, -1, 6, u=0.55) + r"\par\vspace{2mm}")
     H.sol("2)", "(Gitter bis y = 6; die Parabel geht darüber hinaus.) Vektor " + V(2, 1) + " von (0|0) nach (2|1)")
     H.add(r"\aufg{3}Warum steht bei einer Verschiebung nach rechts ein Minus in der Klammer?" + antwort(2) + r"\newpage")

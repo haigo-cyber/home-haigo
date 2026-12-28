@@ -109,7 +109,7 @@ cells = []
 for i, m in enumerate(vl):
     cells.append(mini(r"\aufg{%s)} Vielfachenleiste für \hoe{%d}%s" % (ABC[i], m, SP) + SP.join(r"%d\mal%d = %s" % (f, m, B(4)) for f in (1, 2, 5, 10, 20, 50))))
     sol(sec, "t1", "2%s) Vielfachenleiste %d" % (ABC[i], m), ", ".join("%d\\mal%d = %d" % (f, m, f * m) for f in (1, 2, 5, 10, 20, 50)))
-pg.append(r"\aufg{2}Schreibe die Vielfachenleiste. Sie hilft dir beim Teilen durch zweistellige Zahlen.\par\medskip" + zwei(cells, "5mm"))
+pg.append(r"\aufg{2}Rechne die Vielfachenleiste aus: die Zahl mal 1, 2, 5, 10, 20 und 50. Sie hilft dir beim Teilen.\par\medskip" + zwei(cells, "5mm"))
 P += pg + [r"\newpage"]
 
 # ================================================================ Training 2: Halbschriftlich teilen (4 Seiten)
@@ -253,7 +253,7 @@ P.append(r"""\label{ba}
 \newpage
 """)
 TA = [(952, 7), (618, 6), (1464, 24), (836, 4)]
-pg = [r"\label{bab}" + kopf("A", "Beide Wege nebeneinander", "Rechne jede Aufgabe mit der Stück-Tabelle und im Normalverfahren. Verbinde, was zusammengehört.", "Brücke")]
+pg = [r"\label{bab}" + kopf("A", "Beide Wege nebeneinander", "Rechne jede Aufgabe mit der Stück-Tabelle und im Normalverfahren. Verbinde jedes Stück mit seiner Zeile im Normalverfahren.", "Brücke")]
 for i, (A, m) in enumerate(TA):
     if i == 2: pg.append(r"\newpage")
     pg.append(r"\par\noindent\begin{minipage}{\linewidth}\aufg{%s)} \textbf{%d : %d}\par\smallskip Überschlag: %s\par\smallskip" % (ABC[i], A, m, B(1, 5.0)) + row(table([], blank_rows=3), r"Normalverfahren:\par\medskip " + kfeld(4.0, 7.5), "0.5") + r"\par\smallskip Probe: \hoe{%d}\mal%s = %s\end{minipage}\par\vspace{8mm}" % (m, B(3), B(4)))

@@ -68,7 +68,7 @@ Ich zähle in Vierersprüngen: 4, 8, 12.\par\medskip
     for i, (r, c) in enumerate(U):
         cells.append(M(A(i, punkte(r, c, u=0.45) + r"\par\smallskip %s \mal %s = %s" % (lz(0.7), lz(0.7), lz(0.9)))))
         H.sol(A(i, ""), "%d · %d = %d" % (r, c, r * c))
-    ueben(H, 1, "Punktefeld", "Zähle Reihen und Punkte je Reihe.", cells, [str(r * c) for r, c in U])
+    ueben(H, 1, "Punktefeld", "Zähle die Reihen. Zähle die Punkte in einer Reihe. Schreibe die Malaufgabe.", cells, [str(r * c) for r, c in U])
 
     H.kopf(2, "Die Tauschaufgabe", "")
     H.add(erklaer(r"""Ich drehe das Punktefeld. Aus 3 Reihen mit je 5 werden 5 Reihen mit je 3.\par\medskip
@@ -108,7 +108,7 @@ Die Anzahl bleibt gleich:\par \textbf{3 \mal 5 = 5 \mal 3 = 15}""", punkte(3, 5,
     for i, (a, b) in enumerate(U):
         cells.append(M(A(i, punkte(a, b, split=5, u=0.3) + r"\par\smallskip %d \mal %d = 5 \mal %d + %s \mal %d\par\smallskip = %s + %s = %s" % (a, b, b, lz(0.7), b, lz(0.8), lz(0.8), lz(0.8)))))
         H.sol(A(i, ""), "%d · %d = 5 · %d + %d · %d = %d + %d = %d" % (a, b, b, a - 5, b, 5 * b, (a - 5) * b, a * b))
-    ueben(H, 3, "Kernaufgaben", "Die vollen Punkte sind 5 Reihen. Rechne beide Teile.", cells, [str(a * b) for a, b in U])
+    ueben(H, 3, "Kernaufgaben", "Die vollen Punkte sind 5 Reihen. Wie viele Reihen sind leer? Rechne beide Teile.", cells, [str(a * b) for a, b in U])
 
     H.kopf(4, "Rechtecke aus Kästchen", "")
     H.add(erklaer(r"""Ein Rechteck ist 3 Kästchen hoch und 7 Kästchen breit.\par
@@ -126,10 +126,10 @@ Das ist die \textbf{Fläche} des Rechtecks.""", grid(7, 3, "7", "3", u=0.55, fil
     for i, (r, c) in enumerate(U):
         cells.append(M(A(i, grid(c, r, None, None, u=0.4, fill="white") + r"\par\smallskip %s \mal %s = %s Kästchen" % (lz(0.6), lz(0.6), lz(0.8)))))
         H.sol(A(i, ""), "%d · %d = %d" % (r, c, r * c))
-    cells.append(M(A(4, r"Zeichne ein Rechteck mit 12 Kästchen. Schreibe die Malaufgabe.\par\smallskip " + kfeld(3.0, 7.5))))
-    cells.append(M(A(5, r"Zeichne ein anderes Rechteck mit 12 Kästchen.\par\smallskip " + kfeld(3.0, 7.5))))
+    cells.append(M(A(4, r"Zeichne ein Rechteck mit 12 Kästchen. Schreibe die Malaufgabe.\par\smallskip " + kfeld(3.0, 7.5) + r"\par\smallskip %s \mal %s = 12" % (lz(0.8), lz(0.8)))))
+    cells.append(M(A(5, r"Zeichne ein anderes Rechteck mit 12 Kästchen.\par\smallskip " + kfeld(3.0, 7.5) + r"\par\smallskip %s \mal %s = 12" % (lz(0.8), lz(0.8)))))
     H.sol(A(4, ""), "z.\\,B. 3 · 4 = 12"); H.sol(A(5, ""), "z.\\,B. 2 · 6 = 12 oder 1 · 12 = 12")
-    ueben(H, 4, "Rechtecke aus Kästchen", "Höhe mal Breite.", cells, [str(r * c) for r, c in U])
+    ueben(H, 4, "Rechtecke aus Kästchen", "Zähle Höhe und Breite. Rechne Höhe mal Breite.", cells, [str(r * c) for r, c in U])
 
     H.kopf(5, "Das Malkreuz: Zehner und Einer", "")
     H.add(erklaer(r"""\textbf{Mal Zehner:} 4 \mal 20 = 4 \mal 2 Zehner = 8 Zehner = 80.\par\medskip
@@ -150,7 +150,7 @@ Zwei Teilflächen: \enspace 4 \mal 20 = 80 \enspace und \enspace 4 \mal 3 = 12.\
         z, e = b // 10 * 10, b % 10
         cells.append(M(A(i, kreuz([a], [z, e], W=6.2, H=1.3, leer=True) + r"\par\smallskip %d \mal %d = %s + %s = %s" % (a, b, lz(0.9), lz(0.8), lz(1.0)))))
         H.sol(A(i, ""), "%d · %d = %d + %d = %d" % (a, b, a * z, a * e, a * b))
-    ueben(H, 5, "Das Malkreuz", "Teilflächen eintragen, dann zusammenzählen.", cells, [str(a * b) for a, b in U])
+    ueben(H, 5, "Das Malkreuz", "Rechne die Teilflächen aus. Schreibe sie ins Rechteck. Zähle sie zusammen.", cells, [str(a * b) for a, b in U])
 
     H.kopf(6, "Das große Malkreuz", "")
     H.add(erklaer(r"""\textbf{13 \mal 24}: Ich zerlege beide Zahlen: 13 = 10 + 3, 24 = 20 + 4.\par
@@ -170,7 +170,7 @@ Vier Teilflächen: \enspace 200, \enspace 40, \enspace 60, \enspace 12.\par\meds
         h = [a // 10 * 10, a % 10]; w = [b // 10 * 10, b % 10]
         cells.append(M(A(i, r"\textbf{%d \mal %d}\par\smallskip " % (a, b) + kreuz(h, w, W=6.3, H=2.6, leer=True) + r"\par\smallskip %s + %s + %s + %s = %s" % (lz(0.8), lz(0.8), lz(0.8), lz(0.7), lz(1.0)))))
         H.sol(A(i, ""), "%d + %d + %d + %d = %d" % (h[0] * w[0], h[0] * w[1], h[1] * w[0], h[1] * w[1], a * b))
-    ueben(H, 6, "Das große Malkreuz", "Vier Teilflächen, dann zusammenzählen.", cells, [str(a * b) for a, b in U])
+    ueben(H, 6, "Das große Malkreuz", "Rechne alle vier Teilflächen aus. Schreibe sie ins Malkreuz. Zähle sie zusammen.", cells, [str(a * b) for a, b in U])
 
     selbstcheck(H, [
         ("Malaufgaben im Punktefeld finden.", r"4 Reihen mit je 6: %s" % lz(1.6), "4 · 6 = 24"),
@@ -280,7 +280,7 @@ Beide Wege zeigen dasselbe Rechteck, nur anders zusammengefasst."""))
 
     H.kopf("C", "Bruch mal Bruch", "Auch Brüche lassen sich am Rechteck malnehmen: Ein Teil vom Teil.", art="Brücke")
     H.add(erklaer(r"""\textbf{\(\frac{2}{3}\) \mal \(\frac{3}{4}\)}: Das Ganze (ein Rechteck) wird in 3 Reihen und 4 Spalten geteilt: 12 Felder. \(\frac{3}{4}\) sind 3 Spalten, \(\frac{2}{3}\) sind 2 Reihen.\par
-2 Reihen und 3 Spalten überlappen: 6 Felder.\par\medskip
+2 Reihen und 3 Spalten liegen übereinander: 6 Felder.\par\medskip
 \(\frac{2}{3}\) \mal \(\frac{3}{4}\) = \(\dfrac{2 \cdot 3}{3 \cdot 4}\) = \(\dfrac{6}{12}\) = \(\dfrac{1}{2}\)""", pic(r"""\begin{tikzpicture}
 \fill[pattern=north east lines,pattern color=black!40] (0,0) rectangle (3,3);
 \fill[pattern=north west lines,pattern color=black!40] (0,0) rectangle (4,2);

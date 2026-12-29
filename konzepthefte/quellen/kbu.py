@@ -151,7 +151,7 @@ Ich tausche 10 Zehntel in 1 Einer: \enspace \textbf{1 Einer und 2 Zehntel = 1,2}
 100 ct = 1 € \qquad 100 cm = 1 m\par
 1000 g = 1 kg \qquad 1000 m = 1 km\par\medskip
 \textbf{235 ct} = 2 € und 35 ct = 2,35 €"""))
-    H.add(merke("cm in m und ct in € bündle ich mit 100. g in kg und m in km bündle ich mit 1000."))
+    H.add(merke("Ich bündle in die große Einheit. Immer 100 cm werden 1 m und 100 ct werden 1 €. Immer 1000 g werden 1 kg und 1000 m werden 1 km."))
     J = [("345 ct", "€", "ct", 345, 100), ("180 cm", "m", "cm", 180, 100), ("2400 g", "kg", "g", 2400, 1000), ("5070 m", "km", "m", 5070, 1000)]
     cells = []
     for i, (t, g, k, n, f) in enumerate(J):

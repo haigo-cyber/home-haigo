@@ -24,7 +24,7 @@ H.et("Zehn Einer sind ein Zehner", "3", "Immer zehn gleiche Einheiten werden in 
       (r"Zeit wird anders gebündelt: 60 s = 1 min, 60 min = 1 h. Rechne \enspace a) 3~h~10~min~−~1~h~45~min \enspace b) 200 s in min und s.", "a) 1 h 25 min; b) 3 min 20 s", 4),
       (r"Wie viel ist $1000-1$? Erkläre, was dabei entbündelt wird.", "999. Aus 1 Tausender werden 9 H 9 Z 10 E. Davon wird 1 Einer weggenommen, 9 Einer bleiben.", 0)],
      checks=["304-127==177", "502-268==234", "1003-478==525", "3*60+20==200"])
-H.et("Zehntel und Hundertstel", "5", "Auch hinter dem Komma gilt: Zehn Teile werden in das nächstgrößere getauscht.",
+H.et("Zehntel und Hundertstel", "5", "Auch hinter dem Komma gilt: Zehn Hundertstel tauschst du in ein Zehntel, zehn Zehntel in ein Ganzes.",
      r"10 Hundertstel sind 1 Zehntel, 10 Zehntel sind 1 Einer.\par $2,75+1,48$:\par $5+8=13$ Hundertstel: 3 bleiben, 10 werden 1 Zehntel.\par $7+4+1=12$ Zehntel: 2 bleiben, 10 werden 1 Einer.\par $2+1+1=4$ Einer",
      stelltafel(["E", "z", "h"], [[r"2\rlap{\,,}", "7", "5"], [r"+ 1\rlap{\,,}", "4", "8"], [r"4\rlap{\,,}", "2", "3"]]),
      r"$2,75+1,48=4,23$. \enspace Rückwärts wird entbündelt: $4-1,6$. Tausche 1 Einer in 10 Zehntel: $3-1=2$ und $10-6=4$, also 2,4.",

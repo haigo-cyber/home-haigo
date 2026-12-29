@@ -88,7 +88,7 @@ Geteilt durch 3 macht mal 3 wieder rückgängig.""", umkehr("4", "\\mal 3", "12"
     H.add(erklaer(r"""\textbf{$\square$ \mal 6 = 42}. Welche Zahl fehlt?\par
 Ich gehe zurück: \textbf{42 : 6 = 7}.\par\medskip
 Probe: 7 \mal 6 = 42. Stimmt!""", umkehr("", "\\mal 6", "42", ": 6", leer=("a",)), lw="0.5"))
-    H.add(merke("Fehlt eine Zahl beim Malnehmen, teile ich. Fehlt beim Teilen die erste Zahl, nehme ich mal (\\mbox{□ : 6 = 7}, also 7 \\mal 6). Fehlt die zweite Zahl, teile ich (\\mbox{42 : □ = 6}, also 42 : 6)."))
+    H.add(merke("□ \\mal 6 = 42: \\enspace Ich rechne 42 : 6.\\par\\medskip □ : 6 = 7: \\enspace Ich rechne 7 \\mal 6.\\par\\medskip 42 : □ = 6: \\enspace Ich rechne 42 : 6."))
     J = [("*", 5, 35), ("*", 8, 48), (":", 3, 9), (":", 7, 6)]
     cells = []
     for i, (op, b, c) in enumerate(J):

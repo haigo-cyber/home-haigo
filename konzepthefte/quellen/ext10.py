@@ -7,7 +7,7 @@ H = Ext(10, "kpo", "Potenzieren", "Gleiche Faktoren kurz geschrieben:\\\\vom Ver
         "Potenzgesetze \\enspace·\\enspace Funktionen \\enspace·\\enspace Ableiten \\enspace·\\enspace e-Funktion \\enspace·\\enspace Zufall",
         "Die Schülerinnen und Schüler führen die Potenz von der Faktorkette bis zu den Funktionen der Oberstufe. Zuerst wird die Hochzahl erweitert (null, negativ, Bruch). Dann wird einmal die Basis zur Variablen (Potenzfunktion) und einmal die Hochzahl (Exponentialfunktion). Beide werden abgeleitet, und am Ende stehen Potenzen in der Wahrscheinlichkeitsrechnung.",
         r"Eine Potenz hat eine \textbf{Basis} und eine \textbf{Hochzahl}. Frage bei jeder Etappe: \textbf{Wo steht die Variable?} In $x^2$ steht sie unten, in $2^x$ oben. Davon hängt ab, wie du weiterrechnest.")
-H.et("Verdoppeln", "1", "Immer noch einmal so viel dazu.",
+H.et("Verdoppeln", "1", "Verdoppeln heißt: Ich lege noch einmal so viel dazu.",
      r"Ein Turm wird immer verdoppelt. Du legst noch einmal genauso viel dazu.\par Aus 1 wird 2, aus 2 wird 4, aus 4 wird 8.\par Die Türme wachsen immer schneller.",
      pic(r"""\begin{tikzpicture}[font=\sffamily\bfseries]\foreach \n/\x in {1/0,2/1.5,4/3,8/4.5} {\foreach \i in {1,...,\n} \filldraw[fill=stueckA,draw=black] (\x,\i*0.45-0.45) rectangle ++(0.8,0.45);\node[below] at (\x+0.4,0) {\n};}\end{tikzpicture}"""),
      r"$8+8=16$. Der nächste Turm hat 16 Steine.",

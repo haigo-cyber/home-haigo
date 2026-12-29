@@ -274,7 +274,7 @@ Es gibt 2 Schichten: 4 \mal 2 = \textbf{8}.\par\medskip
     H.add(erklaer(r"""Ein Blatt wird gefaltet. Nach jedem Falten liegen doppelt so viele Lagen aufeinander.\par\medskip
 1-mal: 2 Lagen\par 2-mal: 2 \mal 2 = 4 Lagen\par 3-mal: 2 \mal 2 \mal 2 = \textbf{\(2^3\) = 8} Lagen\par\medskip
 Der Baum zeigt es: Jeder Punkt bekommt zwei neue.""", baum(3, W=5.4, h=0.9), lw="0.46"))
-    H.add(merke(r"Jedes Verdoppeln ist ein Faktor 2 mehr. Die Hochzahl zählt, wie oft verdoppelt wurde."))
+    H.add(merke(r"Verdoppeln heißt mal 2. Die Hochzahl zählt, wie oft verdoppelt wurde.\par 2 \mal 2 \mal 2 sind drei Verdopplungen, also \(2^3\)."))
     rows = [[r"\textbf{Lagen}"] + [""] * 6, [r"\textbf{Potenz}"] + [""] * 6]
     H.add(jetztdu("Falte selbst ein Blatt. Zähle die Lagen und fülle die Tabelle aus.",
                   [r"\aufg{a)} " + tab([r"gefaltet", "1-mal", "2-mal", "3-mal", "4-mal", "5-mal", "6-mal"], rows, w=1.55),

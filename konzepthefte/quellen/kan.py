@@ -105,7 +105,7 @@ Es ist \textbf{gleich viel} schraffiert: \enspace \textbf{\(\frac{3}{4}\) = \(\f
     H.kopf(5, "Brüche vergleichen", "")
     H.add(erklaer2(r"""\textbf{\(\frac{3}{8}\) oder \(\frac{5}{8}\)?} Gleicher Nenner: gleich große Teile. 5 Teile sind mehr als 3. \enspace \(\frac{5}{8}\) > \(\frac{3}{8}\).\par
 \textbf{\(\frac{1}{2}\) oder \(\frac{3}{8}\)?} Ich verfeinere: \(\frac{1}{2}\) = \(\frac{4}{8}\). \enspace \(\frac{4}{8}\) > \(\frac{3}{8}\).""", streifen(8, 3, W=12, lab=F(3, 8)) + r"\par\smallskip" + streifen(8, 5, W=12, lab=F(5, 8)) + r"\par\smallskip" + streifen(2, 1, W=12, lab=F(1, 2))))
-    H.add(merke("Gleicher Nenner: Der größere Zähler gewinnt. Gleicher Zähler: Mehr Teile heißt kleinere Teile, also gewinnt der kleinere Nenner. Sonst verfeinere ich erst auf den gleichen Nenner."))
+    H.add(merke("Gleicher Nenner: Der größere Zähler macht den größeren Bruch.\\par Gleicher Zähler: Der kleinere Nenner macht den größeren Bruch. Drittel sind größer als Fünftel, also sind 2 Drittel mehr als 2 Fünftel.\\par Sonst verfeinere ich erst auf den gleichen Nenner."))
     J = [((2, 5), (4, 5)), ((1, 8), (1, 4)), ((3, 4), (5, 8))]
     cells = []
     for i, ((a, b), (c, d)) in enumerate(J):

@@ -12,19 +12,15 @@ R = random.Random(2026121902)
 def kopf(nr, titel, hinweis, art="Training"):
     return r"\schritt{%s %s}{%s}{\niveau{%d}}" % (art, nr, titel, N) + "\n" + r"{\large %s}\par\medskip" % hinweis
 
-def ueberschlag(A, m):
-    Q = A / m; k = 10 ** max(0, len(str(int(Q))) - 1); Q0 = max(1, round(Q / k)) * k
-    return "%d : %d = %d" % (m * Q0, m, Q0)
-
 def q_int(A, m):
     pc = stuecke(A, m); Q, Rr = divmod(A, m)
     t = "; ".join("%d\\mal%d = %d, übrig %d" % (m, w, a, r) for w, a, r in pc)
     br = " + ".join(str(w) for w, a, r in pc) + (" = %d" % Q if len(pc) > 1 else "")
     pr = "Probe: %d\\mal%d%s = %d" % (m, Q, (" + %d" % Rr) if Rr else "", A)
-    return "Überschlag z.\\,B. %s; %s; Breite %s%s; %s" % (ueberschlag(A, m), t, br, (" Rest %d" % Rr) if Rr else "", pr)
+    return "%s; Breite %s%s; %s" % (t, br, (" Rest %d" % Rr) if Rr else "", pr)
 
 def ger(A, m, rest=False):
-    pc = stuecke(A, m); z = [r"Überschlag: %s : %s \(\approx\) %s" % (B(3), B(1), B(3))]
+    pc = stuecke(A, m); z = []
     for j, (w, a, r) in enumerate(pc):
         z.append(r"%d.\,Stück: \hoe{%d}\mal%s = %s" % (j + 1, m, B(len(str(w))), B(len(str(a)))))
         z.append(r"\hspace*{6mm}übrig: %s $-$ %s = %s" % (str(A) if j == 0 else B(len(str(pc[j - 1][2]))), B(len(str(a))), B(len(str(r)))))
@@ -50,7 +46,7 @@ P.append(r"""\thispagestyle{info}
 \textbf{Ziel.} Das Standardheft übt das Teilen am Rechteck ohne Bild: Die Kinder stellen sich das Rechteck vor oder skizzieren es. Alle Aufgaben verlangen die Zwischenschritte. Das Gerüst wird von Seite zu Seite zurückgenommen: erst vorgegebene Zeilen, dann die leere Stück-Tabelle, dann nur das Kästchenfeld.\par
 \textbf{Brücken zum Fachunterricht.} Vier Brücken schließen an Lehrwerk und Klassenarbeit an: das schriftliche Normalverfahren der Division (Klasse 5), der Rest als Bruch und als Kommazahl, die Division durch Kommazahlen (Klasse 6) und das Ausklammern mit Minuszeichen und Variablen (Klasse 7/8).\par
 \textbf{Fachwörter.} Fläche = Dividend, Höhe = Divisor, Breite = Quotient. Im Heft steht immer zuerst die Höhe: \enquote{Höhe\mal Breite = Fläche}.\par
-\textbf{Überschlag und Probe.} Jede Rechnung beginnt mit einem Überschlag und endet mit einer Probe, die wirklich gerechnet wird.\par
+\textbf{Probe.} Jede Rechnung endet mit einer Probe, die wirklich gerechnet wird.\par
 \textbf{Zeitbedarf.} Etwa 10 bis 13 Unterrichtsstunden, wenn alles bearbeitet wird. Die Trainings und Brücken sind auch einzeln einsetzbar.\par
 \textbf{Voraussetzung.} Das Basisheft \niveau{1} oder sicheres Verständnis von Stufe 1 bis 8 dort. Für Begründungs- und Knobelaufgaben gibt es das Plusheft \niveau{3}.\par\medskip
 \begin{tabular}{@{}p{11.2cm}@{\quad}l@{\quad}r@{}}
@@ -76,11 +72,10 @@ Ich lege Stück für Stück, so breit wie möglich, und schreibe auf, was übrig
 """ + rect([{"lab": "12", "h": 1}], [{"lab": "10", "w": 10, "cells": ["120"]}, {"lab": "3", "w": 3, "cells": ["36"]}], total="13", W=6.0, H=2.2) + r"""
 \end{minipage}
 \end{erklaer}
-\begin{merke}\large Vier Schritte, immer gleich:\par
-\textbf{1. Überschlag:} 156 : 12 \(\approx\) 120 : 12 = 10, also etwas mehr als 10.\par
-\textbf{2. Stücke:} \hoe{12}\mal\brt{10} = 120, übrig 36; \enspace \hoe{12}\mal\brt{3} = 36, übrig 0.\par
-\textbf{3. Breite:} 10 + 3 = \brt{13}.\par
-\textbf{4. Probe:} \hoe{12}\mal\brt{13} = 120 + 36 = \fla{156}.\end{merke}
+\begin{merke}\large Drei Schritte, immer gleich:\par
+\textbf{1. Stücke:} \hoe{12}\mal\brt{10} = 120, übrig 36; \enspace \hoe{12}\mal\brt{3} = 36, übrig 0.\par
+\textbf{2. Breite:} 10 + 3 = \brt{13}.\par
+\textbf{3. Probe:} \hoe{12}\mal\brt{13} = 120 + 36 = \fla{156}.\end{merke}
 \vfill
 \begin{tcolorbox}[enhanced,colback=white,colframe=navy,arc=2mm,boxrule=1pt]
 \begin{minipage}{0.7\linewidth}
@@ -115,15 +110,15 @@ P += pg + [r"\newpage"]
 # ================================================================ Training 2: Halbschriftlich teilen (4 Seiten)
 sec = "Training 2"
 T2a = [(72, 6), (91, 7), (84, 4), (96, 8)]
-pg = [r"\label{t2}" + kopf(2, "Halbschriftlich teilen mit Gerüst", "Erst der Überschlag. Dann Stück für Stück, mit allem, was übrig bleibt. Zum Schluss die Probe.")]
+pg = [r"\label{t2}" + kopf(2, "Halbschriftlich teilen mit Gerüst", "Rechne Stück für Stück, mit allem, was übrig bleibt. Zum Schluss die Probe.")]
 pg.append(zwei([mini(r"\aufg{%s)} \textbf{%d : %d}%s" % (ABC[i], A, m, SP) + ger(A, m)) for i, (A, m) in enumerate(T2a)], "9mm"))
 for i, (A, m) in enumerate(T2a): sol(sec, "t2", "%s) %d : %d" % (ABC[i], A, m), q_int(A, m))
 P += pg + [r"\newpage"]
 T2b = [(744, 6), (618, 6), (952, 7), (836, 4)]
-pg = [r"\label{t2b}" + kopf(2, "Halbschriftlich teilen mit Stück-Tabelle", "Schreibe den Überschlag, fülle die Stück-Tabelle aus, rechne die Probe. Achte auf Nullen im Ergebnis.")]
+pg = [r"\label{t2b}" + kopf(2, "Halbschriftlich teilen mit Stück-Tabelle", "Fülle die Stück-Tabelle aus und rechne die Probe. Achte auf Nullen im Ergebnis.")]
 cells = []
 for i, (A, m) in enumerate(T2b):
-    cells.append(mini(r"\aufg{%s)} \textbf{%d : %d}%sÜberschlag: %s%s%s%sBreite: %s%sProbe: \hoe{%d}\mal%s = %s" % (ABC[i], A, m, SP, B(1, 5.0), SP, table([], blank_rows=3), SP, B(3), SP, m, B(3), B(3))))
+    cells.append(mini(r"\aufg{%s)} \textbf{%d : %d}%s%s%sBreite: %s%sProbe: \hoe{%d}\mal%s = %s" % (ABC[i], A, m, SP, table([], blank_rows=3), SP, B(3), SP, m, B(3), B(3))))
     sol(sec, "t2b", "%s) %d : %d" % (ABC[i], A, m), q_int(A, m))
 pg.append(zwei(cells, "7mm"))
 P += pg + [r"\newpage"]
@@ -139,7 +134,7 @@ pg = [r"\label{t2d}" + kopf(2, "Sachaufgaben und Begründen", "Übersetze die Sa
 sa = [("Für ein Schulfest werden 168 Stühle in 12 gleich langen Reihen aufgestellt. Wie viele Stühle stehen in einer Reihe?", "168", "12", "Fläche 168, Höhe 12; " + q_int(168, 12) + "; In einer Reihe stehen 14 Stühle."),
       ("Familie Öztürk packt 375 Eier in Kartons zu je 15 Eiern. Wie viele Kartons füllt sie?", "375", "15", "Fläche 375, Höhe 15; " + q_int(375, 15) + "; Sie füllt 25 Kartons.")]
 for i, s_ in enumerate(sa):
-    pg.append(r"\aufg{%s)}%s%sDie \fla{Fläche} ist %s. \enspace Die \hoe{Höhe} ist %s.%s{\small Rechnung mit Überschlag, Stücken und Probe:}\par%s%sAntwort: \linie\par\bigskip" % (ABC[i], s_[0], SP, B(3), B(2), SP, kfeld(2.5), SP))
+    pg.append(r"\aufg{%s)}%s%sDie \fla{Fläche} ist %s. \enspace Die \hoe{Höhe} ist %s.%s{\small Rechnung mit Stücken und Probe:}\par%s%sAntwort: \linie\par\bigskip" % (ABC[i], s_[0], SP, B(3), B(2), SP, kfeld(2.5), SP))
     sol(sec, "t2d", "%s)" % ABC[i], s_[3])
 pg.append(r"\aufg{c)} \textbf{Begründe:} Lena rechnet 156 : 12 mit den Stücken \hoe{12}\mal 6, \hoe{12}\mal 6 und \hoe{12}\mal 1. Ist ihr Ergebnis richtig? Was ist an deinem Weg mit 10 und 3 einfacher?\par" + kfeld(2.0) + r"\par Antwort: \linie")
 sol(sec, "t2d", "c)", "12\\mal6 = 72, 12\\mal6 = 72, 12\\mal1 = 12; 72 + 72 + 12 = 156, Breite 6 + 6 + 1 = 13: richtig. Mit 10 und 3 braucht man nur zwei Stücke, und 12\\mal10 rechnet man sofort.")
@@ -171,8 +166,7 @@ P += pg + [r"\newpage"]
 sec = "Training 4"
 def ger_dez(A, m):
     Q = A // m; e, z = divmod(Q, 10); r1 = A - m * e * 10
-    zz = [r"Überschlag: %s : %d \(\approx\) %s" % (B(2), m, B(2)),
-          r"1.\,Stück: \hoe{%d}\mal%s = %s" % (m, B(1), B(2)),
+    zz = [r"1.\,Stück: \hoe{%d}\mal%s = %s" % (m, B(1), B(2)),
           r"\hspace*{6mm}übrig: %s $-$ %s = %s" % (dez(A, 1), B(2), B(3)),
           r"Ich tausche: %s = %s Zehntel" % (B(3), B(2)),
           r"2.\,Stück: \hoe{%d}\mal%s Zehntel" % (m, B(1)),
@@ -249,14 +243,14 @@ P.append(r"""\label{ba}
 3.\,Stück: \hoe{6}\mal\brt{4} = 24 & $-$24 heißt: 24 \textbf{Einer} weg.\\
 \end{tabular}
 \end{erklaer}
-\begin{merke}\large Das Normalverfahren lässt die Nullen der Stücke weg. Darum gehört jede Ziffer im Ergebnis zu genau einer Stelle: erst die Hunderter, dann die Zehner, dann die Einer.\par Man rechnet immer von links nach rechts, Stelle für Stelle. Fehlt ein Stück, steht im Ergebnis eine 0.\end{merke}
+\begin{merke}\large Im Normalverfahren schreibst du statt 100, 20 und 4 nur die Ziffern 1, 2 und 4. Jede Ziffer steht an ihrer Stelle: erst die Hunderter, dann die Zehner, dann die Einer.\par Man rechnet immer von links nach rechts, Stelle für Stelle. Fehlt ein Stück, steht im Ergebnis eine 0.\end{merke}
 \newpage
 """)
 TA = [(952, 7), (618, 6), (1464, 24), (836, 4)]
 pg = [r"\label{bab}" + kopf("A", "Beide Wege nebeneinander", "Rechne jede Aufgabe mit der Stück-Tabelle und im Normalverfahren. Verbinde jedes Stück mit seiner Zeile im Normalverfahren.", "Brücke")]
 for i, (A, m) in enumerate(TA):
     if i == 2: pg.append(r"\newpage")
-    pg.append(r"\par\noindent\begin{minipage}{\linewidth}\aufg{%s)} \textbf{%d : %d}\par\smallskip Überschlag: %s\par\smallskip" % (ABC[i], A, m, B(1, 5.0)) + row(table([], blank_rows=3), r"Normalverfahren:\par\medskip " + kfeld(4.0, 7.5), "0.5") + r"\par\smallskip Probe: \hoe{%d}\mal%s = %s\end{minipage}\par\vspace{8mm}" % (m, B(3), B(4)))
+    pg.append(r"\par\noindent\begin{minipage}{\linewidth}\aufg{%s)} \textbf{%d : %d}\par\smallskip" % (ABC[i], A, m) + row(table([], blank_rows=3), r"Normalverfahren:\par\medskip " + kfeld(4.0, 7.5), "0.5") + r"\par\smallskip Probe: \hoe{%d}\mal%s = %s\end{minipage}\par\vspace{8mm}" % (m, B(3), B(4)))
     nvt, qq, rows = normal(A, m)
     sol("Brücke A", "bab", "%s) %d : %d" % (ABC[i], A, m), q_int(A, m) + "; Normalverfahren: " + ", ".join(("−" + t) if line else t for e, t, line in rows))
 P += pg + [r"\newpage"]

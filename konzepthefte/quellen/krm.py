@@ -243,10 +243,8 @@ Teilprodukte: 600 + 210 + 80 + 28 = 918\par\medskip
         prods = [x * y for x in pa for y in pb]
         H.sol(A(i, ""), (" + ".join(de(float(p)) for p in prods) + " = " + de(float(sum(prods)))) if len(prods) > 1 else "%s · %s = %s (%s · %s = %s, Komma setzen)" % (a, b, de(float(sum(prods))), a.replace(",", "").lstrip("0"), b.replace(",", "").lstrip("0"), int(a.replace(",", "")) * int(b.replace(",", ""))))
     H.add(zellen(cells, "7mm"))
-    H.add(r"\par\vspace{5mm}\aufg{g)} Überschlag: Warum muss 2,3 \mal 1,4 zwischen 2 und 4 liegen?" + antwort(1))
-    H.sol("g)", "2 · 1 = 2 < 2,3 · 1,4 < 2,5 · 1,6 = 4")
-    H.add(r"\par\vspace{5mm}\aufg{h)} \textbf{Fehler finden:} Mia rechnet 0,4 \mal 0,8 = 3,2. Was ist falsch? Begründe mit Zehnteln." + antwort(2) + r"\newpage")
-    H.sol("h)", "4 Zehntel · 8 Zehntel = 32 Hundertstel = 0,32. Ein Teil vom Teil ist kleiner als jeder Faktor.")
+    H.add(r"\par\vspace{5mm}\aufg{g)} \textbf{Fehler finden:} Mia rechnet 0,4 \mal 0,8 = 3,2. Was ist falsch? Begründe mit Zehnteln." + antwort(2) + r"\newpage")
+    H.sol("g)", "4 Zehntel · 8 Zehntel = 32 Hundertstel = 0,32. Ein Teil vom Teil ist kleiner als jeder Faktor.")
 
     H.kopf(4, "Flächen berechnen", "Fläche = Höhe mal Breite (bei Beeten und Zimmern sagt man Länge mal Breite). Schreibe die Einheit dazu: cm² oder m².")
     T4 = [("Ein Beet ist 4,5 m lang und 3 m breit.", "4,5 · 3 = 12 + 1,5 = 13,5 m²"), ("Ein Zimmer ist 5,2 m lang und 3,5 m breit. Wie viel Teppich braucht man?", "5 · 3 + 5 · 0,5 + 0,2 · 3 + 0,2 · 0,5 = 15 + 2,5 + 0,6 + 0,1 = 18,2 m²"),

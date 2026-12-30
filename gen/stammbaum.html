@@ -350,6 +350,11 @@ body.viewer .top .vsep{display:none}
 .mth.doc b{display:flex;align-items:center;justify-content:center;width:96px;height:96px;border-radius:4px;background:#8882;font-size:18px}
 .mth span{max-width:96px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .mmiss{margin-top:4px;font-size:12px}
+.morig{font:500 11px/1.3 var(--sans);padding:3px 4px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--accent);cursor:pointer;text-align:center}
+.morig:hover,.fchip.forig:hover{background:var(--accent-soft)}
+.fcw{white-space:nowrap}
+.lbbtn{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
+@media print{.morig,.fchip.forig{display:none}}
 .lb{display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.8)}
 .lbbox{display:flex;flex-direction:column;align-items:center;gap:8px;max-width:96vw;max-height:96vh}
 .lbbox img{max-width:94vw;max-height:80vh;object-fit:contain}
@@ -2569,14 +2574,14 @@ function srcFilesHtml(sid, compact) {
   return list.map(f => {
     let hit = M._fm.get(f.file); if (hit === undefined) { hit = findMedia(f.file) || null; M._fm.set(f.file, hit); }
     const label = f.title || f.name;
-    if (hit) return `<button class="fchip" data-act="mview" data-mid="${hit.id}" title="${E(label)} (Datei öffnen)">📎 ${E(compact ? shortFile(f.name) : label)}</button>`;
+    if (hit) return `<span class="fcw"><button class="fchip" data-act="mview" data-mid="${hit.id}" title="${E(label)} (${IMG_RE.test(hit.name) ? "Vorschau zeigen" : "Datei anzeigen"})">📎 ${E(compact ? shortFile(f.name) : label)}</button><button class="fchip forig" data-act="forig" data-mid="${hit.id}" title="Original öffnen: ${E(f.name)}" aria-label="Original öffnen: ${E(f.name)}">↗${compact ? "" : " Original"}</button></span>`;
     return `<span class="fchip miss" title="${E(M.idx ? "Datei nicht gefunden: " + f.file : "Dateiliste noch nicht geladen. Medienordner verbinden" + (driveOn() ? " oder bei Google Drive anmelden." : "."))}">📎 ${E(compact ? shortFile(f.name) : label)}${M.idx ? " (nicht gefunden)" : ""}</span>`;
   }).join(" ");
 }
 const shortFile = (n) => n.length > 26 ? n.slice(0, 20) + "…" + n.slice(-5) : n;
 
 /* ---- Programmstand und Prüfung auf eine neuere Fassung (gegen veraltete Zwischenspeicher) ---- */
-const BUILD = "22.12.2026 21:30"; /* BUILD_ID=22.12.2026 21:30 */
+const BUILD = "30.12.2026 11:50"; /* BUILD_ID=30.12.2026 11:50 */
 async function checkFresh() {
   if (!/^https?:$/.test(location.protocol)) return false;
   try {
@@ -3099,7 +3104,7 @@ function mediaEditorHtml(w) {
     const th = hit && IMG_RE.test(hit.name) ? `<span class="mini"><img data-mid="${hit.id}" alt=""></span>` : `<span class="mini doc">${hit ? E(hit.name.split(".").pop().toUpperCase()) : "?"}</span>`;
     h += `<div class="erow mrow">${th}<div class="mfld"><label class="fld"><span>Titel</span><input data-w="mtitle" data-i="${i}" value="${E(m.title)}"></label>
       <div class="hint" style="word-break:break-all">${E(m.file)}${hit ? "" : (M.idx ? " (Datei nicht gefunden)" : "")}</div></div>
-      <div class="mbt">${m.prim ? `<span class="chip">Hauptbild</span>` : `<button class="btn sm ghost" data-d="mset" data-i="${i}">Als Hauptbild</button>`}<button class="btn sm ghost" data-d="mdel" data-i="${i}">Entfernen</button></div></div>`;
+      <div class="mbt">${hit ? `<button class="btn sm ghost" data-act="forig" data-mid="${hit.id}">Original öffnen</button>` : ""}${m.prim ? `<span class="chip">Hauptbild</span>` : `<button class="btn sm ghost" data-d="mset" data-i="${i}">Als Hauptbild</button>`}<button class="btn sm ghost" data-d="mdel" data-i="${i}">Entfernen</button></div></div>`;
   });
   return h;
 }
@@ -3602,8 +3607,8 @@ function mediaHtml(rec) {
   for (const o of real.slice(0, MAX)) {
     const hit = findMedia(o.file);
     const label = o.title || baseName(o.file);
-    if (hit && IMG_RE.test(hit.name)) thumbs.push(`<button class="mth" data-act="mview" data-mid="${hit.id}" title="${E(label)}"><img data-mid="${hit.id}" alt="${E(label)}"><span>${E(label)}</span></button>`);
-    else if (hit) thumbs.push(`<button class="mth doc" data-act="mview" data-mid="${hit.id}" title="${E(label)}"><b>${E(hit.name.split(".").pop().toUpperCase())}</b><span>${E(label)}</span></button>`);
+    if (hit && IMG_RE.test(hit.name)) thumbs.push(`<div class="mcell"><button class="mth" data-act="mview" data-mid="${hit.id}" title="${E(label)}"><img data-mid="${hit.id}" alt="${E(label)}"><span>${E(label)}</span></button>${origBtn(hit.id)}</div>`);
+    else if (hit) thumbs.push(`<div class="mcell"><button class="mth doc" data-act="mview" data-mid="${hit.id}" title="${E(label)}"><b>${E(hit.name.split(".").pop().toUpperCase())}</b><span>${E(label)}</span></button>${origBtn(hit.id)}</div>`);
     else miss.push(label);
   }
   if (thumbs.length) h += `<div class="mgrid">${thumbs.join("")}</div>`;
@@ -3642,15 +3647,17 @@ function hydrateMedia() {
 }
 
 ACT.mview = async (ds, ev) => {
-  const el = ev.target.closest("[data-act]");
+  const el = ev.target.closest("[data-act]"), cap = (el.title || "").replace(/ \((Vorschau zeigen|Datei anzeigen)\)$/, "");
   const id = ds.mid;
   const f = M.idx && M.idx.find(x => x.id === id);
   try {
+    /* Word, ODT, TIFF und Ähnliches kann die Ansicht nicht zeigen: im Linux-Programm gleich das Original öffnen */
+    if (f && !IMG_RE.test(f.name) && !/\.pdf$/i.test(f.name) && nativePath(id)) return ACT.forig(ds);
     const url = await mediaBlobUrl(id);
     if (f && IMG_RE.test(f.name)) {
       const lb = document.createElement("div");
       lb.className = "ovl lb"; lb.style.zIndex = 9999;
-      lb.innerHTML = `<div class="lbbox"><img src="${url}" alt="${E(el.title || "")}"><div class="lbcap">${E(el.title || (f && f.name) || "")}</div><button class="btn" data-d="close">Schließen</button></div>`;
+      lb.innerHTML = `<div class="lbbox"><img src="${url}" alt="${E(cap)}"><div class="lbcap">${E(cap || (f && f.name) || "")}</div><div class="lbbtn"><button class="btn pri" data-act="forig" data-mid="${E(id)}">Original öffnen</button><button class="btn" data-d="close">Schließen</button></div></div>`;
       lb.addEventListener("click", (e) => { if (e.target === lb || e.target.closest("[data-d=close]")) lb.remove(); });
       document.body.appendChild(lb);
     } else {
@@ -3660,6 +3667,44 @@ ACT.mview = async (ds, ev) => {
     }
   } catch (e) { toast("Datei konnte nicht geladen werden: " + (e.message || e)); }
 };
+
+/* ---- Original öffnen ----
+   Linux-Programm: Die Datei aus dem Medienordner geht an das Standardprogramm des Systems (shim.js: stOpenOriginal, app.py: openFile).
+   Datei nur in Google Drive: Seite der Datei bei Drive. Browser: Bilder, PDF und Text in voller Größe in einem neuen Tab, alles andere wird heruntergeladen. */
+const origBtn = (id) => `<button class="morig" data-act="forig" data-mid="${E(id)}" title="Das Originaldokument öffnen, nicht die Vorschau">Original öffnen</button>`;
+function nativePath(id) {
+  const e = typeof window.stOpenOriginal === "function" && String(id)[0] === "L" ? LM.byId.get(id) : null;
+  return (e && e.handle && e.handle.path) || "";
+}
+ACT.forig = async (ds) => {
+  const id = String(ds.mid || ""), f = M.idx && M.idx.find(x => x.id === id), name = f ? f.name : "Datei";
+  try {
+    const p = nativePath(id);
+    if (p) {
+      const r = await window.stOpenOriginal(p);
+      if (r && r.error) throw new Error(r.error);
+      toast("„" + name + "“ wird im Standardprogramm geöffnet.", 3000);
+      return;
+    }
+    const drive = id[0] !== "L" && id[0] !== "V";
+    const url = drive ? "https://drive.google.com/file/d/" + encodeURIComponent(id) + "/view" : await mediaBlobUrl(id);
+    const a = document.createElement("a"); a.href = url; a.target = "_blank"; a.rel = "noopener";
+    if (!drive && !IMG_RE.test(name) && !/\.(pdf|txt)$/i.test(name)) { a.download = name; toast("Der Browser kann „" + name + "“ nicht selbst anzeigen. Die Datei wird heruntergeladen und lässt sich dort öffnen.", 6000); }
+    document.body.appendChild(a); a.click(); a.remove();
+  } catch (e) { toast("Original konnte nicht geöffnet werden: " + (e.message || e), 6000); }
+};
+/* Rechte Maustaste auf eine Datei: Vorschau oder Original */
+document.addEventListener("contextmenu", (ev) => {
+  const el = ev.target.closest && ev.target.closest('[data-act="mview"],[data-act="t_mopen"]'); if (!el) return;
+  ev.preventDefault(); ev.stopImmediatePropagation(); pcmClose();
+  const m = document.createElement("div"); m.id = "pcm"; m.className = "pcm"; m.setAttribute("role", "menu");
+  m.innerHTML = `<div class="pcmh">${E(el.title || "Datei")}</div><button type="button" role="menuitem" data-k="o">Original öffnen</button><button type="button" role="menuitem" data-k="v">Vorschau zeigen</button>`;
+  document.body.appendChild(m);
+  const r = m.getBoundingClientRect();
+  m.style.left = Math.max(4, Math.min(ev.clientX, innerWidth - r.width - 4)) + "px"; m.style.top = Math.max(4, Math.min(ev.clientY, innerHeight - r.height - 4)) + "px";
+  m.addEventListener("click", (e) => { const b = e.target.closest("[data-k]"); if (!b) return; pcmClose(); if (b.dataset.k === "o") ACT.forig(el.dataset); else el.click(); });
+  m.querySelector("button").focus();
+}, true);
 
 /* ---- Hochladen ---- */
 async function shrinkJpeg(file, maxPx) {
@@ -4306,7 +4351,7 @@ function openGallery(pid) {
           <input data-i="${i}" class="gtitle" value="${E(m.title)}" placeholder="Titel" aria-label="Titel">
           <div class="w">${E(m.file)}${m.node ? "" : " (neu)"}${M.idx ? (hit ? (hit.local ? " · auf diesem Rechner gefunden" : " · in Drive gefunden") : " · nicht gefunden") : ""}</div>
           ${isSrc ? "" : `<label><input type="radio" name="gprim" data-i="${i}" ${m.prim ? "checked" : ""}> Hauptfoto</label>`}
-          <span class="gbtn"><button class="btn sm" data-d="up" data-i="${i}" ${i === 0 ? "disabled" : ""} aria-label="Nach oben">↑</button><button class="btn sm" data-d="down" data-i="${i}" ${i === model.length - 1 ? "disabled" : ""} aria-label="Nach unten">↓</button><button class="btn sm dng" data-d="del" data-i="${i}">Entfernen</button></span></div></li>`;
+          <span class="gbtn"><button class="btn sm" data-d="up" data-i="${i}" ${i === 0 ? "disabled" : ""} aria-label="Nach oben">↑</button><button class="btn sm" data-d="down" data-i="${i}" ${i === model.length - 1 ? "disabled" : ""} aria-label="Nach unten">↓</button><button class="btn sm dng" data-d="del" data-i="${i}">Entfernen</button>${hit ? `<button class="btn sm" data-act="forig" data-mid="${E(hit.id)}">Original öffnen</button>` : ""}</span></div></li>`;
       }).join("")}</ul>` : `<div class="hint">Noch keine Bilder.</div>`;
       h += `<div class="panel"><h4>${isSrc ? "Datei hinzufügen" : "Bild hinzufügen"}</h4><button class="btn pri" data-d="local">Datei vom Rechner wählen …</button> <button class="btn" data-d="add">Aus Medienordner${driveOn() ? " oder Drive" : ""} wählen</button>
         <div class="hint" style="margin-top:6px">${E(fileBackupHint())}</div>
@@ -5775,7 +5820,7 @@ function openViewerDlg() {
 ACT.viewerDlg = () => openViewerDlg();
 
 /* ---------- Viewer starten ---------- */
-const VIEW_OK = new Set(["go", "fam", "src", "back", "fwd", "home", "up", "card", "abc", "print", "ped", "pedgo", "dgo", "srcsel", "mview"]);
+const VIEW_OK = new Set(["go", "fam", "src", "back", "fwd", "home", "up", "card", "abc", "print", "ped", "pedgo", "dgo", "srcsel", "mview", "forig"]);
 async function bootViewer(p) {
   S.viewer = true;
   document.body.classList.add("viewer");
@@ -6455,8 +6500,8 @@ function tMedia() {
     const label = it.title || baseName(it.file), hit = it.hit;
     const key = hit ? mkey(hit) : "";
     const sel = TG.mSelMode && hit ? `<input type="checkbox" class="msel" data-k="${E(key)}"${TG.mSel.has(key) ? " checked" : ""} aria-label="Auswählen">` : "";
-    if (hit && IMG_RE.test(hit.name)) return `<div class="mcell">${sel}<button class="mth" data-act="t_mopen" data-i="${i}" title="${E(label)}"><img data-mid="${hit.id}" alt="${E(label)}"><span>${E(label)}</span></button><div class="mown">${E(ownerLabel(it))}</div></div>`;
-    if (hit) return `<div class="mcell">${sel}<button class="mth doc" data-act="t_mopen" data-i="${i}" title="${E(label)}"><b>${E(hit.name.split(".").pop().toUpperCase())}</b><span>${E(label)}</span></button><div class="mown">${E(ownerLabel(it))}</div></div>`;
+    if (hit && IMG_RE.test(hit.name)) return `<div class="mcell">${sel}<button class="mth" data-act="t_mopen" data-mid="${hit.id}" data-i="${i}" title="${E(label)}"><img data-mid="${hit.id}" alt="${E(label)}"><span>${E(label)}</span></button>${origBtn(hit.id)}<div class="mown">${E(ownerLabel(it))}</div></div>`;
+    if (hit) return `<div class="mcell">${sel}<button class="mth doc" data-act="t_mopen" data-mid="${hit.id}" data-i="${i}" title="${E(label)}"><b>${E(hit.name.split(".").pop().toUpperCase())}</b><span>${E(label)}</span></button>${origBtn(hit.id)}<div class="mown">${E(ownerLabel(it))}</div></div>`;
     return `<div class="mcell miss"><div class="mth doc"><b>?</b><span>${E(label)}</span></div><div class="mown">${E(ownerLabel(it))}</div></div>`;
   }).join("")}</div>`;
   if (list.length > shown.length) h += `<div style="margin:12px 0"><button class="btn" data-act="t_mmore">Weitere ${Math.min(120, list.length - shown.length)} zeigen (${list.length - shown.length} übrig)</button></div>`;
@@ -6478,11 +6523,12 @@ ACT.t_mopen = async (d, ev) => {
   const it = (mediaFiltered._last || [])[+d.i];
   if (!it || !it.hit) return;
   try {
+    if (!IMG_RE.test(it.hit.name) && !/\.pdf$/i.test(it.hit.name) && nativePath(it.hit.id)) return ACT.forig({ mid: it.hit.id });
     const url = await mediaBlobUrl(it.hit.id);
     if (IMG_RE.test(it.hit.name)) {
       const lb = document.createElement("div");
       lb.className = "ovl lb"; lb.style.zIndex = 9999;
-      lb.innerHTML = `<div class="lbbox"><img src="${url}" alt="${E(it.title)}"><div class="lbcap">${E(it.title || baseName(it.file))}<br><span class="hint">${E(ownerLabel(it))}</span></div><button class="btn" data-act="card" data-id="${it.tag === "INDI" ? it.rec : ""}" data-d="own"${it.tag === "INDI" ? "" : " hidden"}>Zur Person</button> <button class="btn" data-d="close">Schließen</button></div>`;
+      lb.innerHTML = `<div class="lbbox"><img src="${url}" alt="${E(it.title)}"><div class="lbcap">${E(it.title || baseName(it.file))}<br><span class="hint">${E(ownerLabel(it))}</span></div><button class="btn" data-act="card" data-id="${it.tag === "INDI" ? it.rec : ""}" data-d="own"${it.tag === "INDI" ? "" : " hidden"}>Zur Person</button> <button class="btn pri" data-act="forig" data-mid="${E(it.hit.id)}">Original öffnen</button> <button class="btn" data-d="close">Schließen</button></div>`;
       lb.addEventListener("click", (e) => { if (e.target === lb || e.target.closest("[data-d=close]") || e.target.closest("[data-d=own]")) lb.remove(); });
       document.body.appendChild(lb);
     } else {
@@ -6572,8 +6618,8 @@ ACT.t_gallery = (d) => {
     title: "Galerie: " + GED.displayName(rec), wide: true, noFocus: true,
     body: () => `<div class="mgrid gal2">${items.map(o => {
       const hit = findMedia(o.file), label = o.title || baseName(o.file);
-      if (hit && IMG_RE.test(hit.name)) return `<div class="mcell"><button class="mth" data-act="mview" data-mid="${hit.id}" title="${E(label)}"><img data-mid="${hit.id}" alt="${E(label)}"><span>${E(label)}</span></button></div>`;
-      if (hit) return `<div class="mcell"><button class="mth doc" data-act="mview" data-mid="${hit.id}" title="${E(label)}"><b>${E(hit.name.split(".").pop().toUpperCase())}</b><span>${E(label)}</span></button></div>`;
+      if (hit && IMG_RE.test(hit.name)) return `<div class="mcell"><button class="mth" data-act="mview" data-mid="${hit.id}" title="${E(label)}"><img data-mid="${hit.id}" alt="${E(label)}"><span>${E(label)}</span></button>${origBtn(hit.id)}</div>`;
+      if (hit) return `<div class="mcell"><button class="mth doc" data-act="mview" data-mid="${hit.id}" title="${E(label)}"><b>${E(hit.name.split(".").pop().toUpperCase())}</b><span>${E(label)}</span></button>${origBtn(hit.id)}</div>`;
       return `<div class="mcell miss"><div class="mth doc"><b>?</b><span>${E(label)}</span></div></div>`;
     }).join("")}</div>`,
     buttons: () => [{ id: "close", label: "Schließen" }],
@@ -8666,6 +8712,7 @@ function openHelp() {
       let h = `<div class="panel" style="margin-top:0"><h4>So ist dein Browser gerade eingestellt</h4><ul class="plain">${st}</ul>
         <div style="margin-top:8px"><button class="btn pri" data-d="mf">Medienordner wählen</button> <button class="btn" data-d="loc">Lokale Dateien und Sicherung</button> ${driveOn() ? "" : `<button class="btn" data-d="don">Google Drive einschalten</button>`}</div></div>`;
       h += sec("Medienordner einbinden (Fotos und Dokumente)", `<p style="margin-top:0">Am schnellsten: Menü Datei öffnen, „Medienordner wählen“. Dort wählst du den obersten Ordner mit deinen Fotos, zum Beispiel den Reunion-Bilderordner. Die Unterordner werden mitgelesen. Die Dateien werden nicht kopiert und nicht hochgeladen, sie werden bei Bedarf aus dem Ordner gelesen. Das Tool findet ein Bild über den Dateinamen und bei gleichen Namen über die Unterordner.</p>
+        <p><b>Original öffnen:</b> Ein Klick auf eine Datei zeigt die Vorschau. Das Originaldokument öffnest du mit „Original öffnen“ unter der Datei, mit dem Pfeil ↗ neben dem Dateinamen einer Quelle oder über die rechte Maustaste. Im Linux-Programm startet das Standardprogramm des Rechners mit der echten Datei. Im Browser erscheint sie in einem neuen Tab, Word-, ODT- und TIFF-Dateien werden heruntergeladen.</p>
         <p>Mit Chrome oder Edge am Rechner (und im Linux-Programm) bleibt der Ordner gemerkt. Nach einem Neustart fragt der Browser einmal erneut nach Erlaubnis: Menü Datei, „Medienordner freigeben“. Mit Firefox, Safari oder auf dem iPad wird der Ordner nur für die laufende Sitzung gelesen und muss nach dem Neuladen der Seite erneut gewählt werden. Dort kann das Tool auch keine Dateien in den Medienordner kopieren: Lege neue Fotos selbst in den Ordner und lies ihn neu ein (Menü Datei, Lokale Dateien und Sicherung, Neu einlesen).</p>
         <p>Alben, Koordinaten und Ortsbilder werden im Browser und, wenn der Ordner beschreibbar ist, als Datei stammbaum-zusatz.json im ersten Medienordner abgelegt.</p>`, true);
       h += sec("Welcher Browser kann was?", `<ul class="plain" style="margin-top:0"><li><b>Chrome, Edge (Rechner) und das Linux-Programm:</b> Hauptdatei direkt öffnen und speichern, Medienordner und Sicherungsordner dauerhaft verbinden. Das ist die empfohlene Wahl.</li>

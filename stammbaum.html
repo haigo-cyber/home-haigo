@@ -353,6 +353,8 @@ body.viewer .top .vsep{display:none}
 .morig{font:500 11px/1.3 var(--sans);padding:3px 4px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--accent);cursor:pointer;text-align:center}
 .morig:hover,.fchip.forig:hover{background:var(--accent-soft)}
 .fcw{white-space:nowrap}
+.progs{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:6px 18px;margin-top:8px}
+.progs label{display:flex;align-items:center;gap:8px}.progs b{width:48px;flex:none}.progs select{flex:1;min-width:0}
 .lbbtn{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
 @media print{.morig,.fchip.forig{display:none}}
 .lb{display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.8)}
@@ -2581,7 +2583,7 @@ function srcFilesHtml(sid, compact) {
 const shortFile = (n) => n.length > 26 ? n.slice(0, 20) + "…" + n.slice(-5) : n;
 
 /* ---- Programmstand und Prüfung auf eine neuere Fassung (gegen veraltete Zwischenspeicher) ---- */
-const BUILD = "30.12.2026 11:50"; /* BUILD_ID=30.12.2026 11:50 */
+const BUILD = "30.12.2026 12:15"; /* BUILD_ID=30.12.2026 12:15 */
 async function checkFresh() {
   if (!/^https?:$/.test(location.protocol)) return false;
   try {
@@ -3681,9 +3683,11 @@ ACT.forig = async (ds) => {
   try {
     const p = nativePath(id);
     if (p) {
+      toast("„" + name + "“ wird geöffnet …", 3000);
       const r = await window.stOpenOriginal(p);
+      if (r && r.choose && window.stPrograms) { progDlg(r.choose, r.error, () => ACT.forig(ds)); return; }
       if (r && r.error) throw new Error(r.error);
-      toast("„" + name + "“ wird im Standardprogramm geöffnet.", 3000);
+      toast("„" + name + "“ wurde an " + ((r && r.name) || "das Standardprogramm") + " übergeben.", 3000);
       return;
     }
     const drive = id[0] !== "L" && id[0] !== "V";
@@ -3693,6 +3697,47 @@ ACT.forig = async (ds) => {
     document.body.appendChild(a); a.click(); a.remove();
   } catch (e) { toast("Original konnte nicht geöffnet werden: " + (e.message || e), 6000); }
 };
+/* ---- Standardprogramme je Datei-Endung (nur Linux-Programm, Bruecke stPrograms in shim.js) ---- */
+function progSelect(P, t) {
+  const fit = P.apps.filter(a => t.fit.includes(a.id)), rest = P.apps.filter(a => !t.fit.includes(a.id));
+  const o = (a) => `<option value="${E(a.id)}"${a.id === t.sel ? " selected" : ""}>${E(a.name)}</option>`;
+  const known = !t.sel || P.apps.some(a => a.id === t.sel);
+  return `<select data-prog="${E(t.ext)}" aria-label="Programm für ${E(t.ext)}"><option value="">Standard des Systems (${E(t.sys || "keins eingerichtet")})</option>`
+    + (known ? "" : `<option value="${E(t.sel)}" selected>${E(t.selName || t.sel + " (nicht installiert)")}</option>`)
+    + (fit.length ? `<optgroup label="Passende Programme">${fit.map(o).join("")}</optgroup>` : "")
+    + (rest.length ? `<optgroup label="Alle anderen Programme">${rest.map(o).join("")}</optgroup>` : "")
+    + `<option value="?">Anderes Programm suchen …</option></select>`;
+}
+/* Auswahl geändert: sofort merken. Liefert true, wenn gespeichert */
+async function progChange(sel) {
+  let v = sel.value;
+  if (v === "?") {
+    const r = await window.stPrograms.pick();
+    if (!r || r.error) { if (r) toast(r.error, 5000); return false; }
+    v = r.id;
+  }
+  const r = await window.stPrograms.set(sel.dataset.prog, v);
+  if (r && r.error) { toast(r.error, 5000); return false; }
+  return true;
+}
+/* Abschnitt im Dialog Einstellungen */
+async function progSection(box) {
+  if (!box || !window.stPrograms) return;
+  const P = await window.stPrograms.list(); if (!P || !box.isConnected) return;
+  box.innerHTML = `<h4>Standardprogramme für Originaldateien</h4><div class="hint">Mit diesen Programmen startet „Original öffnen“. Eine Änderung gilt sofort.</div>
+    <div class="progs">${P.types.map(t => `<label><b>${E(t.ext)}</b>${progSelect(P, t)}</label>`).join("")}</div>`;
+  box.onchange = async (e) => { const s = e.target.closest("[data-prog]"); if (!s) return; e.stopPropagation(); if (await progChange(s)) toast("Programm für " + s.dataset.prog + " gemerkt.", 2500); progSection(box); };
+}
+/* Öffnen ging nicht: Programm wählen und noch einmal öffnen */
+async function progDlg(ext, msg, again) {
+  const P = await window.stPrograms.list(), t = P && P.types.find(x => x.ext === ext); if (!t) { toast(msg, 6000); return; }
+  openDlg({
+    title: "Programm für " + ext + " wählen", noFocus: true,
+    body: () => `<p style="margin-top:0">${E(msg)}.</p><label class="fld"><span>Dateien mit der Endung ${E(ext)} öffnen mit</span>${progSelect(P, t)}</label><p class="hint">Die Wahl wird gemerkt. Ändern kannst du sie jederzeit in den Einstellungen.</p>`,
+    buttons: () => [{ id: "ok", label: "Merken und öffnen", cls: "pri" }],
+    on: { ok: async (d) => { if (await progChange(d.q("[data-prog]"))) { d.close(); again(); } } }
+  });
+}
 /* Rechte Maustaste auf eine Datei: Vorschau oder Original */
 document.addEventListener("contextmenu", (ev) => {
   const el = ev.target.closest && ev.target.closest('[data-act="mview"],[data-act="t_mopen"]'); if (!el) return;
@@ -8712,7 +8757,7 @@ function openHelp() {
       let h = `<div class="panel" style="margin-top:0"><h4>So ist dein Browser gerade eingestellt</h4><ul class="plain">${st}</ul>
         <div style="margin-top:8px"><button class="btn pri" data-d="mf">Medienordner wählen</button> <button class="btn" data-d="loc">Lokale Dateien und Sicherung</button> ${driveOn() ? "" : `<button class="btn" data-d="don">Google Drive einschalten</button>`}</div></div>`;
       h += sec("Medienordner einbinden (Fotos und Dokumente)", `<p style="margin-top:0">Am schnellsten: Menü Datei öffnen, „Medienordner wählen“. Dort wählst du den obersten Ordner mit deinen Fotos, zum Beispiel den Reunion-Bilderordner. Die Unterordner werden mitgelesen. Die Dateien werden nicht kopiert und nicht hochgeladen, sie werden bei Bedarf aus dem Ordner gelesen. Das Tool findet ein Bild über den Dateinamen und bei gleichen Namen über die Unterordner.</p>
-        <p><b>Original öffnen:</b> Ein Klick auf eine Datei zeigt die Vorschau. Das Originaldokument öffnest du mit „Original öffnen“ unter der Datei, mit dem Pfeil ↗ neben dem Dateinamen einer Quelle oder über die rechte Maustaste. Im Linux-Programm startet das Standardprogramm des Rechners mit der echten Datei. Im Browser erscheint sie in einem neuen Tab, Word-, ODT- und TIFF-Dateien werden heruntergeladen.</p>
+        <p><b>Original öffnen:</b> Ein Klick auf eine Datei zeigt die Vorschau. Das Originaldokument öffnest du mit „Original öffnen“ unter der Datei, mit dem Pfeil ↗ neben dem Dateinamen einer Quelle oder über die rechte Maustaste. Im Linux-Programm startet das Standardprogramm des Rechners mit der echten Datei; in den Einstellungen legst du für jede Datei-Endung ein anderes fest. Im Browser erscheint sie in einem neuen Tab, Word-, ODT- und TIFF-Dateien werden heruntergeladen.</p>
         <p>Mit Chrome oder Edge am Rechner (und im Linux-Programm) bleibt der Ordner gemerkt. Nach einem Neustart fragt der Browser einmal erneut nach Erlaubnis: Menü Datei, „Medienordner freigeben“. Mit Firefox, Safari oder auf dem iPad wird der Ordner nur für die laufende Sitzung gelesen und muss nach dem Neuladen der Seite erneut gewählt werden. Dort kann das Tool auch keine Dateien in den Medienordner kopieren: Lege neue Fotos selbst in den Ordner und lies ihn neu ein (Menü Datei, Lokale Dateien und Sicherung, Neu einlesen).</p>
         <p>Alben, Koordinaten und Ortsbilder werden im Browser und, wenn der Ordner beschreibbar ist, als Datei stammbaum-zusatz.json im ersten Medienordner abgelegt.</p>`, true);
       h += sec("Welcher Browser kann was?", `<ul class="plain" style="margin-top:0"><li><b>Chrome, Edge (Rechner) und das Linux-Programm:</b> Hauptdatei direkt öffnen und speichern, Medienordner und Sicherungsordner dauerhaft verbinden. Das ist die empfohlene Wahl.</li>
@@ -8771,7 +8816,8 @@ function openSettings() {
       <label class="fld"><span><input type="checkbox" id="s_auto" ${S.showAuto ? "checked" : ""} style="width:auto"> Von Reunion erzeugte Standardtexte anzeigen (z. B. „Geburt von Anis, Stefanie“)</span></label>
       <label class="fld"><span><input type="checkbox" id="s_conf" ${S.confirmSave ? "checked" : ""} style="width:auto"> Vor dem Speichern in Drive oder in die lokale Datei eine Zusammenfassung zeigen und um Bestätigung bitten (empfohlen)</span></label>
       <label class="fld"><span><input type="checkbox" id="s_bak" ${S.backupEvery ? "checked" : ""} style="width:auto"> Bei jedem Speichern in Drive eine Sicherungskopie des alten Stands anlegen (empfohlen; ohne Haken nur beim ersten Speichern einer Sitzung und danach höchstens alle 30 Minuten)</span></label>
-      <label class="fld"><span>Zeilenende beim Export</span><select id="s_eol"><option value="orig"${S.eolMode === "orig" ? " selected" : ""}>Wie in der geladenen Datei (empfohlen)</option><option value="cr"${S.eolMode === "cr" ? " selected" : ""}>CR</option><option value="crlf"${S.eolMode === "crlf" ? " selected" : ""}>CRLF (Windows)</option><option value="lf"${S.eolMode === "lf" ? " selected" : ""}>LF (Linux)</option></select></label>`,
+      <label class="fld"><span>Zeilenende beim Export</span><select id="s_eol"><option value="orig"${S.eolMode === "orig" ? " selected" : ""}>Wie in der geladenen Datei (empfohlen)</option><option value="cr"${S.eolMode === "cr" ? " selected" : ""}>CR</option><option value="crlf"${S.eolMode === "crlf" ? " selected" : ""}>CRLF (Windows)</option><option value="lf"${S.eolMode === "lf" ? " selected" : ""}>LF (Linux)</option></select></label>${window.stPrograms ? `<div class="panel" id="s_prog"><div class="hint">Programme werden gesucht …</div></div>` : ""}`,
+    after: (d) => progSection(document.getElementById("s_prog")),
     buttons: () => [{ id: "ok", label: "Übernehmen", cls: "pri" }],
     on: {
       ok: (d) => {

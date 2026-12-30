@@ -954,6 +954,9 @@ body.fs .areas{padding-left:8px}
 /* Geteilte Ansicht: Person und Verlauf stehen schon links */
 .split2.both #splR .navc,.split2.both #splR .treebar>strong,.spane .nav [data-act="print"]{display:none}
 .spane .xc.u{font-size:10px;padding:2px;hyphens:auto}
+.spp{position:relative}.spp input{width:100%;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);font:inherit}
+.spp .pickres{max-height:260px}.spp .pickres button{color:var(--ink);font:inherit;font-size:14px;cursor:pointer}.spp .pickres button:disabled{color:var(--muted);cursor:default;background:transparent}
+.spp .pickres button.on{background:var(--accent-soft)}.spp .chips{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}.cites .sppx{border:0;background:transparent;color:var(--muted);cursor:pointer;padding:0 6px;font-size:16px;line-height:1}.cites .sppx:hover{color:var(--ink)}
 </style>
 <script>try{var __t=localStorage.getItem("st.theme");if(__t&&__t!=="auto")document.documentElement.setAttribute("data-theme",__t)}catch(e){}</script>
 </head>
@@ -2611,7 +2614,7 @@ function srcFilesOnly(sid, compact) {
 const shortFile = (n) => n.length > 26 ? n.slice(0, 20) + "…" + n.slice(-5) : n;
 
 /* ---- Programmstand und Prüfung auf eine neuere Fassung (gegen veraltete Zwischenspeicher) ---- */
-const BUILD = "30.12.2026 12:30"; /* BUILD_ID=30.12.2026 12:30 */
+const BUILD = "30.12.2026 12:45"; /* BUILD_ID=30.12.2026 12:45 */
 async function checkFresh() {
   if (!/^https?:$/.test(location.protocol)) return false;
   try {
@@ -2760,9 +2763,10 @@ function renderSrc() {
       <button class="btn sm dng" data-act="delSrc" data-id="${S.srcSel}">Löschen</button></div>${sgTwinHtml(S.srcSel)}
       <dl class="kv">${dl}<dt>Kennung</dt><dd>${E(S.srcSel)}</dd></dl>
       <div class="panel"><h4>Dateien zur Quelle</h4>${GED.kidsOf(r, "OBJE").length ? mediaHtml(r) : `<div class="hint">Noch keine Datei verknüpft.</div>`}<div style="margin-top:8px"><button class="btn sm" data-act="editMedia" data-id="${S.srcSel}">Dateien verknüpfen</button><button class="btn sm pri" data-act="srcFileLocal" data-id="${S.srcSel}" style="margin-left:6px">Datei vom Rechner verknüpfen</button></div></div>
+      ${S.viewer ? "" : srcPickView(S.srcSel)}
       <div class="panel"><h4>Zitiert von ${cites.length} Stellen</h4>${cites.length ? `<ul class="cites">${shown.map(c => {
         const l = citeLabel(c); if (!l) return "";
-        return `<li>${l.go ? `<button ${l.go}>${E(l.text)}</button>` : E(l.text)}${l.w ? `<span class="w">${E(l.w)}</span>` : ""}</li>`;
+        return `<li>${l.go ? `<button ${l.go}>${E(l.text)}</button>` : E(l.text)}${l.w ? `<span class="w">${E(l.w)}</span>` : ""}${!S.viewer && c.tag === "INDI" && !c.path.length ? `<button class="sppx" data-act="srcPDel" data-p="${c.rec}" title="Verknüpfung mit dieser Person lösen" aria-label="Verknüpfung lösen">×</button>` : ""}</li>`;
       }).join("")}</ul>${cites.length > 200 ? `<div class="hint">Gezeigt werden die ersten 200.</div>` : ""}` : `<div class="hint">Diese Quelle wird von keiner Stelle zitiert.</div>`}</div></div>`;
   }
   const items = list.slice(0, 600).map(s => `<button class="sitem${s.id === S.srcSel ? " on" : ""}" data-act="srcsel" data-id="${s.id}"><span class="t">${E(s.t)}</span><span class="m">${E(s.ty)}${s.ty ? " · " : ""}${(GED.citationIndex(db).get(s.id) || []).length === 1 ? "1 Zitat" : (GED.citationIndex(db).get(s.id) || []).length + " Zitate"}</span></button>`).join("");
@@ -3453,6 +3457,97 @@ async function deletePersonFlow(id) {
   return true;
 }
 
+/* ---------- Quelle mit weiteren Personen verknüpfen (Feld in der Quellenansicht und im Dialog „Quelle bearbeiten“) ---------- */
+/* Wer zitiert die Quelle? direct = an der Person selbst, ev = nur an einem Ereignis oder am Namen (Bezeichnungen) */
+function srcPersons(sid) {
+  const m = new Map();
+  for (const c of GED.citationIndex(S.db).get(sid) || []) {
+    if (c.tag !== "INDI") continue;
+    if (!m.has(c.rec)) m.set(c.rec, { direct: false, ev: [] });
+    const x = m.get(c.rec);
+    if (!c.path.length) x.direct = true;
+    else { const w = GED.INDI_EVENTS[c.path[0]] || (c.path[0] === "NAME" ? "Name" : "Eintrag"); if (!x.ev.includes(w)) x.ev.push(w); }
+  }
+  return m;
+}
+function srcLinkPersons(tx, sid, add, del) {
+  for (const pid of add) {
+    const rec = tx.db.get(pid); if (!rec) continue;
+    tx.touch(rec);
+    syncSources(rec, rec.kids.filter(k => k.tag === "SOUR" && GED.isPtr(k.val)).map(k => k.val).concat(sid));
+  }
+  for (const pid of del) {
+    const rec = tx.db.get(pid); if (!rec) continue;
+    tx.touch(rec);
+    rec.kids = rec.kids.filter(k => !(k.tag === "SOUR" && k.val === sid));
+  }
+}
+/* Ist eine der Personen gerade im Bearbeiten-Fenster offen, muss ihre Quellenliste mitziehen, sonst nähme „Speichern“ dort die Änderung zurück */
+function srcLinkSync(sid, add, del) {
+  EDITS.forEach(dd => {
+    const l = dd.data && dd.data.pid && dd.data.w && dd.data.w.srcs; if (!l) return;
+    if (add.includes(dd.data.pid) && !l.includes(sid)) l.push(sid);
+    if (del.includes(dd.data.pid) && l.includes(sid)) l.splice(l.indexOf(sid), 1);
+  });
+}
+/* Trefferliste: linked = srcPersons, chosen = im Dialog vorgemerkt, removed = im Dialog zum Lösen vorgemerkt */
+function srcPickRows(q, linked, chosen, removed, attr) {
+  if (!q.trim()) return "";
+  const rows = GED.searchPersons(S.db, q, 60, { fuzzy: qFuzzy() });
+  return rows.map(r => {
+    const l = linked.get(r.id), on = chosen.includes(r.id), gone = removed.includes(r.id);
+    const isL = l && !gone && (l.direct || l.ev.length);
+    const st = isL ? "schon verknüpft" + (l.direct ? "" : " (" + l.ev.join(", ") + ")") : on ? "✓ ausgewählt" : "";
+    return `<button type="button" ${attr} data-p="${r.id}"${isL ? " disabled" : ""}${on ? ' class="on"' : ""}><span>${E(r.label)}</span><span class="y">${st ? E(st) + " · " : ""}${E(r.by || r.dy ? (r.by || "") + "–" + (r.dy || "") : "")}</span></button>`;
+  }).join("") || `<div class="empty" style="padding:10px">Keine Treffer.</div>`;
+}
+const SPP_PH = "Person suchen: Name, Jahr oder Ort";
+/* Feld in der Quellenansicht: ein Klick auf einen Treffer verknüpft sofort */
+function srcPickView(sid) {
+  if (S.srcPqFor !== sid) { S.srcPqFor = sid; S.srcPq = ""; }
+  return `<div class="panel spp"><h4>Weitere Personen verknüpfen</h4><input id="spq" type="search" placeholder="${SPP_PH}" value="${E(S.srcPq)}" autocomplete="off" aria-label="Weitere Personen mit dieser Quelle verknüpfen">
+    <div class="pickres" id="spres"${S.srcPq.trim() ? "" : " hidden"}>${srcPickRows(S.srcPq, srcPersons(sid), [], [], 'data-act="srcPAdd"')}</div>
+    <div class="hint" style="margin-top:4px">Ein Klick auf einen Namen verknüpft die Person. Du kannst mehrere nacheinander anklicken.</div></div>`;
+}
+document.addEventListener("input", (e) => {
+  if (e.target.id !== "spq") return;
+  S.srcPq = e.target.value;
+  const b = $("spres"); if (!b) return;
+  b.hidden = !S.srcPq.trim(); b.innerHTML = srcPickRows(S.srcPq, srcPersons(S.srcSel), [], [], 'data-act="srcPAdd"'); b.scrollTop = 0;
+});
+function srcPChange(add, del, label) {
+  const sid = S.srcSel, sc = () => [document.querySelector(".sdetail"), document.querySelector(".slist .items"), $("spres")];
+  const pos = sc().map(x => x ? x.scrollTop : 0);
+  GED.run(S.db, label, tx => srcLinkPersons(tx, sid, add, del));
+  srcLinkSync(sid, add, del);
+  afterEdit(label);
+  sc().forEach((x, i) => { if (x) x.scrollTop = pos[i]; });
+  const f = $("spq"); if (f && add.length) f.focus({ preventScroll: true });
+}
+ACT.srcPAdd = (d) => srcPChange([d.p], [], nameOf(d.p) + " mit Quelle verknüpft");
+ACT.srcPDel = (d) => srcPChange([], [d.p], "Quelle von " + nameOf(d.p) + " gelöst");
+/* Feld im Dialog: Auswahl wird vorgemerkt und mit „Speichern“ übernommen */
+function srcPickDlg(d, sid) {
+  const L = srcPersons(sid), MAXC = 60, x = d.data;
+  const nm = (p) => { const i = GED.personInfo(S.db, p); return i ? nameOf(p) : null; };
+  const chip = (p, extra, btn) => `<span class="chip"><span>${E(nm(p))}${extra ? ` (${E(extra)})` : ""}</span>${btn || ""}</span>`;
+  const have = [...L.entries()].filter(([p, l]) => nm(p) && !(l.direct && !l.ev.length && x.pdel.includes(p)));
+  const chips = x.padd.filter(nm).map(p => chip(p, "neu", `<button type="button" data-d="ppick" data-p="${p}" aria-label="${E(nm(p))} wieder entfernen">×</button>`))
+    .concat(have.slice(0, MAXC).map(([p, l]) => { const dir = l.direct && !x.pdel.includes(p); return chip(p, l.ev.join(", "), dir ? `<button type="button" data-d="pdrop" data-p="${p}" title="Verknüpfung lösen" aria-label="Verknüpfung mit ${E(nm(p))} lösen">×</button>` : ""); }));
+  return `<div class="fld spp"><span>Verknüpfte Personen</span><div class="chips">${chips.join("") || `<span class="hint">Noch keine Person verknüpft.</span>`}${have.length > MAXC ? `<span class="hint">und ${have.length - MAXC} weitere</span>` : ""}</div>
+    <input id="dpq" type="search" placeholder="Weitere ${SPP_PH}" value="${E(x.pq)}" autocomplete="off" aria-label="Weitere Personen mit dieser Quelle verknüpfen"><div class="pickres" id="dpres"${x.pq.trim() ? "" : " hidden"}>${srcPickRows(x.pq, L, x.padd, x.pdel, 'data-d="ppick"')}</div></div>`;
+}
+const srcPickOn = {
+  ppick: (d, t) => {
+    const p = t.dataset.p, x = d.data, tog = (a) => { const i = a.indexOf(p); if (i < 0) a.push(p); else a.splice(i, 1); };
+    const top = d.q("#dpres") ? d.q("#dpres").scrollTop : 0;
+    tog(x.pdel.includes(p) ? x.pdel : x.padd);
+    d.paint();
+    d.q("#dpres").scrollTop = top; d.q("#dpq").focus({ preventScroll: true });
+  },
+  pdrop: (d, t) => { d.data.pdel.push(t.dataset.p); d.paint(); }
+};
+
 /* ---------- Quellen bearbeiten ---------- */
 const MULTI = new Set(["TITL", "AUTH", "PUBL", "DETA", "TEXT"]);
 function editSrc(id) {
@@ -3460,12 +3555,17 @@ function editSrc(id) {
   const w = {};
   SRC_FIELDS.forEach(([tag]) => { w[tag] = GED.unesc(GED.kval(rec, tag)); });
   openDlg({
-    title: "Quelle bearbeiten", wide: true, data: { w },
+    title: "Quelle bearbeiten", wide: true, data: { w, padd: [], pdel: [], pq: "" },
     body: (d) => `<p class="hint" style="margin-top:0">Kennung ${E(id)}. Medien (Bilddateien) und weitere Felder bleiben unverändert erhalten.</p>` + (srcFileList(id).length || srcLinks(id).length ? `<div class="srcfiles"><span class="hint">Dateien und Links:</span> ${srcFilesHtml(id)}</div>` : "") + SRC_FIELDS.map(([tag, label]) =>
-      `<label class="fld"><span>${E(label)}</span>${MULTI.has(tag) ? `<textarea data-w="${tag}" style="min-height:${tag === "TEXT" ? 120 : 52}px">${E(d.data.w[tag])}</textarea>` : `<input data-w="${tag}" value="${E(d.data.w[tag])}">`}</label>`).join(""),
+      `<label class="fld"><span>${E(label)}</span>${MULTI.has(tag) ? `<textarea data-w="${tag}" style="min-height:${tag === "TEXT" ? 120 : 52}px">${E(d.data.w[tag])}</textarea>` : `<input data-w="${tag}" value="${E(d.data.w[tag])}">`}</label>${tag === "TITL" ? srcPickDlg(d, id) : ""}`).join(""),
     buttons: () => [{ id: "raw", label: "GEDCOM-Text" }, { id: "cancel", label: "Abbrechen" }, { id: "save", label: "Speichern", cls: "pri" }],
-    onInput: dlgInput,
+    onInput: (d, e) => {
+      if (e.target.id !== "dpq") return dlgInput(d, e);
+      d.data.pq = e.target.value;
+      const b = d.q("#dpres"); b.hidden = !d.data.pq.trim(); b.innerHTML = srcPickRows(d.data.pq, srcPersons(id), d.data.padd, d.data.pdel, 'data-d="ppick"'); b.scrollTop = 0;
+    },
     on: {
+      ...srcPickOn,
       cancel: (d) => d.close(),
       raw: (d) => { d.close(); rawEdit(id); },
       save: (d) => {
@@ -3479,7 +3579,9 @@ function editSrc(id) {
               else if (k) k.val = GED.esc(v);
               else { const at = rec.kids.findIndex(x => ["OBJE", "NOTE", "CHAN"].includes(x.tag)); const n = { tag, val: GED.esc(v), kids: [] }; if (at < 0) rec.kids.push(n); else rec.kids.splice(at, 0, n); }
             }
+            srcLinkPersons(tx, id, d.data.padd, d.data.pdel);
           });
+          srcLinkSync(id, d.data.padd, d.data.pdel);
         } catch (err) { alert("Speichern nicht möglich: " + err.message); return; }
         d.close(); afterEdit("Quelle gespeichert");
       }
@@ -8788,6 +8890,7 @@ function openHelp() {
         <div style="margin-top:8px"><button class="btn pri" data-d="mf">Medienordner wählen</button> <button class="btn" data-d="loc">Lokale Dateien und Sicherung</button> ${driveOn() ? "" : `<button class="btn" data-d="don">Google Drive einschalten</button>`}</div></div>`;
       h += sec("Medienordner einbinden (Fotos und Dokumente)", `<p style="margin-top:0">Am schnellsten: Menü Datei öffnen, „Medienordner wählen“. Dort wählst du den obersten Ordner mit deinen Fotos, zum Beispiel den Reunion-Bilderordner. Die Unterordner werden mitgelesen. Die Dateien werden nicht kopiert und nicht hochgeladen, sie werden bei Bedarf aus dem Ordner gelesen. Das Tool findet ein Bild über den Dateinamen und bei gleichen Namen über die Unterordner.</p>
         <p><b>Original öffnen:</b> Ein Klick auf eine Datei zeigt die Vorschau. Das Originaldokument öffnest du mit „Original öffnen“ unter der Datei, mit dem Pfeil ↗ neben dem Dateinamen einer Quelle oder über die rechte Maustaste. Im Linux-Programm startet das Standardprogramm des Rechners mit der echten Datei; in den Einstellungen legst du für jede Datei-Endung ein anderes fest. Im Browser erscheint sie in einem neuen Tab, Word-, ODT- und TIFF-Dateien werden heruntergeladen.</p>
+        <p><b>Quelle mit weiteren Personen verknüpfen:</b> In der Ansicht Quellen steht unter den Dateien das Feld „Weitere Personen verknüpfen“. Namen eintippen und die Personen nacheinander anklicken. Dasselbe Feld gibt es im Fenster „Quelle bearbeiten“, dort gilt die Auswahl mit „Speichern“. Das × löst eine Verknüpfung wieder.</p>
         <p><b>Links zu Quellen:</b> Steht in einer Quelle eine Internetadresse (in einem Feld oder in der Notiz), ist sie anklickbar. Überall, wo die Quelle genannt wird, erscheint daneben der Knopf 🔗 mit dem Namen der Seite.</p>
         <p>Mit Chrome oder Edge am Rechner (und im Linux-Programm) bleibt der Ordner gemerkt. Nach einem Neustart fragt der Browser einmal erneut nach Erlaubnis: Menü Datei, „Medienordner freigeben“. Mit Firefox, Safari oder auf dem iPad wird der Ordner nur für die laufende Sitzung gelesen und muss nach dem Neuladen der Seite erneut gewählt werden. Dort kann das Tool auch keine Dateien in den Medienordner kopieren: Lege neue Fotos selbst in den Ordner und lies ihn neu ein (Menü Datei, Lokale Dateien und Sicherung, Neu einlesen).</p>
         <p>Alben, Koordinaten und Ortsbilder werden im Browser und, wenn der Ordner beschreibbar ist, als Datei stammbaum-zusatz.json im ersten Medienordner abgelegt.</p>`, true);

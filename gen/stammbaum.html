@@ -2140,11 +2140,49 @@ function evHtml(ev, ctx, surnames) {
   return `<div class="ev${low}"><span class="k">${E(ev.label)}</span><span class="v">${txt}${marks}${nh}</span></div>`;
 }
 
-const EV_GROUP = { BIRT: 0, CHR: 1, BAPM: 1, DEAT: 2, BURI: 3, CREM: 3, OCCU: 4, BERUF: 4, EDUC: 5, RESI: 6, RELI: 7 };
-function sortedEvents(evs) {
-  return evs.map((e, i) => ({ e, i, g: EV_GROUP[e.tag] != null ? EV_GROUP[e.tag] : 8 }))
-    .sort((a, b) => a.g - b.g || ((a.e.date.key || 0) - (b.e.date.key || 0)) || a.i - b.i).map(x => x.e);
+/* ---------- Lebensereignisse chronologisch ordnen ----------
+   Gilt nur für die Anzeige, die Reihenfolge in der GEDCOM-Datei bleibt (dort bedeutet der erste Eintrag einer Art „bevorzugt“).
+   Genaue Daten gelten streng. Ungenaue (nur Jahr, um, vor, nach, zwischen) werden innerhalb ihres Spielraums so gelegt,
+   dass der Lebenslauf stimmt: Geburt, Taufe, Leben, Tod, Bestattung. Ereignisse ohne Datum kommen an die passende Stelle. */
+const CH_INDI = { BIRT: 0, CHR: 1, BAPM: 1, DEAT: 3, _CAUS: 4, BURI: 4, CREM: 4, PROB: 5 };
+const CH_FAM = { ENGA: 0, MARB: 1, MARL: 1, MARC: 1, MARS: 1, MARR: 2, UMAR: 2, _MARRIAGEREL: 3, DIVF: 5, DIV: 6, ANUL: 6 };
+const CH_MISC = new Set(["IDNO", "SSN", "NCHI", "NMR", "DSCR", "NATI", "CAST", "TITL", "FACT", "_BIOGRAPHICAL", "_ANECDOTE", "_WITNESSESWERE", "_ROLEASWITNESS"]);
+const CH_UND = ["ADOP", "BLES", "FCOM", "CONF", "BARM", "BASM", "EDUC", "GRAD", "OCCU", "BERUF", "RESI", "RELI"];   // Reihenfolge ohne Datum
+function chronoRange(raw) {              // { lo, hi, n }: frühester und spätester Tag, n = übliche Einordnung; null = kein Datum
+  let t = (raw || "").toUpperCase();
+  if (/@#D(FRENCH|HEBREW)|\bB\.?C\b/.test(t)) return null;
+  t = normDate(t.replace(/@#D[^@]*@/g, "").trim()).replace(/\b(\d{1,2})\.\s*(\d{1,2})\.\s*(\d{3,4})\b/g, (m, d, mo, y) => +mo >= 1 && +mo <= 12 ? (+d) + " " + MONTHS[+mo - 1] + " " + y : m);
+  const ds = [], re = /(?:(?:\b(\d{1,2})\s+)?\b(JAN|FEB|MAR|APR|MAY|JUN|JUL|AUG|SEP|OCT|NOV|DEC)\s+)?\b(\d{3,4})\b/g;
+  for (let m; (m = re.exec(t)) && ds.length < 2;) {
+    const y = +m[3] * 10000, mo = m[2] ? (MONTHS.indexOf(m[2]) + 1) * 100 : 0, d = m[1] && mo ? +m[1] : 0;
+    ds.push({ lo: y + mo + d, hi: y + (mo || 1200) + (d || 31) });
+  }
+  if (!ds.length) return null;
+  const a = ds[0], b = ds[1], Y = 10000;
+  if (b) return /^(BET|ZWISCHEN)\b/.test(t) ? { lo: a.lo, hi: Math.max(a.hi, b.hi), n: a.lo } : { lo: a.lo, hi: a.hi, n: a.lo };   // Zeitraum: der Beginn zählt
+  if (/^(BEF|VOR|TO|BIS)\b/.test(t)) return { lo: a.lo - 100 * Y, hi: a.lo - 0.5, n: a.lo - 0.5 };
+  if (/^(AFT|NACH)\b/.test(t)) return { lo: a.hi + 0.5, hi: a.hi + 100 * Y, n: a.hi + 0.5 };
+  if (/^(ABT|EST|CAL|CIR|CA|UM|ETWA|UNGEFÄHR|VERMUTLICH)(?![A-ZÄÖÜ])/.test(t)) return { lo: a.lo - 5 * Y, hi: a.hi + 5 * Y, n: a.lo };
+  return { lo: a.lo, hi: a.hi, n: a.lo };
 }
+function chronoSort(list, tagOf, rawOf, fam) {
+  const T = fam ? CH_FAM : CH_INDI, mid = fam ? 4 : 2;
+  const all = list.map((e, i) => {
+    const tag = tagOf(e), r = chronoRange(rawOf(e)), u = CH_UND.indexOf(tag);
+    return { e, i, r, k: r ? r.n : null, u: u < 0 ? 99 : u, s: T[tag] != null ? T[tag] : !r && CH_MISC.has(tag) ? 9 : mid };
+  });
+  const dated = all.filter(x => x.r), und = all.filter(x => !x.r);
+  const cap = (x) => { let c = x.r.hi; for (const y of dated) if (y.s > x.s && y.k >= x.r.lo && y.k < c) c = y.k; return c; };
+  for (const x of dated.slice().sort((a, b) => b.s - a.s)) x.k = Math.min(x.k, cap(x));                 // nicht nach dem, was später kommen muss
+  for (const x of dated.slice().sort((a, b) => a.s - b.s)) { const c = cap(x); for (const y of dated) if (y.s < x.s && y.k <= c && y.k > x.k) x.k = y.k; }   // nicht vor dem, was früher war
+  const out = dated.sort((a, b) => a.k - b.k || a.s - b.s || a.i - b.i);
+  for (const x of und.sort((a, b) => a.s - b.s || a.u - b.u || a.i - b.i)) {
+    const at = out.findIndex(y => y.s > x.s);
+    if (at < 0) out.push(x); else out.splice(at, 0, x);
+  }
+  return out.map(x => x.e);
+}
+const sortedEvents = (evs, fam) => chronoSort(evs, e => e.tag, e => e.date.raw, fam);
 
 /* ---------- Navigation ---------- */
 function setFamFor(pid, wantFam) {
@@ -2301,7 +2339,7 @@ function renderCard() {
   if (f) {
     h += extHtml(f, S.pid) + `<div class="couple">${personBlock(f.husb, f.id, ctx, "HUSB")}${personBlock(f.wife, f.id, ctx, "WIFE")}</div>`;
     const surn = [f.husb ? GED.personInfo(db, f.husb).name.surn : "", f.wife ? GED.personInfo(db, f.wife).name.surn : ""];
-    const evs = f.events;
+    const evs = sortedEvents(f.events, true);
     h += `<div class="band"><span class="ring" title="Ehe">⚭</span>`;
     if (!evs.length) h += `<span class="hint">Keine Angaben zur Ehe</span>`;
     for (const e of evs) h += evHtml(e, ctx, surn);
@@ -2614,7 +2652,7 @@ function srcFilesOnly(sid, compact) {
 const shortFile = (n) => n.length > 26 ? n.slice(0, 20) + "…" + n.slice(-5) : n;
 
 /* ---- Programmstand und Prüfung auf eine neuere Fassung (gegen veraltete Zwischenspeicher) ---- */
-const BUILD = "30.12.2026 23:10"; /* BUILD_ID=30.12.2026 23:10 */
+const BUILD = "30.12.2026 23:30"; /* BUILD_ID=30.12.2026 23:30 */
 async function checkFresh() {
   if (!/^https?:$/.test(location.protocol)) return false;
   try {
@@ -3197,7 +3235,7 @@ function editPerson(id, sect, host) {
   const nameNode = GED.kid(rec, "NAME");
   const w = {
     given: p.name.given, surn: p.name.surn, nsfx: p.name.nsfx, npfx: p.name.npfx, nick: p.name.nick, sex: p.sex,
-    evs: evModel(rec, GED.INDI_EVENTS), notes: noteModel(rec),
+    evs: chronoSort(evModel(rec, GED.INDI_EVENTS), e => e.tag, e => e.date), notes: noteModel(rec),
     srcs: GED.kidsOf(rec, "SOUR").filter(k => GED.isPtr(k.val)).map(k => k.val),
     media: GED.kidsOf(rec, "OBJE").map(n => ({ node: n, file: GED.kval(n, "FILE") || "", title: GED.unesc(GED.kval(n, "TITL") || ""), prim: /^y/i.test(GED.kval(n, "_PRIM") || ""), del: false, dirty: false }))
   };
@@ -3273,7 +3311,7 @@ function editFam(id) {
   ensurePlaceList();
   const w = {
     husb: f.husb, wife: f.wife, children: f.children.slice(),
-    evs: evModel(rec, GED.FAM_EVENTS), notes: noteModel(rec),
+    evs: chronoSort(evModel(rec, GED.FAM_EVENTS), e => e.tag, e => e.date, true), notes: noteModel(rec),
     srcs: GED.kidsOf(rec, "SOUR").filter(k => GED.isPtr(k.val)).map(k => k.val)
   };
   const BEFORE = ["CHIL", "CHAN"];
@@ -4280,14 +4318,14 @@ function abExtract(db, ids) {
     if (!p) continue;
     if (hide(id)) { lines.push(`[${id.replace(/@/g, "")}] lebende Person, Angaben bewusst ausgelassen`, ""); continue; }
     lines.push(`[${id.replace(/@/g, "")}] ${GED.displayName(p.rec)}${p.sex === "M" ? ", männlich" : p.sex === "F" ? ", weiblich" : ""}`);
-    for (const e of p.events) { const l = evLine(e); if (l) lines.push("  " + l); }
+    for (const e of sortedEvents(p.events)) { const l = evLine(e); if (l) lines.push("  " + l); }
     const par = GED.parentsOf(db, id);
     if (par) lines.push("  Eltern: " + [par.father, par.mother].filter(Boolean).map(nm).join(" und "));
     for (const f of p.fams) {
       const fi = GED.famInfo(db, f);
       const sp = GED.spouseIn(db, f, id);
       let s = "  Ehe/Partnerschaft" + (sp ? " mit " + nm(sp) : "");
-      const parts = fi.events.map(evLine).filter(Boolean);
+      const parts = sortedEvents(fi.events, true).map(evLine).filter(Boolean);
       if (parts.length) s += "; " + parts.join("; ");
       if (fi.children.length) s += "; Kinder: " + fi.children.map(c => { const cp = GED.personInfo(db, c); const y = cp.birt && cp.birt.date.y; return nm(c) + (!hide(c) && y ? " (* " + y + ")" : ""); }).join(", ");
       lines.push(s);
@@ -4630,7 +4668,7 @@ function cpDetailHtml() {
 function cpFieldsOnly(b) {
   const B = GED.personInfo(CMP.db, b);
   const li = [];
-  for (const e of B.events) { const bits = [GED.formatDate(e.date.raw), e.place, e.val && e.val !== "Y" ? e.val : ""].filter(Boolean); if (bits.length) li.push(`<li>${E(e.label)}: ${E(bits.join(", "))}</li>`); }
+  for (const e of sortedEvents(B.events)) { const bits = [GED.formatDate(e.date.raw), e.place, e.val && e.val !== "Y" ? e.val : ""].filter(Boolean); if (bits.length) li.push(`<li>${E(e.label)}: ${E(bits.join(", "))}</li>`); }
   return `<ul class="cites">${li.join("")}</ul>`;
 }
 
@@ -5216,7 +5254,7 @@ R.fam = (ids, title) => {
     for (const f of p.fams) {
       const fi = GED.famInfo(db, f), sp = GED.spouseIn(db, f, id);
       let line = `\\textbf{Ehe${sp ? " mit " + tx(nm(sp)) : ""}}${sp && lifeTxt(sp) ? " (" + lifeTxt(sp) + ")" : ""}`;
-      const ev = fi.events.map(e => { const ph = evPhrase(e); return ph ? tx(e.label) + ": " + ph + cite(ctx, e.sources) : ""; }).filter(Boolean);
+      const ev = sortedEvents(fi.events, true).map(e => { const ph = evPhrase(e); return ph ? tx(e.label) + ": " + ph + cite(ctx, e.sources) : ""; }).filter(Boolean);
       if (ev.length) line += ". " + ev.join("; ");
       h += line + "\n";
       if (fi.children.length) {
@@ -5263,8 +5301,8 @@ R.bio = (ids) => {
     }
     const c = ev(["CHR", "BAPM"]);
     if (c) { const s = sentence(c); if (s) S_.push(`Getauft wurde ${he} ${s}.`); }
-    for (const e of p.events.filter(e => ["OCCU", "BERUF"].includes(e.tag))) { const v = (e.val || "").trim().replace(/\s*\n\s*/g, " "); if (v && v !== "Y") S_.push(`Als Beruf ist ${tx(v)}${e.date.raw ? " (" + tx(longDate(e.date.raw)) + ")" : ""} angegeben${cite(ctx, e.sources)}.`); }
-    const res = p.events.filter(e => e.tag === "RESI" && (e.place || "").trim());
+    for (const e of sortedEvents(p.events.filter(e => ["OCCU", "BERUF"].includes(e.tag)))) { const v = (e.val || "").trim().replace(/\s*\n\s*/g, " "); if (v && v !== "Y") S_.push(`Als Beruf ist ${tx(v)}${e.date.raw ? " (" + tx(longDate(e.date.raw)) + ")" : ""} angegeben${cite(ctx, e.sources)}.`); }
+    const res = sortedEvents(p.events.filter(e => e.tag === "RESI" && (e.place || "").trim()));
     if (res.length) S_.push(`Als Wohnorte sind überliefert: ${res.map(e => tx(placeTxt(e.place)) + (e.date.raw ? " (" + tx(longDate(e.date.raw)) + ")" : "") + cite(ctx, e.sources)).join("; ")}.`);
     for (const e of p.events.filter(e => e.tag === "RELI" && (e.val || "").trim())) S_.push(`Religion: ${tx(e.val.trim())}.`);
     for (const f of p.fams) {
@@ -6483,7 +6521,7 @@ function lifelineSvg(rows) {
 function tTime() {
   const id = S.pid, p = pinf(id);
   const ev = timelineEvents(id, TG.timeFam);
-  const dated = ev.filter(e => e.date.y != null).sort((a, b) => a.date.y - b.date.y || (a.tag === "BIRT" ? -1 : b.tag === "BIRT" ? 1 : 0) || a.date.key - b.date.key);
+  const dated = chronoSort(ev.filter(e => e.date.y != null), e => e.kind === "own" ? e.tag : "", e => e.date.raw);
   const undated = ev.filter(e => e.date.y == null && e.kind === "own" && (e.val || e.place));
   let h = tHead("Zeitleiste: " + pname(id), `${lifeHtml(S.db, id)} · wähle links eine andere Person`) + `<div class="tbar"><label class="chk"><input type="checkbox" id="t_tfam"${TG.timeFam ? " checked" : ""}> Ereignisse der Familie einbeziehen (Eltern, Geschwister, Ehepartner, Kinder)</label></div>`;
   const rows = lifelines(id);
@@ -10184,7 +10222,7 @@ function mdSheets(tx, r) {
     const f = GED.famInfo(db, fid); if (!f) continue;
     [f.husb, f.wife, ...f.children].forEach(x => x && shown.add(x));
     let h = `<div class="card mdcard"><div class="couple">${person(f.husb, fid, "HUSB")}${person(f.wife, fid, "WIFE")}</div><div class="band"><span class="ring" title="Ehe">⚭</span>`;
-    const evs = f.events.map(e => [e.label, evTxt(e)]).filter(x => x[1]);
+    const evs = sortedEvents(f.events, true).map(e => [e.label, evTxt(e)]).filter(x => x[1]);
     h += evs.length ? evs.map(([l, t]) => `<span class="v"><b>${E(l)}</b> ${E(t)}</span>`).join(" ") : `<span class="hint">Keine Angaben zur Ehe</span>`;
     const fq = srcCollect(db, f.rec, []); if (fq.length) h += ` <span class="v"><b>Quellen</b> ${fq.map(s => E(srcTitleIn(db, s))).join("; ")}</span>`;
     h += `</div><div class="panel"><h4>Kinder</h4>`;
@@ -12573,8 +12611,8 @@ function mgRich(id, other) {
 }
 function mgMore(id) {
   const db = S.db, p = GED.personInfo(db, id), r = p.rec;
-  const vals = (tag) => p.events.filter(e => e.tag === tag).map(e => [e.val, e.date.text, e.place].filter(Boolean).join(", ")).filter(Boolean);
-  const other = p.events.filter(e => !["BIRT", "CHR", "BAPM", "DEAT", "BURI", "CREM", "OCCU", "RESI", "RELI"].includes(e.tag)).map(e => e.label + (e.date.text || e.place || e.val ? ": " + [e.val, e.date.text, e.place].filter(Boolean).join(", ") : ""));
+  const vals = (tag) => sortedEvents(p.events.filter(e => e.tag === tag)).map(e => [e.val, e.date.text, e.place].filter(Boolean).join(", ")).filter(Boolean);
+  const other = sortedEvents(p.events.filter(e => !["BIRT", "CHR", "BAPM", "DEAT", "BURI", "CREM", "OCCU", "RESI", "RELI"].includes(e.tag))).map(e => e.label + (e.date.text || e.place || e.val ? ": " + [e.val, e.date.text, e.place].filter(Boolean).join(", ") : ""));
   const notes = GED.kidsOf(r, "NOTE").map(n => GED.noteText(db, n).replace(/\s+/g, " ").trim()).filter(Boolean);
   const srcs = srcCollect(db, r, []).map(s => srcTitleIn(db, s));
   const chan = GED.kid(r, "CHAN"), cd = chan ? GED.kval(chan, "DATE") : "";
@@ -12964,6 +13002,11 @@ ACT.newTree = () => {
 
 /* ---- Person in zwei Personen trennen (Gegenstück zum Verschmelzen) ---- */
 /* Jede Angabe, jede Ehe, jede Elternfamilie und jede Patenschaft wird einzeln Person A (bleibt) oder Person B (neu) zugeordnet. */
+/* Ereigniszeilen einer Auswahlliste chronologisch stellen, alle anderen Zeilen behalten ihren Platz */
+function chronoItems(items, labels, fam) {
+  const isEv = (x) => !!labels[x.node.tag], evs = chronoSort(items.filter(isEv), x => x.node.tag, x => GED.kval(x.node, "DATE"), fam);
+  items.forEach((x, i) => { if (isEv(x)) items[i] = evs.shift(); });
+}
 function spItems(db, id) {
   const A = db.get(id); if (!A) return [];
   const nm = (x) => { const r = x && db.get(x); return r ? GED.displayName(r) : "unbekannt"; };
@@ -12987,6 +13030,7 @@ function spItems(db, id) {
     if (n.tag === "EVEN" && /abweichende Angabe/.test(GED.kval(n, "TYPE") || "")) def = "B";
     out.push({ key: "k" + i, i, node: n, label, text, both, def, kind });
   });
+  chronoItems(out, GED.INDI_EVENTS);
   // Patenschaften und andere Verknüpfungen, die andere Personen auf diese Person gesetzt haben
   for (const r of db.ofTag("INDI")) {
     if (r === A) continue;
@@ -13117,6 +13161,7 @@ function cpItems(db, fid) {
     fam.push({ key: "f" + i, i, node: n, label, text, both: true, def, kind: "fact" });
   });
   kids.sort((a, b) => (a.y || 9999) - (b.y || 9999));
+  chronoItems(fam, GED.FAM_EVENTS, true);
   const part = (pid, pre) => pid ? spItems(db, pid).filter(x => !(x.kind === "fams" && x.node && x.node.val === fid)).map(x => Object.assign({}, x, { key: pre + x.key, okey: x.key })) : [];
   return { fi, fam, kids, h: part(fi.husb, "h"), w: part(fi.wife, "w") };
 }

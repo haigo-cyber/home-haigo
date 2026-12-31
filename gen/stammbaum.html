@@ -2675,7 +2675,7 @@ function srcFilesOnly(sid, compact) {
 const shortFile = (n) => n.length > 26 ? n.slice(0, 20) + "…" + n.slice(-5) : n;
 
 /* ---- Programmstand und Prüfung auf eine neuere Fassung (gegen veraltete Zwischenspeicher) ---- */
-const BUILD = "01.01.2027 00:40"; /* BUILD_ID=01.01.2027 00:40 */
+const BUILD = "01.01.2027 01:20"; /* BUILD_ID=01.01.2027 01:20 */
 async function checkFresh() {
   if (!/^https?:$/.test(location.protocol)) return false;
   try {
@@ -8600,6 +8600,8 @@ document.addEventListener("drop", async (e) => {
   if (!(e.dataTransfer && e.dataTransfer.files.length)) return;
   e.preventDefault();
   if (S.viewer) return;
+  const mds = [...e.dataTransfer.files].filter(f => MD_FILE.test(f.name));
+  if (mds.length) { await mdLoadFiles(mds); return; }
   const it = e.dataTransfer.items && e.dataTransfer.items[0];
   if (FS.ok && it && it.getAsFileSystemHandle) {
     try { const h = await it.getAsFileSystemHandle(); if (h && h.kind === "file") { await loadFromHandle(h); return; } } catch (err) {}
@@ -9076,6 +9078,7 @@ function menuGroups() {
       c(r ? "Wiederholen: " + db.redoStack[r - 1].label : "Wiederholen", press("btnRedo"), { keys: "Strg+Umschalt+Z", dis: !r }),
       { h: "Mehrere Personen auf einmal" },
       m("md", "Familienzweige per Markdown anlegen …", "neue personen import liste", 1),
+      c("Markdown-Datei importieren …", () => ACT.mdFile(), { dis: S.viewer, kw: "md import verkartung familienbuch laden" }),
       m("mde", "Daten per Markdown ergänzen oder löschen …", "bearbeiten ändern", 1),
       { h: "Quellen und Orte" },
       m("msrc", "Zwei Quellen verschmelzen …", "quellen dubletten zusammenführen doppelt", 1),
@@ -9764,7 +9767,7 @@ function mdName(s, inherit) {
   }
   return { given, surn, inh };
 }
-const MD_ATTR = { beruf: "OCCU", berufe: "OCCU", wohnort: "RESI", wohnt: "RESI", religion: "RELI", konfession: "RELI", quelle: "SOUR", quellen: "SOUR", notiz: "NOTE", anmerkung: "NOTE", heirat: "MARR", hochzeit: "MARR", geburt: "BIRT", taufe: "CHR", tod: "DEAT", gestorben: "DEAT", bestattung: "BURI", beerdigung: "BURI", geschlecht: "SEX", sex: "SEX", pate: "GODP", taufpate: "GODP", patin: "GODF", taufpatin: "GODF" };
+const MD_ATTR = { beruf: "OCCU", berufe: "OCCU", wohnort: "RESI", wohnt: "RESI", religion: "RELI", konfession: "RELI", quelle: "SOUR", quellen: "SOUR", notiz: "NOTE", anmerkung: "NOTE", heirat: "MARR", hochzeit: "MARR", geburt: "BIRT", taufe: "CHR", tod: "DEAT", gestorben: "DEAT", bestattung: "BURI", beerdigung: "BURI", geschlecht: "SEX", sex: "SEX", pate: "GODP", taufpate: "GODP", patin: "GODF", taufpatin: "GODF", taufzeuge: "GODU", fundstelle: "PAGE", kennung: "KENN" };
 const MD_SYM_D = "†✝✞✟✠♰♱‡";
 const MD_MARK = { "✝": "DEAT", "✞": "DEAT", "✟": "DEAT", "✠": "DEAT", "♰": "DEAT", "♱": "DEAT", "‡": "DEAT", "verst.": "DEAT", "starb": "DEAT", "verstorben": "DEAT", "begraben": "BURI", "bestattet": "BURI", "*": "BIRT", "geb.": "BIRT", "geboren": "BIRT", "~": "CHR", "get.": "CHR", "getauft": "CHR", "†": "DEAT", "+": "DEAT", "gest.": "DEAT", "gestorben": "DEAT", "⚰": "BURI", "begr.": "BURI", "beerdigt": "BURI" };
 /* eine Zeile (ohne Aufzählungszeichen) zerlegen */
@@ -9772,7 +9775,7 @@ function mdParseLine(body, ctx) {
   let partner = false, m;
   if ((m = /^(⚭|∞|oo|&|verh\.?|verheiratet mit|Partner(?:in)?:|Ehepartner(?:in)?:|Ehefrau:|Ehemann:)(\s+|$)/i.exec(body))) { partner = true; body = body.slice(m[0].length); }
   const segs = body.split(";"), main = segs.shift().trim();
-  const P = { given: "", surn: "", sex: "", ref: "", ev: {}, occ: [], resi: [], reli: [], notes: [], srcs: [], godp: [], inh: false }, marr = {}, warn = [];
+  const P = { given: "", surn: "", sex: "", ref: "", ev: {}, occ: [], resi: [], reli: [], notes: [], srcs: [], pages: [], kenn: "", godp: [], inh: false }, marr = {}, warn = [];
   let work = main;
   if ((m = /@[A-Za-z0-9_]+@/.exec(work))) { P.ref = m[0]; work = work.replace(m[0], " "); }
   work = work.replace(/[♂]|\((?:m|männlich)\)|\[(?:m|männlich)\]/gi, () => { P.sex = "M"; return " "; }).replace(/[♀]|\((?:w|f|weiblich)\)|\[(?:w|f|weiblich)\]/gi, () => { P.sex = "F"; return " "; });
@@ -9810,7 +9813,9 @@ function mdParseLine(body, ctx) {
     if (key === "OCCU") addTo(P.occ, val); else if (key === "RESI") addTo(P.resi, val); else if (key === "RELI") addTo(P.reli, val); else if (key === "SOUR") addTo(P.srcs, val); else if (key === "NOTE") addTo(P.notes, val);
     else if (key === "SEX") P.sex = /^(m|männlich)/i.test(val) ? "M" : /^(w|f|weiblich)/i.test(val) ? "F" : P.sex;
     else if (key === "MARR") { const d = mdDate(val); marr.date = d.ged; marr.place = d.rest; }
-    else if (key === "GODP" || key === "GODF") { if (val) P.godp.push({ text: val, sex: key === "GODF" ? "F" : "M" }); }
+    else if (key === "GODP" || key === "GODF" || key === "GODU") { if (val) P.godp.push({ text: val, sex: key === "GODF" ? "F" : key === "GODU" ? "" : "M" }); }
+    else if (key === "PAGE") { if (val) addTo(P.pages, val); }
+    else if (key === "KENN") P.kenn = val;
     else { const d = mdDate(val); P.ev[key] = { date: d.ged, place: d.rest }; }
   }
   const nm = mdName(P.name, ctx && ctx.inherit); P.given = nm.given; P.surn = nm.surn; P.inh = nm.inh;
@@ -9941,7 +9946,7 @@ function mdConflicts(n, base) {
   return out;
 }
 function mdPlan(text, choice, take) {
-  const { roots, warns } = mdParse(text), rows = [], seen = []; let nNew = 0, nOld = 0, nSame = 0, nUpd = 0, nFam = 0, key = 0;
+  const { roots, warns } = mdParse(text), rows = [], seen = new Map(), kenn = new Map(); let nNew = 0, nOld = 0, nSame = 0, nUpd = 0, nFam = 0, key = 0;
   const setUp = (n, up, ri) => { n.up = up; n.ri = ri; (n.godps || []).forEach(g => setUp(g, n, ri)); n.partners.forEach(p => setUp(p, n, ri)); n.kids.forEach(c => setUp(c, n, ri)); };
   roots.forEach((r, i) => setUp(r, null, i));
   mdWalk(roots, (n, depth, role) => {
@@ -9949,13 +9954,16 @@ function mdPlan(text, choice, take) {
     let sel = choice[n.key];
     n.cands = mdCands(n.P);
     const chain = new Set(); for (let u = n.up; u; u = u.up) chain.add(u);
-    n.tcands = n.P.ref ? [] : seen.filter(m => !chain.has(m)).map(m => ({ m, score: mdTextScore(n.P, m.P) })).filter(x => x.score >= 3).sort((a, b) => b.score - a.score).slice(0, 3);
+    n.tcands = n.P.ref ? [] : (seen.get(mdFold(n.P.surn)) || []).filter(m => !chain.has(m)).map(m => ({ m, score: mdTextScore(n.P, m.P) })).filter(x => x.score >= 3).sort((a, b) => b.score - a.score).slice(0, 3);
+    if (n.P.kenn && !n.P.ref) {   // gleiche Kennung im Text heißt: dieselbe Person
+      const m = kenn.get(n.P.kenn); if (!m) kenn.set(n.P.kenn, n); else if (!chain.has(m)) n.tcands = [{ m, score: 99 }].concat(n.tcands.filter(t => t.m !== m));
+    }
     if (n.P.ref) { sel = n.P.ref; n.exist0 = S.db.get(n.P.ref) && S.db.get(n.P.ref).tag === "INDI" ? n.P.ref : null; if (!n.exist0) warns.push("Zeile " + n.ln + ": " + n.P.ref + " gibt es nicht in der Datei"); }
     else {
       if (sel && /^same:/.test(sel) && !n.tcands.some(t => "same:" + t.m.key === sel)) sel = undefined;
       if (sel === undefined) {
         const b = n.cands[0], t = n.tcands[0];
-        sel = b && b.score >= 7 ? b.id : t && t.score >= 7 ? "same:" + t.m.key : "new";
+        sel = t && t.score >= 99 ? "same:" + t.m.key : b && b.score >= 7 ? b.id : t && t.score >= 7 ? "same:" + t.m.key : "new";
         n.auto = sel !== "new";
       }
       n.exist0 = sel !== "new" && !/^same:/.test(sel) ? sel : null;
@@ -9969,7 +9977,7 @@ function mdPlan(text, choice, take) {
     n.opts = {}; n.conf.forEach(c => { c.sel = choice["c" + n.key + c.k] === "drop" ? "drop" : "keep"; n.opts[c.k] = c.sel; });
     if (n.same) nSame++; else if (n.exist) { nOld++; if (n.merge) nUpd++; } else nNew++;
     if (role === "partner") nFam++;
-    seen.push(n);
+    { const k = mdFold(n.P.surn), l = seen.get(k); if (l) l.push(n); else seen.set(k, [n]); }
     rows.push({ n, depth, role });
   });
   mdWalk(roots, (n) => { if (n.kids.length && n.kind !== "partner") nFam++; });
@@ -10009,7 +10017,7 @@ function mdRowHtml(plan, dry, x) {
     const lab = role === "godparent" ? `<span class="hint">${n.P.sex === "F" ? "Patin" : "Pate"}:</span> ` : role === "partner" ? "⚭ " + (n.marr.date || n.marr.place ? `<span class="hint">(${E(mdD(n.marr))})</span> ` : "") : role === "child" ? "↳ " : "";
     const rv = dry && dry.rel && dry.rel.get(n.key), rel = rv ? " " + mdRelChip(rv.rel, rv.was) : "";
     const conf = n.conf.length ? `<div class="mdconf" style="margin-left:${depth * 18 + 18}px">${n.conf.map(c => `<label>${E(c.lab)} weicht ab: <select data-k="c${n.key}${c.k}"><option value="keep"${c.sel === "keep" ? " selected" : ""}>${E(c.a)} (${n.same ? "Zeile " + n.head.ln : "Datei"})</option><option value="drop"${c.sel === "drop" ? " selected" : ""}>${E(c.b)} (Zeile ${n.ln})</option></select></label>`).join("")}<span class="hint">${n.conf.some(c => c.k === "name") ? "Der andere Name bleibt als weiterer Name erhalten. " : ""}${n.conf.some(c => c.k !== "name") ? "Die andere Angabe bleibt als abweichende Angabe erhalten." : ""}</span></div>` : "";
-    return `<div class="mdrow" style="margin-left:${depth * 18}px"><span class="mdn"><span class="hint">${n.ln}</span> ${lab}<b>${nm(n)}</b>${n.P.sex ? " " + (n.P.sex === "M" ? "♂" : "♀") : ""}${n.P.inh ? ` <span class="hint">(Nachname übernommen)</span>` : ""}</span>${rel}<span class="hint mdinfo">${E(mdEvText(n.P))}${n.P.srcs.length ? " · Quelle: " + E(n.P.srcs.join(", ")) : ""}</span>${chip}${opts}</div>${conf}`;
+    return `<div class="mdrow" style="margin-left:${depth * 18}px"><span class="mdn"><span class="hint">${n.ln}</span> ${lab}<b>${nm(n)}</b>${n.P.sex ? " " + (n.P.sex === "M" ? "♂" : "♀") : ""}${n.P.inh ? ` <span class="hint">(Nachname übernommen)</span>` : ""}</span>${rel}<span class="hint mdinfo">${E(mdEvText(n.P))}${n.P.srcs.length ? " · Quelle: " + E(n.P.srcs.join(", ") + (n.P.pages.length ? ", " + n.P.pages.join(", ") : "")) : ""}</span>${chip}${opts}</div>${conf}`;
 }
 /* Kasten „Doppelte Eltern verhindert“ mit Auswahl je Person. lines: [von, bis) für die Ansicht Familie für Familie */
 function mdParConfHtml(dry, lines) {
@@ -10036,14 +10044,15 @@ function mdBuildPerson(tx, n, allSrc) {
   const P = n.P, rec = GED.addPerson(tx, { given: P.given, surn: P.surn });
   if (P.sex) rec.kids.push({ tag: "SEX", val: P.sex, kids: [] });
   const srcs = [...P.srcs, ...(allSrc ? [allSrc] : [])].filter((v, i, a) => v && a.indexOf(v) === i).map(t => mdSource(tx, t));
-  const cite = () => srcs.map(s => ({ tag: "SOUR", val: s, kids: [] }));
+  const pg = P.pages.join("; "), srcNode = (s) => ({ tag: "SOUR", val: s, kids: pg ? [{ tag: "PAGE", val: GED.esc(pg), kids: [] }] : [] });
+  const cite = () => srcs.map(srcNode);
   const ev = (tag, e) => rec.kids.push({ tag, val: "", kids: [...(e.date ? [{ tag: "DATE", val: e.date, kids: [] }] : []), ...(e.place ? [{ tag: "PLAC", val: GED.esc(e.place), kids: [] }] : []), ...cite()] });
   for (const k of ["BIRT", "CHR", "DEAT", "BURI"]) if (P.ev[k] && (P.ev[k].date || P.ev[k].place)) ev(k, P.ev[k]);
   for (const o of P.occ) rec.kids.push({ tag: "OCCU", val: GED.esc(o), kids: cite() });
   for (const r of P.resi) rec.kids.push({ tag: "RESI", val: "", kids: [{ tag: "PLAC", val: GED.esc(r), kids: [] }, ...cite()] });
   for (const r of P.reli) rec.kids.push({ tag: "RELI", val: GED.esc(r), kids: [] });
   for (const t of P.notes) rec.kids.push({ tag: "NOTE", val: GED.esc(t), kids: [] });
-  srcs.forEach(s => rec.kids.push({ tag: "SOUR", val: s, kids: [] }));
+  srcs.forEach(s => rec.kids.push(srcNode(s)));
   return rec.xref;
 }
 /* Angaben der zu löschenden Person, die zur bleibenden passen (gleich oder nur genauer), vorab in deren Angaben einfügen.
@@ -10361,13 +10370,13 @@ function mdOpen(host) {
   let timer = 0;
   return openDlg({
     host, title: "Personen und Familien per Markdown anlegen", wide: true, noFocus: true, data: { choice: {}, plan: null, tab: "list", shIdx: 0, dry: null, dec: {}, rvi: 0 },
-    body: (d) => `<p class="hint" style="margin-top:0">Schreibe oder füge eine eingerückte Liste ein. Jede Zeile ist eine Person, eine eingerückte Zeile darunter ist ihr Kind. Mit ⚭ beginnt ein Partner, dessen Kinder wieder darunter stehen.</p>
+    body: (d) => `<p class="hint" style="margin-top:0">Lade eine Markdown-Datei oder schreibe oder füge eine eingerückte Liste ein. Auch Verkartungen aus Seifferts Familienbuch (Taufe, Heirat, Sterbefall) werden gelesen. Jede Zeile ist eine Person, eine eingerückte Zeile darunter ist ihr Kind. Mit ⚭ beginnt ein Partner, dessen Kinder wieder darunter stehen.</p>
       <textarea id="mdtx" class="mdtx" rows="10" spellcheck="false" placeholder="- Hans Müller * 12.3.1901 Köln † 5.7.1980 Bonn&#10;  - ⚭ Anna Schmidt * 1903 (1925 Köln)&#10;    - Karl * 1926"></textarea>
-      <div class="mdtools"><button class="btn sm" data-d="example">Beispiel einfügen</button><button class="btn sm" data-d="exist">Vorhandene Person einfügen …</button><label class="mdsrc">Quelle für alle neuen Personen <input id="mdsrc" type="text" placeholder="z. B. Familienbibel (optional)"></label></div>
+      <div class="mdtools"><button class="btn sm pri" data-d="file" title="Eine oder mehrere .md-Dateien laden. Du kannst sie auch mit der Maus ins Fenster ziehen.">Markdown-Datei laden …</button><button class="btn sm" data-d="example">Beispiel einfügen</button><button class="btn sm" data-d="exist">Vorhandene Person einfügen …</button><label class="mdsrc">Quelle für alle neuen Personen <input id="mdsrc" type="text" placeholder="z. B. Familienbibel (optional)"></label></div>
       <div class="mdopt"><label><input type="checkbox" id="mdtake"${lsGet("st.md.take", "1") === "1" ? " checked" : ""}> Neue Angaben aus dem Text in vorhandene Personen übernehmen (Datum, Ort, Beruf und Ähnliches, Abweichungen wählst du in der Vorschau)</label></div>
       <details class="mdhelp"><summary>Schreibweise</summary><div class="hint">
         <p>Geburt <code>*</code>, Taufe <code>~</code>, Tod <code>†</code>, Beerdigung <code>begr.</code>, danach Datum und Ort: <code>* 12.3.1901 Köln</code>. Datum als <code>12.3.1901</code>, <code>3.1901</code>, <code>1901</code>, <code>12. März 1901</code>, mit <code>um</code>, <code>vor</code>, <code>nach</code>.</p>
-        <p>Weitere Angaben nach Semikolon: <code>; Beruf: Schreiner</code>, <code>Wohnort</code>, <code>Religion</code>, <code>Quelle</code>, <code>Notiz</code>, <code>Geschlecht: w</code>, <code>Pate: Name</code> und <code>Patin: Name</code> (wird als Taufpate oder Taufpatin verknüpft, mehrere Paten als mehrere Angaben). Geschlecht geht auch mit ♂ oder ♀ oder (m) und (w).</p>
+        <p>Weitere Angaben nach Semikolon: <code>; Beruf: Schreiner</code>, <code>Wohnort</code>, <code>Religion</code>, <code>Quelle</code>, <code>Notiz</code>, <code>Geschlecht: w</code>, <code>Pate: Name</code> und <code>Patin: Name</code> (wird als Taufpate oder Taufpatin verknüpft, mehrere Paten als mehrere Angaben; <code>Taufzeuge: Name</code>, wenn das Geschlecht nicht feststeht). <code>Fundstelle: Seite 23</code> ergänzt die Quelle. Zeilen mit gleicher <code>Kennung: K1</code> meinen dieselbe Person. Geschlecht geht auch mit ♂ oder ♀ oder (m) und (w).</p>
         <p>Partner: <code>⚭ Anna Müller geb. Schmidt</code> (statt ⚭ geht auch <code>oo</code>), die Heirat in Klammern am Ende: <code>(1925 Köln)</code>. Ein Kind nur mit Vornamen bekommt den Nachnamen des Vaters.</p>
         <p>Ist das Geschlecht nicht angegeben, gilt die Person über dem ⚭ als Mann. Bei einer Tochter mit Partner schreibst du deshalb ♀ oder (w) dazu.</p>
         <p>Eine Person, die es schon gibt, trägst du mit „Vorhandene Person einfügen“ ein. Sie bekommt dann die neuen Kinder oder Partner, ihre Daten bleiben unverändert.</p>
@@ -10381,7 +10390,7 @@ function mdOpen(host) {
       const ta = d.q("#mdtx"), upd = () => {
         if (!S.db) return;
         const take = d.q("#mdtake").checked;
-        d.data.plan = mdPlan(ta.value, d.data.choice, take);
+        d.data.plan = mdPlan(vkIs(ta.value) ? "" : ta.value, d.data.choice, take);
         d.data.dry = d.data.plan.rows.length ? mdDryRun(d.data.plan, (d.q("#mdsrc").value || "").trim()) : null;
         paint();
       };
@@ -10391,7 +10400,8 @@ function mdOpen(host) {
         d.q("#mdrvn").textContent = nr ? " (" + nr + ")" : "";
         const tabOf = { tabList: "list", tabSheets: "sheets", tabRv: "rv" };
         d.el.querySelectorAll(".mdtabs [data-d]").forEach(b => { const on = tabOf[b.dataset.d] === d.data.tab; b.classList.toggle("pri", on); b.setAttribute("aria-selected", on); });
-        let h = d.data.tab === "sheets" ? (d.data.plan.rows.length ? mdSheetsHtml(d) : `<div class="hint">Noch nichts eingegeben.</div>`) : d.data.tab === "rv" ? mdReviewHtml(d) : mdPreviewHtml(d.data.plan, d.data.dry);
+        const vk = vkIs(ta.value);
+        let h = vk ? `<div class="twwarn">Das ist eine Verkartung mit Einträgen wie „## Taufe“. <button class="btn sm pri" data-d="fbconv">In Personen und Familien umwandeln …</button></div>` : d.data.tab === "sheets" ? (d.data.plan.rows.length ? mdSheetsHtml(d) : `<div class="hint">Noch nichts eingegeben.</div>`) : d.data.tab === "rv" ? mdReviewHtml(d) : mdPreviewHtml(d.data.plan, d.data.dry);
         const dw = d.data.dry ? d.data.dry.errs.concat(d.data.dry.warns || []) : [];
         if (d.data.tab === "list" && dw.length) h = `<div class="twwarn">${dw.map(E).join("<br>")}</div>` + h;
         if (d.data.tab !== "rv") h = mdParConfHtml(d.data.dry) + h;
@@ -10427,6 +10437,8 @@ function mdOpen(host) {
       rvSkip: (d) => mdRvDecide(d, "skip"),
       rvUndo: (d) => { const r = d.data.plan && d.data.plan.roots[d.data.rvi]; if (r) { delete d.data.dec[r.key]; d.rpaint(); } },
       rvGo: (d) => mdRvImport(d),
+      file: () => ACT.mdFile(),
+      fbconv: async (d) => { const ta = d.q("#mdtx"), t = await vkAsk(ta.value, ""); if (t != null) mdSetText(d, t); },
       example: (d) => { const ta = d.q("#mdtx"); ta.value = (ta.value.trim() ? ta.value.replace(/\s*$/, "\n") : "") + MD_EXAMPLE; d.data.choice = {}; d.upd(); },
       exist: (d) => pickPerson({ title: "Vorhandene Person einfügen", onPick: (id) => { const ta = d.q("#mdtx"), p = GED.personInfo(S.db, id); const s = ta.selectionStart || ta.value.length; const ins = "- " + id + " " + GED.displayName(p.rec); ta.value = ta.value.slice(0, s) + (ta.value && !/\n$/.test(ta.value.slice(0, s)) ? "\n" : "") + ins + ta.value.slice(s); d.data.choice = {}; d.upd(); ta.focus(); } }),
       go: async (d) => {
@@ -10449,6 +10461,204 @@ function mdOpen(host) {
     }
   });
 };
+
+/* ============ MARKDOWN-DATEIEN LADEN ============ */
+const MD_FILE = /\.(md|markdown|mdown)$/i;
+ACT.mdFile = () => {
+  if (!S.db) { toast("Öffne zuerst deinen Stammbaum oder lege einen neuen an."); return; }
+  if (S.viewer) return;
+  const inp = document.createElement("input");
+  inp.type = "file"; inp.multiple = true; inp.accept = ".md,.markdown,.mdown,.txt"; inp.style.display = "none";
+  inp.onchange = () => { const l = [...inp.files]; inp.remove(); if (l.length) mdLoadFiles(l); };
+  inp.oncancel = () => inp.remove();
+  document.body.appendChild(inp); inp.click();
+};
+function mdDecode(buf) {
+  let t; try { t = new TextDecoder("utf-8", { fatal: true }).decode(buf); } catch (e) { t = new TextDecoder("windows-1252").decode(buf); }
+  return t.replace(/^\uFEFF/, "").replace(/\r\n?/g, "\n").normalize("NFC");
+}
+/* Listen aus Dateien: Kopf zwischen ---, Codezäune und Fettschrift stören beim Lesen */
+const mdClean = (t) => t.replace(/^\s*---\n[\s\S]*?\n---[ \t]*(\n|$)/, "").split("\n").filter(l => !/^\s*(```|>)/.test(l)).join("\n").replace(/\*\*(\S(?:.*?\S)?)\*\*/g, "$1").replace(/^\s*\n/, "").replace(/\s+$/, "");
+function mdSetText(d, t) {
+  d.q("#mdtx").value = t; d.data.choice = {}; d.data.dec = {}; d.data.rvi = 0; d.data.shIdx = 0; d.upd();
+}
+async function mdLoadFiles(files) {
+  if (!S.db) { toast("Öffne zuerst deinen Stammbaum, dann die Markdown-Datei."); return; }
+  if (S.viewer) return;
+  const vk = [], list = [];
+  try { for (const f of files) { const t = mdDecode(await f.arrayBuffer()); if (t.trim()) (vkIs(t) ? vk : list).push({ name: f.name, t }); } }
+  catch (e) { toast("Die Datei konnte nicht gelesen werden: " + (e.message || e), 8000); return; }
+  if (!vk.length && !list.length) { toast("Die Datei ist leer."); return; }
+  const out = list.map(x => mdClean(x.t)).filter(Boolean);
+  if (vk.length) {   // jede Datei behält ihre eigene Quelle aus dem Kopf
+    const t = await vkAsk(vk.map(x => x.t), vk.map(x => x.name)); if (t == null) return;
+    out.push(t);
+  }
+  const text = out.filter(Boolean).join("\n"); if (!text) { toast("In der Datei stehen keine Einträge."); return; }
+  ACT.mdImport();
+  for (let i = 0; i < 40 && !(MDV.dlg && document.body.contains(MDV.host)); i++) await new Promise(r => setTimeout(r, 25));   // die Ansicht kann erst nach einer Rückfrage erscheinen
+  const d = MDV.dlg; if (!d || !document.body.contains(MDV.host)) return;
+  const old = d.q("#mdtx").value.trim();
+  let how = "new";
+  if (old) how = await choiceDlg({ title: "Es steht schon Text in der Markdown-Ansicht", text: "Soll der Inhalt der Datei darunter angehängt werden oder den bisherigen Text ersetzen?", choices: [{ id: "cancel", label: "Abbrechen" }, { id: "new", label: "Ersetzen", cls: "dng" }, { id: "add", label: "Anhängen", cls: "pri" }] });
+  if (!how || how === "cancel") return;
+  mdSetText(d, how === "add" ? old + "\n" + text : text);
+  const n = files.length, pl = d.data.plan;
+  toast((n === 1 ? "„" + files[0].name + "“ geladen" : n + " Dateien geladen") + ": " + (pl ? pl.rows.length : 0) + " Personenzeilen. Übernommen wird erst mit „Anlegen“.", 7000);
+}
+
+/* ---- Verkartungen aus Seifferts Familienbuch: Einträge „## Taufe“ mit „- Feld: Wert“ (dort modell.py) ----
+   vkParse liest, vkText schreibt daraus die Liste dieser Ansicht. Jeder Eintrag bleibt ein eigener Block. */
+const VK_HEAD = /^#{1,4}\s*(?:\d+[.)]\s*)?(Taufe|Heirat|Trauung|Sterbefall|Sterbeeintrag|Begräbnis|Tod)\b[\s:]*([THS][0-9x]{4}-[0-9x]{2}-[0-9x]{2}(?:-\d+)?)?/i;
+const VK_FIELDS = { T: ["Kind", "Vater", "Mutter", "Pate", "Geburt", "Taufe"], H: ["Bräutigam", "Vater Bräutigam", "Mutter Bräutigam", "Braut", "Vater Braut", "Mutter Braut", "Zeuge", "Aufgebot", "Heirat"], S: ["Verstorbener", "Ehepartner", "Vater", "Mutter", "Tod", "Begräbnis"] };
+const VK_SAME = { proklamation: "Aufgebot", "pate(n)": "Pate", patin: "Pate", paten: "Pate", zeugen: "Zeuge", verstorbene: "Verstorbener", "verstorbene person": "Verstorbener", beerdigung: "Begräbnis", ehefrau: "Ehepartner", ehemann: "Ehepartner", "täufling": "Kind" };
+const VK_DATE = new Set(["Geburt", "Taufe", "Aufgebot", "Heirat", "Tod", "Begräbnis"]);
+const VK_SEX = { Vater: "m", Mutter: "w", "Bräutigam": "m", Braut: "w", "Vater Bräutigam": "m", "Vater Braut": "m", "Mutter Bräutigam": "w", "Mutter Braut": "w" };
+const vkIs = (t) => /^#{1,4}\s*(?:\d+[.)]\s*)?(Taufe|Heirat|Trauung|Sterbefall|Sterbeeintrag|Begräbnis)\b/im.test(t) && /^\s*[-*]\s*\**(Kind|Täufling|Bräutigam|Braut|Verstorbene[r]?)\**\s*:/im.test(t);
+const vkName = (n) => { n = (n || "").trim(); return ["N", "NN", "N.N.", "N.", "[N]", "?", "-", ""].includes(n) ? "" : n; };
+function vkPerson(t, field) {
+  const parts = t.split(";").map(x => x.trim()); if (!parts[0]) return null;
+  const p = { surn: "", given: "", sex: "", geb: "", verh: "", ort: "", beruf: "", konf: "", alter: "", geburt: "", tot: false, more: [], raw: t };
+  const k = parts[0].indexOf(",");
+  if (k >= 0) { p.surn = vkName(parts[0].slice(0, k)); p.given = vkName(parts[0].slice(k + 1)); }
+  else { const w = parts[0].split(/\s+/); if (w.length > 1) { p.surn = vkName(w[w.length - 1]); p.given = w.slice(0, -1).join(" "); } else p.given = vkName(parts[0]); }
+  const key = { "geb.": "geb", "verh.": "verh", aus: "ort", "Beruf:": "beruf", "Konfession:": "konf", "Alter:": "alter", "*": "geburt" };
+  for (const x of parts.slice(1)) {
+    if (!x || x === "?") continue;
+    const m = /^(geb\.|verh\.|aus(?=\s)|Beruf:|Konfession:|Alter:|\*)\s*(.+)$/.exec(x);
+    if (x === "m" || x === "w") p.sex = x;
+    else if (x === "tot" || x === "+" || x === "†") p.tot = true;
+    else if (m && !p[key[m[1]]]) p[key[m[1]]] = m[2];
+    else p.more.push(x);
+  }
+  if (!p.sex) p.sex = VK_SEX[field] || "";
+  return p;
+}
+function vkParse(text) {
+  const head = {}, list = []; let e = null, body = text;
+  const fm = /^\s*---\n([\s\S]*?)\n---[ \t]*(\n|$)/.exec(text);
+  if (fm) { for (const l of fm[1].split("\n")) { const m = /^([^:]+):\s*(.*)$/.exec(l); if (m) head[m[1].trim().toLowerCase()] = m[2].trim(); } body = text.slice(fm[0].length); }
+  for (const raw of body.split("\n")) {
+    const z = raw.replace(/\u00a0/g, " ").trim().replace(/^[•◦▪‣·–]\s*/, "- "), hm = VK_HEAD.exec(z.replace(/\*\*/g, ""));
+    if (hm) { const w = hm[1].toLowerCase(); e = { art: w === "taufe" ? "T" : w === "heirat" || w === "trauung" ? "H" : "S", urk: hm[2] || "", d: {}, p: [], seite: "", nr: "", bem: [], zeilen: "", orig: [], unk: [] }; list.push(e); continue; }
+    if (!e || ["", "-", "*", "---"].includes(z) || z.startsWith("```")) continue;
+    if (z[0] === ">") { e.orig.push(z.slice(1).trim()); continue; }
+    const m = /^(?:[-*]\s*)?\**([^:*]{1,40}?)\**\s*:\**\s*(.*)$/.exec(z);
+    if (!m) { if (z[0] === "#") e = null; else e.unk.push(z.replace(/^-\s*/, "")); continue; }
+    let f = m[1].trim(); const v = m[2].trim(); if (!v) continue;
+    f = VK_SAME[f.toLowerCase()] || f; if (f === "Datum" && e.art === "H") f = "Heirat";
+    const lf = f.toLowerCase();
+    if (VK_FIELDS[e.art].includes(f)) { if (VK_DATE.has(f)) e.d[f] = v; else { const p = vkPerson(v, f); if (p) e.p.push({ f, p }); } }
+    else if (lf === "seite") e.seite = v;
+    else if (/^(nr\.?|nummer)$/.test(lf)) e.nr = v;
+    else if (lf === "zeilen") e.zeilen = v;
+    else if (lf === "bemerkung") e.bem.push(v);
+    else e.unk.push(z.replace(/^-\s*/, ""));
+  }
+  return { head, list };
+}
+/* o: src Quellentitel, god "person" | "note", couples: gleichnamige Elternpaare als dieselben Personen kennzeichnen, k: Zähler der Kennungen */
+function vkText(doc, o) {
+  const out = [], pairs = new Map();
+  const plain = (s) => String(s).replace(/\s+/g, " ").trim();
+  const val = (s) => plain(s).replace(/;/g, ",");                                                  // kurze Angaben: Semikolon trennt sonst
+  const note = (s) => plain(s).replace(/;(?=\s*([^:;]{1,30}):)/g, (m, k) => MD_ATTR[k.trim().toLowerCase()] ? "," : ";");
+  const nameOnly = (p) => { const sn = p.geb || p.surn, c = (x) => plain(x).replace(/[*~†()@♂♀;]/g, " ").replace(/\s+/g, " ").trim(); return sn || p.given ? c(sn) + ", " + c(p.given) : ""; };
+  const named = (p) => !!(p && (p.geb || p.surn || p.given));
+  const date = (label, v) => { const d = mdDate(v); return d.ged || /^in\s/i.test(v.trim()) ? "; " + label + ": " + val(v) : "; Notiz: " + label + " laut Eintrag: " + note(v); };
+  const extras = (p) => [p.geb && p.surn && "Ehename " + p.surn, p.verh && "verh. " + p.verh, p.alter && "Alter laut Eintrag: " + p.alter, p.tot && "im Eintrag als verstorben genannt", ...p.more].filter(Boolean);
+  const line = (ind, p, x) => {
+    let t = "  ".repeat(ind) + "- " + (x.oo ? "oo " : "") + (nameOnly(p) || x.name || "N,") + (p.sex === "m" ? " ♂" : p.sex === "w" ? " ♀" : "");
+    if (p.geburt && !x.noBirth) t += date("Geburt", p.geburt);
+    t += x.ev || "";
+    if (p.beruf) t += "; Beruf: " + val(p.beruf);
+    if (p.konf) t += "; Religion: " + val(p.konf);
+    if (p.ort) t += "; Wohnort: " + val(p.ort);
+    if (x.src) t += x.src;
+    if (x.kenn) t += "; Kennung: " + x.kenn;
+    for (const n of extras(p).concat(x.notes || [])) t += "; Notiz: " + note(n);
+    out.push(t + (x.god || ""));
+  };
+  const short = (role, p) => role + ": " + val([p.surn || "N", p.given || "N"].join(", ")) + (p.raw.includes(";") ? " (" + val(p.raw.slice(p.raw.indexOf(";") + 1)) + ")" : "");
+  for (const e of doc.list) {
+    const one = (f) => { const x = e.p.find(y => y.f === f); return x ? x.p : null; }, all = (f) => e.p.filter(y => y.f === f).map(y => y.p);
+    const fund = [e.seite && "Seite " + e.seite, e.nr && "Nr. " + e.nr, e.urk, e.zeilen && "Zeilen " + e.zeilen].filter(Boolean).join(", ");
+    const src = o.src ? "; Quelle: " + val(o.src) + (fund ? "; Fundstelle: " + val(fund) : "") : "";
+    const notes = e.bem.concat(e.unk, !o.src && fund ? ["Fundstelle: " + fund] : [], e.orig.length ? ["Originaltext: " + e.orig.join(" / ")] : []);
+    /* Eltern mit Kind; ohne Namen genannte Eltern kommen als Notiz zum Kind. Liefert die Einrückung des Kindes */
+    const parents = (fa, mo) => {
+      const lost = [["Vater", fa], ["Mutter", mo]].filter(([, p]) => p && !named(p)).map(([r, p]) => short(r, p));
+      let kf = "", km = "";
+      if (o.couples && e.art === "T" && [fa, mo].every(p => p && (p.geb || p.surn) && p.given)) {
+        const key = mdFold(nameOnly(fa) + "|" + nameOnly(mo)), y = +(/\d{4}/.exec(e.d.Taufe || e.d.Geburt || "") || [0])[0];
+        const l = pairs.get(key) || pairs.set(key, []).get(key);
+        let g = y && l.find(q => Math.abs(q.y0 - y) <= 25 && Math.abs(q.y1 - y) <= 25); if (!g && y) { g = { y0: y, y1: y, id: "K" + (++o.k.n) }; l.push(g); }
+        if (g) { g.y0 = Math.min(g.y0, y); g.y1 = Math.max(g.y1, y); kf = g.id + "v"; km = g.id + "m"; }
+      }
+      let ind = 0;
+      if (named(fa)) { line(ind++, fa, { src, kenn: kf }); if (named(mo)) line(ind++, mo, { oo: true, src, kenn: km }); }
+      else if (named(mo)) line(ind++, mo, { src, kenn: km });
+      return { ind, lost };
+    };
+    if (e.art === "T") {
+      const k = one("Kind") || vkPerson("N, N", "Kind"), fa = one("Vater"), mo = one("Mutter"), P = parents(fa, mo);
+      let god = "";
+      for (const g of all("Pate")) {
+        if (o.god === "note" || !named(g)) { notes.push(short("Pate", g)); continue; }
+        const more = [g.geburt && "geboren " + g.geburt, g.beruf, g.konf && "Konfession " + g.konf, g.ort && "aus " + g.ort].concat(extras(g)).filter(Boolean).map(x => val(x).replace(/\(/g, "[").replace(/\)/g, "]").replace(/@/g, " ")).join(", ");
+        god += "; " + (g.sex === "m" ? "Pate" : g.sex === "w" ? "Patin" : "Taufzeuge") + ": " + nameOnly(g) + (more ? " (Angabe: " + more + ")" : "");
+      }
+      const sn = fa && (fa.geb || fa.surn) || mo && (mo.geb || mo.surn) || "";
+      line(P.ind, k, { name: sn ? sn + "," : "", noBirth: !!e.d.Geburt, ev: (e.d.Geburt ? date("Geburt", e.d.Geburt) : "") + (e.d.Taufe ? date("Taufe", e.d.Taufe) : ""), src, notes: notes.concat(P.lost), god });
+    } else if (e.art === "H") {
+      const bg = one("Bräutigam"), bt = one("Braut"); if (!bg && !bt) continue;
+      let kb = "";
+      if (named(bt) && (named(one("Vater Braut")) || named(one("Mutter Braut")))) {   // Eltern der Braut als eigener Block, die Braut über die Kennung verbunden
+        kb = "K" + (++o.k.n); const B = parents(one("Vater Braut"), one("Mutter Braut")); line(B.ind, bt, { src, kenn: kb });
+      }
+      const G = parents(one("Vater Bräutigam"), one("Mutter Bräutigam"));
+      const more = (e.d.Aufgebot ? ["Aufgebot: " + e.d.Aufgebot] : []).concat(all("Zeuge").map(z => short("Trauzeuge", z)), G.lost, notes);
+      if (named(bt) && !named(bg) && !G.ind) { line(0, bt, { src, kenn: kb, notes: (bg ? [short("Bräutigam", bg)] : []).concat(e.d.Heirat ? ["Heirat: " + e.d.Heirat] : [], more) }); continue; }
+      line(G.ind, bg || vkPerson("N, N", "Bräutigam"), { src, notes: more.concat(bt && !named(bt) ? [short("Braut", bt)] : [], e.d.Heirat && !named(bt) ? ["Heirat: " + e.d.Heirat] : []) });
+      if (named(bt)) line(G.ind + 1, kb ? { ...bt, more: [], beruf: "", konf: "", ort: "", alter: "", verh: "", tot: false, geburt: "", surn: bt.geb || bt.surn, geb: "" } : bt, { oo: true, src: kb ? "" : src, kenn: kb, ev: e.d.Heirat ? date("Heirat", e.d.Heirat) : "" });
+    } else {
+      const v = one("Verstorbener"); if (!v) continue;
+      const eps = all("Ehepartner"), P = parents(one("Vater"), one("Mutter"));
+      if (!v.sex) { const s = eps.map(x => x.sex).find(Boolean); if (s) v.sex = s === "m" ? "w" : "m"; }
+      line(P.ind, v, { src, ev: (e.d.Tod ? date("Tod", e.d.Tod) : "") + (e.d["Begräbnis"] ? date("Bestattung", e.d["Begräbnis"]) : ""), notes: notes.concat(P.lost, eps.filter(x => !named(x)).map(x => short("Ehepartner", x))) });
+      for (const x of eps.filter(named)) line(P.ind + 1, x.sex || !v.sex ? x : { ...x, sex: v.sex === "m" ? "w" : "m" }, { oo: true, src });
+    }
+  }
+  return out.join("\n");
+}
+/* Rückfrage vor dem Umwandeln. Liefert den fertigen Text oder null */
+function vkAsk(texts, names) {
+  texts = [].concat(texts); names = [].concat(names || []);
+  const docs = texts.map(t => vkParse(t)), n = (a) => docs.reduce((s, d) => s + d.list.filter(e => e.art === a).length, 0);
+  const god = docs.reduce((s, d) => s + d.list.reduce((q, e) => q + e.p.filter(x => x.f === "Pate").length, 0), 0), unk = docs.reduce((s, d) => s + d.list.reduce((q, e) => q + e.unk.length, 0), 0);
+  const guess = (i) => docs[i].head.quelle || (names[i] || "").replace(MD_FILE, "").replace(/\.txt$/i, "").replace(/\s*Zeilen \d+.*$/i, "").replace(/^(Verkartung|Nachtrag( Heiraten und Sterbefälle)?)\s+/i, "").trim();
+  const titles = docs.map((_, i) => guess(i));
+  return new Promise(res => {
+    let done = false; const fin = (v) => { if (!done) { done = true; res(v); } };
+    openDlg({
+      title: "Verkartung einlesen", noFocus: true,
+      body: () => `<p style="margin-top:0"><b>${n("T")}</b> Taufen, <b>${n("H")}</b> Heiraten und <b>${n("S")}</b> Sterbefälle gefunden, dazu <b>${god}</b> Paten.${unk ? ` ${unk} Zeile${unk === 1 ? " wurde" : "n wurden"} nicht verstanden und ${unk === 1 ? "kommt" : "kommen"} als Notiz mit.` : ""}</p>`
+        + titles.map((t, i) => `<label class="fld"><span>Titel der Quelle${docs.length > 1 && names[i] ? " für „" + E(names[i]) + "“" : ""}</span><input type="text" data-vkq="${i}" value="${E(t)}" placeholder="z. B. Kirchenbuch mit Ort und Jahren"></label>`).join("")
+        + `<p class="hint" style="margin:2px 0 10px">Seite, Nummer und Zeilen kommen als Fundstelle dazu.</p>
+        <div class="mdopt"><label><input type="checkbox" id="vkgod"${lsGet("st.vk.god", "1") === "1" ? " checked" : ""}> Paten als eigene Personen anlegen (sonst als Notiz beim Kind)</label></div>
+        <div class="mdopt"><label><input type="checkbox" id="vkcpl"> Gleichnamige Elternpaare als dasselbe Paar behandeln</label></div>
+        <p class="hint" style="margin:0">Gilt nur, wenn Vor- und Nachname bei Vater und Mutter gleich sind und die Taufen höchstens 25 Jahre auseinanderliegen. Ohne Haken bleibt jeder Eintrag eine eigene Familie, und du legst gleiche Personen in der Vorschau selbst zusammen.</p>`,
+      buttons: () => [{ id: "close", label: "Abbrechen" }, { id: "ok", label: "Einlesen", cls: "pri" }],
+      onClose: () => fin(null),
+      on: { ok: (d) => {
+        const g = d.q("#vkgod").checked, k = { n: 0 }; lsSet("st.vk.god", g ? "1" : "0");
+        const used = MDV.dlg && MDV.dlg.q("#mdtx") ? [...MDV.dlg.q("#mdtx").value.matchAll(/Kennung: K(\d+)/g)].map(m => +m[1]) : []; k.n = used.reduce((a, b) => Math.max(a, b), 0);   // beim Anhängen keine Kennung doppelt vergeben
+        const t = docs.map((doc, i) => vkText(doc, { src: d.el.querySelector(`[data-vkq="${i}"]`).value.trim(), god: g ? "person" : "note", couples: d.q("#vkcpl").checked, k })).filter(Boolean).join("\n");
+        fin(t); d.close();
+      } }
+    });
+  });
+}
 
 /* ---- Regeln für eine KI: so formuliert, dass ein Sprachmodell daraus Text für den Import erzeugen kann ---- */
 const MD_AI_RULES = [

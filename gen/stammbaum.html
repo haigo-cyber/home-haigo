@@ -752,7 +752,7 @@ sup.fns a{padding:2px 4px;margin:-2px -1px;display:inline-block;border-radius:4p
 .mdrow{display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:4px 0;border-bottom:1px solid var(--line2)}.mdrow .mdn{min-width:150px}.mdrow .mdinfo{flex:1;min-width:120px}.mdrow select{max-width:260px;font-size:12px}
 
 .ahtabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}.ahrow{padding:5px 0;border-bottom:1px solid var(--line2);display:flex;gap:8px;flex-wrap:wrap;align-items:baseline}
-.ahrow .rel{margin-left:0}.ahrow .bl{font-size:12px;color:var(--muted)}
+.ahrow .spacer{flex:1}.ahrow .rel{margin-left:0}.ahrow .bl{font-size:12px;color:var(--muted)}
 
 body.dimside .side{opacity:.32;transition:opacity .15s}
 body.dimside .side:hover,body.dimside .side:focus-within{opacity:.9}
@@ -1828,6 +1828,21 @@ body.fs .areas{padding-left:8px}
       if (!f.kids.some(k => k.tag !== "CHAN" && k.tag !== "_UID")) deleteRecord(tx, f);
     });
   }
+  /* mehrere Datensätze auf einmal löschen, mit nur einem Durchgang durch die Datei; leer gewordene Familien gehen mit */
+  function deleteRecords(tx, recs) {
+    const db = tx.db, ids = new Set(recs.map(r => r.xref)), fams = [];
+    for (const r of db.records.slice()) {
+      if (ids.has(r.xref)) continue;
+      const hit = new Set();
+      (function walk(n) { n.kids.forEach(k => { if (ids.has(k.val)) hit.add(k.val); walk(k); }); })(r);
+      if (!hit.size) continue;
+      tx.touch(r); hit.forEach(id => scrub(r, id));
+      if (r.tag === "FAM") fams.push(r);
+    }
+    recs.forEach(r => tx.touch(r));   // erst alle Plätze merken, damit Rückgängig die Reihenfolge genau wiederherstellt
+    recs.forEach(r => tx.remove(r));
+    fams.forEach(f => { if (db.byId.has(f.xref) && !f.kids.some(k => k.tag !== "CHAN" && k.tag !== "_UID")) deleteRecord(tx, f); });
+  }
   /* alle Verweise auf eine Kennung zählen (für Warnungen vor dem Löschen) */
   function countRefs(db, id) {
     let n = 0;
@@ -2041,7 +2056,7 @@ body.fs .areas{padding-left:8px}
     kid, kidsOf, kval, parseName, buildName, nameParts, displayName, parseDate, formatDate,
     personInfo, famInfo, parentsOf, phonetic, soundsLike, parseQuery, spouseIn, lifeSpan, dateQual, startPerson, mainPerson, setMainPerson, personIndex, searchPersons, ancestors, citationIndex, noteText,
     begin, commit, rollback, run, undo, redo, setKid, addPerson, addFamily, addChild, removeChild, setSpouse, linkPtr, unlinkPtr,
-    deleteRecord, countRefs, check, mergePersons, mergeBlockers, mergeFamilies
+    deleteRecord, deleteRecords, countRefs, check, mergePersons, mergeBlockers, mergeFamilies
   };
 });
 
@@ -2659,7 +2674,7 @@ function srcFilesOnly(sid, compact) {
 const shortFile = (n) => n.length > 26 ? n.slice(0, 20) + "…" + n.slice(-5) : n;
 
 /* ---- Programmstand und Prüfung auf eine neuere Fassung (gegen veraltete Zwischenspeicher) ---- */
-const BUILD = "31.12.2026 23:59"; /* BUILD_ID=31.12.2026 23:59 */
+const BUILD = "01.01.2027 00:10"; /* BUILD_ID=01.01.2027 00:10 */
 async function checkFresh() {
   if (!/^https?:$/.test(location.protocol)) return false;
   try {
@@ -10577,9 +10592,31 @@ function komponenten() {
     return { comp, of: (id) => find(id) };
   });
 }
-function ahnenRows(list, withGen) {
-  const db = S.db;
-  return list.map(x => { const id = x.id; return `<div class="ahrow"><button class="lk" data-d="go" data-id="${id}">${E(nameOf(id))}</button> <span class="hint">${lifeHtml(db, id)}</span>${withGen ? ` <span class="hint">· ${x.g}. Generation vor der Startperson</span>` : ""}${relTag(id)}${bdLine(db, id, "b", { noBadge: true, cls: "bl" })}</div>`; }).join("");
+/* Löschen aus den Listen: Hauptperson und Startperson der Ahnenspitzen bleiben immer */
+async function ahnenDel(d, ids, group) {
+  const db = S.db, keep = new Set([mainId(), d.data.tab === "tips" && d.data.base === "sel" ? S.pid : ""]);
+  ids = ids.filter(id => !keep.has(id) && GED.personInfo(db, id)); if (!ids.length || S.viewer) return;
+  const n = ids.length, p = GED.personInfo(db, ids[0]);
+  const kids = n === 1 ? p.fams.reduce((a, f) => a + (GED.famInfo(db, f) || { children: [] }).children.length, 0) : 0;
+  const sps = n === 1 ? p.fams.map(f => GED.spouseIn(db, f, ids[0])).filter(Boolean).map(nameOf) : [];
+  const names = ids.slice(0, 8).map(nameOf).join(", ") + (n > 8 ? " und " + (n - 8) + " weitere" : "");
+  const ok = await confirmDlg({
+    title: n === 1 ? "Person löschen?" : n + " Personen löschen?",
+    text: (n === 1 ? names + " wird gelöscht." + (sps.length ? "\nEhepartner: " + sps.join(", ") + (sps.length === 1 ? " bleibt" : " bleiben") + " erhalten." : "") + (kids ? "\nKinder: " + kids + (kids === 1 ? " bleibt" : " bleiben") + " erhalten, die Verknüpfung zu dieser Person entfällt." : "")
+      : (group ? "Die ganze Gruppe wird gelöscht: " : "Gelöscht werden: ") + names + ".") + "\n\nFamilien, die dadurch leer werden, werden mit gelöscht. Mit „Rückgängig“ kannst du das in einem Schritt zurücknehmen.",
+    ok: n === 1 ? "Person löschen" : n + " Personen löschen", cls: "dng"
+  });
+  if (!ok || S.db !== db) return;
+  try { GED.run(db, n === 1 ? "Person löschen" : n + " Personen löschen", tx => GED.deleteRecords(tx, ids.map(id => db.get(id)).filter(Boolean))); }
+  catch (e) { toast("Löschen nicht möglich: " + e.message); return; }
+  d.data.sel.clear();
+  afterEdit(n === 1 ? "Person gelöscht" : n + " Personen gelöscht");
+}
+function ahnenRows(list, withGen, d, base) {
+  const db = S.db, main = mainId();
+  const ck = (id) => S.viewer ? "" : id === main || id === base ? `<input type="checkbox" disabled title="Die Startperson wird hier nicht gelöscht">` : `<input type="checkbox" data-ahsel="${id}"${d.data.sel.has(id) ? " checked" : ""} aria-label="${E(nameOf(id))} auswählen">`;
+  const del = (id) => S.viewer || id === main || id === base ? "" : `<span class="spacer"></span><button class="btn sm dng" data-d="del" data-id="${id}">Löschen</button>`;
+  return list.map(x => { const id = x.id; return `<div class="ahrow">${ck(id)}<button class="lk" data-d="go" data-id="${id}">${E(nameOf(id))}</button> <span class="hint">${lifeHtml(db, id)}</span>${withGen ? ` <span class="hint">· ${x.g}. Generation vor der Startperson</span>` : ""}${relTag(id)}${bdLine(db, id, "b", { noBadge: true, cls: "bl" })}${del(id)}</div>`; }).join("");
 }
 function ahnenHtml(d) {
   const db = S.db, tab = d.data.tab, K = komponenten(), main = mainId();
@@ -10592,25 +10629,37 @@ function ahnenHtml(d) {
     const A = ahnenspitzen(baseId);
     A.tips.sort((a, b) => b.g - a.g || nameOf(a.id).localeCompare(nameOf(b.id), "de"));
     h += `<p class="hint">Ahnenspitzen sind Vorfahren von <select id="ahbase"><option value="main"${d.data.base !== "sel" ? " selected" : ""}>${E(nameOf(main))} (Hauptperson)</option>${S.pid !== main ? `<option value="sel"${d.data.base === "sel" ? " selected" : ""}>${E(nameOf(S.pid))} (gewählte Person)</option>` : ""}</select>, deren Eltern nicht bekannt sind. Dort endet die Linie. Hier kannst du weiterforschen.</p>`;
-    h += `<div class="mdsum"><b>${A.tips.length}</b> Ahnenspitze${A.tips.length === 1 ? "" : "n"} unter ${A.total} Vorfahren (einschließlich der Person selbst)</div>` + ahnenRows(A.tips.slice(0, 600), true) + (A.tips.length > 600 ? `<div class="hint">Nur die ersten 600 gezeigt.</div>` : "");
+    h += `<div class="mdsum"><b>${A.tips.length}</b> Ahnenspitze${A.tips.length === 1 ? "" : "n"} unter ${A.total} Vorfahren (einschließlich der Person selbst)</div>` + ahnenRows(A.tips.slice(0, 600), true, d, baseId) + (A.tips.length > 600 ? `<div class="hint">Nur die ersten 600 gezeigt.</div>` : "");
   } else if (tab === "trees") {
     h += `<p class="hint">Gruppen von Personen, die über keine Familie mit der Hauptperson ${E(nameOf(main))} verbunden sind. Die größte steht oben. Mit „Anzeigen“ springst du zu einer Person der Gruppe.</p>`;
-    h += trees.length ? trees.slice(0, 300).map(([, m]) => { const ms = m.map(id => ({ id, y: (GED.personInfo(db, id).birt || {}).date ? GED.personInfo(db, id).birt.date.y : null })).sort((a, b) => (a.y || 9999) - (b.y || 9999)); return `<div class="ahrow"><b>${m.length} Personen</b> <button class="lk" data-d="go" data-id="${ms[0].id}">${E(nameOf(ms[0].id))}</button> <span class="hint">${lifeHtml(db, ms[0].id)}</span> <span class="hint">${E(ms.slice(1, 4).map(x => nameOf(x.id)).join(", "))}${m.length > 4 ? " …" : ""}</span></div>`; }).join("") : `<div class="hint">Alle Personen sind mit der Hauptperson verbunden.</div>`;
+    h += trees.length ? trees.slice(0, 300).map(([, m]) => { const ms = m.map(id => ({ id, y: (GED.personInfo(db, id).birt || {}).date ? GED.personInfo(db, id).birt.date.y : null })).sort((a, b) => (a.y || 9999) - (b.y || 9999)); return `<div class="ahrow"><b>${m.length} Personen</b> <button class="lk" data-d="go" data-id="${ms[0].id}">${E(nameOf(ms[0].id))}</button> <span class="hint">${lifeHtml(db, ms[0].id)}</span> <span class="hint">${E(ms.slice(1, 4).map(x => nameOf(x.id)).join(", "))}${m.length > 4 ? " …" : ""}</span>${S.viewer ? "" : `<span class="spacer"></span><button class="btn sm dng" data-d="delgrp" data-id="${ms[0].id}">Gruppe löschen (${m.length})</button>`}</div>`; }).join("") : `<div class="hint">Alle Personen sind mit der Hauptperson verbunden.</div>`;
   } else {
     h += `<p class="hint">Personen, die in keiner Familie vorkommen: weder Eltern noch Partner noch Kinder.</p>`;
-    h += single.length ? ahnenRows(single.map(id => ({ id })).sort((a, b) => nameOf(a.id).localeCompare(nameOf(b.id), "de")).slice(0, 600), false) + (single.length > 600 ? `<div class="hint">Nur die ersten 600 gezeigt.</div>` : "") : `<div class="hint">Es gibt keine einzelnen Personen ohne Verbindung.</div>`;
+    if (!S.viewer && single.length > 1) h += `<div class="mdopt"><button class="btn sm" data-d="all">Alle gezeigten auswählen</button><button class="btn sm" data-d="none">Auswahl aufheben</button></div>`;
+    h += single.length ? ahnenRows(single.map(id => ({ id })).sort((a, b) => nameOf(a.id).localeCompare(nameOf(b.id), "de")).slice(0, 600), false, d) + (single.length > 600 ? `<div class="hint">Nur die ersten 600 gezeigt.</div>` : "") : `<div class="hint">Es gibt keine einzelnen Personen ohne Verbindung.</div>`;
   }
   return h;
 }
 ACT.ahnen = () => {
   if (!S.db) return;
+  const selBtn = (d) => { const b = d.foot.querySelector("[data-d=delsel]"); if (b) { b.disabled = !d.data.sel.size; b.textContent = "Ausgewählte löschen (" + d.data.sel.size + ")"; } };
   openDlg({
-    title: "Ahnenspitzen und unverbundene Einträge", wide: true, noFocus: true, data: { tab: "tips", base: "main" },
+    title: "Ahnenspitzen und unverbundene Einträge", wide: true, noFocus: true, data: { tab: "tips", base: "main", sel: new Set() },
+    live: (d) => { [...d.data.sel].forEach(id => { if (!S.db.get(id)) d.data.sel.delete(id); }); d.paint(); },
+    after: selBtn,
     body: (d) => `<div class="ahwrap">${ahnenHtml(d)}</div>`,
-    buttons: () => [{ id: "close", label: "Schließen" }],
-    onChange: (d, e) => { if (e.target.id === "ahbase") { d.data.base = e.target.value; d.paint(); } },
+    buttons: (d) => (S.viewer || d.data.tab === "trees" ? [] : [{ id: "delsel", label: "Ausgewählte löschen", cls: "dng" }]).concat([{ id: "close", label: "Schließen" }]),
+    onChange: (d, e) => {
+      if (e.target.id === "ahbase") { d.data.base = e.target.value; d.data.sel.clear(); d.paint(); }
+      const id = e.target.dataset.ahsel; if (id) { if (e.target.checked) d.data.sel.add(id); else d.data.sel.delete(id); selBtn(d); }
+    },
     on: {
-      tab: (d, t) => { d.data.tab = t.dataset.k; d.paint(); },
+      tab: (d, t) => { d.data.tab = t.dataset.k; d.data.sel.clear(); d.paint(); },
+      all: (d) => { d.body.querySelectorAll("[data-ahsel]").forEach(c => d.data.sel.add(c.dataset.ahsel)); d.paint(); },
+      none: (d) => { d.data.sel.clear(); d.paint(); },
+      del: (d, t) => ahnenDel(d, [t.dataset.id]),
+      delsel: (d) => ahnenDel(d, [...d.data.sel]),
+      delgrp: (d, t) => { const K = komponenten(); ahnenDel(d, (K.comp.get(K.of(t.dataset.id)) || []).slice(), true); },
       go: (d, t) => { const id = t.dataset.id; d.close(); S.view = "card"; go(id); }
     }
   });

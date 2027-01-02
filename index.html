@@ -5102,7 +5102,7 @@ function openMdImport(){
 /* ============ TAGESSTRUKTUR (eigener Reiter, eigene Datei in Google Drive) ============ */
 /* Alles, was hier geplant wird, liegt ausschließlich in der Drive-Datei "Tagesstruktur.json".
    ToDos und Ziele werden nur GELESEN und als Kopie auf die Zeitleiste gelegt; es gibt keine Schreibzugriffe auf Aufgaben, Ziele, Logs oder Kalender. */
-const APP_VER = "v356";   // gleich dem Cache-Namen in sw.js, zur Kontrolle der laufenden Version
+const APP_VER = "v357";   // gleich dem Cache-Namen in sw.js, zur Kontrolle der laufenden Version
 try{document.addEventListener("DOMContentLoaded",()=>{const v=document.getElementById("appVer");if(v)v.textContent=APP_VER});const v0=document.getElementById("appVer");if(v0)v0.textContent=APP_VER}catch(e){}
 const TP_FILE = "Tagesstruktur.json";
 const TP_FS = [0.85,1,1.15,1.3,1.5,1.75];
@@ -16538,6 +16538,7 @@ function clStatusHtml(){
   if(cl.pending) return `<div class="muted" style="font-size:12px;margin:6px 4px">Wird gespeichert …</div>`;
   return "";
 }
+function clOpenLists(){ return cl.data.lists.filter(l=>!l.arch).sort((a,b)=>(b.pin-a.pin) || ((a.due||"9999")<(b.due||"9999")?-1:(a.due||"9999")>(b.due||"9999")?1:0) || b.created-a.created); }
 function clOverviewHtml(){
   const tabs = [["lists","Checklisten"],["tpls","Vorlagen"],["arch","Abgeschlossen"]];
   let h = `<div class="cl-bar">${tabs.map(([k,t])=>`<button class="cl-btn${cl.tab===k?" on":""}" data-cla="tab" data-k="${k}">${t}</button>`).join("")}</div>`;
@@ -16547,7 +16548,7 @@ function clOverviewHtml(){
     const ts = cl.data.tpls.slice().sort((a,b)=>a.title.localeCompare(b.title,"de"));
     h += ts.length ? ts.map(t=>`<div class="cl-box"><div class="cl-h"><span style="flex:1">${esc(t.title||"(ohne Titel)")}</span><span style="font-size:13px;font-weight:500;color:var(--muted)">${t.items.filter(x=>!x.h).length} Schritte</span></div>
       ${t.note?`<div class="cl-sub" style="white-space:pre-wrap">${esc(t.note)}</div>`:""}
-      <div class="cl-bar" style="margin:10px 0 0"><button class="cl-btn pri" data-cla="fromtpl" data-id="${esc(t.id)}">Checkliste daraus anlegen</button><button class="cl-btn" data-cla="tpledit" data-id="${esc(t.id)}">Bearbeiten</button><button class="cl-btn" data-cla="tplprint" data-id="${esc(t.id)}">Leer drucken</button><button class="cl-btn warn" data-cla="tpldel" data-id="${esc(t.id)}">Löschen</button></div></div>`).join("")
+      <div class="cl-bar" style="margin:10px 0 0"><button class="cl-btn pri" data-cla="fromtpl" data-id="${esc(t.id)}">Checkliste daraus anlegen</button><button class="cl-btn" data-cla="tpledit" data-id="${esc(t.id)}">Bearbeiten</button><button class="cl-btn" data-cla="tplprint" data-id="${esc(t.id)}">Leer drucken oder PDF</button><button class="cl-btn warn" data-cla="tpldel" data-id="${esc(t.id)}">Löschen</button></div></div>`).join("")
       : empty("Noch keine Vorlagen. Eine Vorlage entsteht über „Neue Vorlage“ oder in einer Checkliste über „Als Vorlage speichern“.");
     return h;
   }
@@ -16559,7 +16560,8 @@ function clOverviewHtml(){
   h += `<div class="cl-box"><div class="cl-grid"><div style="flex:2"><label class="cl-lab" for="clNewTitle">Neue Checkliste</label><input class="cl-in" id="clNewTitle" type="text" placeholder="Titel, z. B. Zeugniskonferenz vorbereiten" maxlength="200"></div>
     <div><label class="cl-lab" for="clNewTpl">Beginnen mit</label><select class="cl-in" id="clNewTpl">${clTplOptions("")}</select></div>
     <div style="flex:0 0 auto;min-width:0"><button class="cl-btn pri" data-cla="new" style="padding:10px 16px">Anlegen</button></div></div></div>`;
-  const ls = cl.data.lists.filter(l=>!l.arch).sort((a,b)=>(b.pin-a.pin) || ((a.due||"9999")<(b.due||"9999")?-1:(a.due||"9999")>(b.due||"9999")?1:0) || b.created-a.created);
+  const ls = clOpenLists();
+  if(ls.length>1) h += `<div class="cl-bar"><span style="flex:1"></span><button class="cl-btn" data-cla="pdfall" title="Alle offenen Checklisten in einer PDF-Datei, jede auf einer neuen Seite">📄 Alle als PDF</button></div>`;
   return h + (ls.length ? ls.map(clCardHtml).join("") : empty("Noch keine Checklisten. Oben einen Titel eingeben und anlegen."));
 }
 function clMenu(l, x, i){
@@ -16578,21 +16580,20 @@ function clItemRow(l, x, i){
   return `<div class="cl-row${x.d?" done":""}" data-iid="${esc(x.id)}"><input type="checkbox" data-clc="${esc(x.id)}"${x.d?" checked":""} aria-label="erledigt"><input type="text" data-clt="${esc(x.id)}" value="${esc(x.t)}" aria-label="Schritt" maxlength="500">${x.d&&x.da?`<span class="cl-da" title="erledigt am">${esc(clFmtTs(x.da))}</span>`:""}${clMenu(l, x, i)}<button class="cl-ic" data-cla="up" data-iid="${esc(x.id)}" title="Nach oben"${i===0?" disabled":""}>↑</button><button class="cl-ic" data-cla="down" data-iid="${esc(x.id)}" title="Nach unten"${i===l.items.length-1?" disabled":""}>↓</button><button class="cl-ic" data-cla="idel" data-iid="${esc(x.id)}" title="Schritt löschen">✕</button></div>`;
 }
 function clPrintPanel(kind, id){
-  let po = {}; try{ po = JSON.parse(localStorage.getItem("clPrintOpt")||"{}")||{}; }catch(e){ po = {}; }
-  const mode = po.mode||"all", dt = po.dt!==false, nt = po.nt!==false, ex = [0,3,5,10].includes(+po.ex) ? +po.ex : 3;
+  const {mode, dt, nt, ex} = clPrintOpts();
   const r = (v,t)=>`<label class="cl-opt"><input type="radio" name="clpMode" value="${v}"${mode===v?" checked":""}> ${t}</label>`;
-  return `<div class="cl-box" style="border-color:var(--accent2)"><div class="cl-h">Drucken</div>
+  return `<div class="cl-box" style="border-color:var(--accent2)"><div class="cl-h">Drucken oder als PDF speichern</div>
     ${kind==="list" ? r("all","Alle Schritte, Erledigtes angehakt")+r("open","Nur offene Schritte")+r("blank","Alle Schritte mit leeren Kästchen") : ""}
     <label class="cl-opt"><input type="checkbox" id="clpDt"${dt?" checked":""}> Spalte „Erledigt am“ zum Eintragen</label>
-    <label class="cl-opt"><input type="checkbox" id="clpNt"${nt?" checked":""}> Notiz mitdrucken</label>
+    <label class="cl-opt"><input type="checkbox" id="clpNt"${nt?" checked":""}> Notiz mit ausgeben</label>
     <label class="cl-opt">Leere Zeilen für weitere Schritte <select id="clpEx" class="cl-in" style="width:auto;padding:4px 8px">${[0,3,5,10].map(n=>`<option${n===ex?" selected":""}>${n}</option>`).join("")}</select></label>
-    <div class="cl-bar" style="margin:8px 0 0"><button class="cl-btn pri" data-cla="doprint" data-kind="${kind}" data-id="${esc(id)}">Drucken</button><button class="cl-btn" data-cla="noprint">Abbrechen</button></div>
-    <div class="muted" style="font-size:12px;margin-top:6px">Eine A4-Seite (bei langen Listen mehrere) mit Kästchen zum Abhaken. Im Druckfenster lässt sich statt eines Druckers auch „Als PDF speichern“ wählen.</div></div>`;
+    <div class="cl-bar" style="margin:8px 0 0"><button class="cl-btn pri" data-cla="doprint" data-kind="${kind}" data-id="${esc(id)}">🖨 Drucken</button><button class="cl-btn pri" data-cla="dopdf" data-kind="${kind}" data-id="${esc(id)}">📄 Als PDF speichern</button><button class="cl-btn" data-cla="noprint">Abbrechen</button></div>
+    <div class="muted" style="font-size:12px;margin-top:6px">Eine A4-Seite (bei langen Listen mehrere) mit Kästchen zum Abhaken. Die Auswahl gilt auch für den Knopf „PDF“ oben in der Checkliste und für „Alle als PDF“.</div></div>`;
 }
 function clDetailHtml(l){
   const p = clProg(l), shown = cl.hideDone ? l.items.filter(x=>x.h || !x.d) : l.items;
   let h = `<div class="cl-bar"><button class="cl-btn" data-cla="back">‹ Alle Checklisten</button><span style="flex:1"></span>
-    <button class="cl-btn pri" data-cla="print">🖨 Drucken</button><button class="cl-btn" data-cla="astpl">Als Vorlage speichern</button></div>`;
+    <button class="cl-btn pri" data-cla="print">🖨 Drucken</button><button class="cl-btn pri" data-cla="pdf" data-id="${esc(l.id)}" title="Diese Checkliste als PDF speichern">📄 PDF</button><button class="cl-btn" data-cla="astpl">Als Vorlage speichern</button></div>`;
   h += `<div class="cl-box"><input class="cl-in" type="text" data-clf="title" value="${esc(l.title)}" placeholder="Titel" maxlength="200" style="font-size:18px;font-weight:600">
     <div class="cl-sub" style="font-size:14px;margin-top:8px"><b style="color:var(--text)">${p.d} von ${p.n} erledigt</b>${p.n && p.d===p.n ? '<span style="color:var(--green)">fertig</span>' : ""}${(()=>{ const mi = clMasterInfo(l.master); return mi ? `<span>${mi.icon} ${esc(mi.kind)}: ${esc(mi.title)}</span>` : ""; })()}${l.tpl && clTpl(l.tpl) ? `<span>aus Vorlage „${esc(clTpl(l.tpl).title)}“</span>` : ""}</div>${clProgHtml(l)}
     <div class="cl-grid"><div><label class="cl-lab">Fertig bis (optional)</label><input class="cl-in" type="date" data-clf="due" value="${esc(l.due)}"></div>
@@ -16618,7 +16619,7 @@ function clTplEditHtml(t){
     <div class="cl-box"><label class="cl-lab">Name der Vorlage</label><input class="cl-in" type="text" id="clTplTitle" value="${esc(t.title)}" maxlength="200">
     <label class="cl-lab">Notiz (wird in neue Checklisten übernommen)</label><textarea class="cl-in" id="clTplNote" maxlength="4000">${esc(t.note)}</textarea>
     <label class="cl-lab">Schritte, eine Zeile je Schritt, # am Anfang für eine Zwischenüberschrift</label><textarea class="cl-in" id="clTplItems" style="min-height:260px;font-family:inherit">${esc(clToLines(t.items))}</textarea>
-    <div class="cl-bar" style="margin:10px 0 0"><button class="cl-btn pri" data-cla="tplsave" data-id="${esc(t.id)}">Speichern</button><button class="cl-btn" data-cla="tplback">Abbrechen</button><span style="flex:1"></span><button class="cl-btn" data-cla="tplprint" data-id="${esc(t.id)}">Leer drucken</button></div>
+    <div class="cl-bar" style="margin:10px 0 0"><button class="cl-btn pri" data-cla="tplsave" data-id="${esc(t.id)}">Speichern</button><button class="cl-btn" data-cla="tplback">Abbrechen</button><span style="flex:1"></span><button class="cl-btn" data-cla="tplprint" data-id="${esc(t.id)}">Leer drucken oder PDF</button></div>
     <div class="muted" style="font-size:12px;margin-top:6px">Änderungen an der Vorlage wirken nur auf Checklisten, die danach aus ihr entstehen.</div></div>`;
 }
 function clHtml(){
@@ -16671,27 +16672,31 @@ function clTodayHtml(){
   }).join("");
 }
 /* ---- Drucken ---- */
-function clPrintDoc(kind, id, opt){
-  const src = kind==="tpl" ? clTpl(id) : clList(id); if(!src) return;
+/* Inhalt einer Liste oder Vorlage für Papier und PDF: gleiche Auswahl, gleiche Kopfzeile */
+function clDocModel(kind, id, opt){
+  const src = kind==="tpl" ? clTpl(id) : clList(id); if(!src) return null;
   if(kind!=="tpl") clSyncList(src);
   const mode = kind==="tpl" ? "blank" : opt.mode;
   let items = src.items.map(x=>kind==="tpl" ? Object.assign({d:false, da:0}, x) : x);
   if(mode==="open") items = items.filter(x=>x.h || !x.d);
-  items = items.filter((x, i)=>{ if(!x.h) return true; for(let j = i+1; j<items.length; j++){ if(items[j].h) return false; return true; } return false; });   // Überschriften ohne Schritte darunter weglassen
+  items = items.filter((x, i)=>!x.h || (i+1<items.length && !items[i+1].h));   // Überschriften ohne Schritte darunter weglassen
   const p = kind==="tpl" ? null : clProg(src);
-  const now = new Date(), stand = now.toLocaleDateString("de-DE", {day:"2-digit", month:"2-digit", year:"numeric"});
-  const cols = opt.dt ? 3 : 2;
-  const rows = items.map(x=>{
-    if(x.h) return `<tr class="cp-head"><td colspan="${cols}">${esc(x.t)}</td></tr>`;
-    const on = mode==="all" && x.d;
-    return `<tr class="${on?"cp-done":""}"><td class="cp-b"><span class="cp-k">${on?"✓":""}</span></td><td class="cp-t">${esc(x.t)}</td>${opt.dt?`<td class="cp-dt">${on && x.da ? esc(new Date(x.da).toLocaleDateString("de-DE",{day:"2-digit",month:"2-digit",year:"2-digit"})) : ""}</td>`:""}</tr>`;
-  }).join("") + Array.from({length:opt.ex}, ()=>`<tr><td class="cp-b"><span class="cp-k"></span></td><td class="cp-t">&nbsp;</td>${opt.dt?'<td class="cp-dt"></td>':""}</tr>`).join("");
-  const meta = [`Stand ${stand}`];
+  const meta = [`Stand ${new Date().toLocaleDateString("de-DE", {day:"2-digit", month:"2-digit", year:"numeric"})}`];
   if(p && mode!=="blank") meta.push(`${p.d} von ${p.n} erledigt`);
   if(kind!=="tpl" && src.due) meta.push(`fertig bis ${clFmtDate(src.due)}`);
   if(kind==="tpl") meta.push("Vorlage");
-  const html = `<h1>${esc(src.title||"Checkliste")}</h1><div class="cp-meta">${meta.map(m=>`<span>${esc(m)}</span>`).join("")}</div>
-    ${opt.nt && src.note ? `<div class="cp-note">${esc(src.note)}</div>` : ""}
+  return {title:src.title||"Checkliste", note:opt.nt ? src.note||"" : "", meta, dt:!!opt.dt, ex:opt.ex||0,
+    items:items.map(x=>{ const on = mode==="all" && !x.h && !!x.d; return {h:!!x.h, t:x.t, on, da:on && x.da ? new Date(x.da).toLocaleDateString("de-DE",{day:"2-digit",month:"2-digit",year:"2-digit"}) : ""}; })};
+}
+function clPrintDoc(kind, id, opt){
+  const m = clDocModel(kind, id, opt); if(!m) return;
+  const cols = opt.dt ? 3 : 2;
+  const rows = m.items.map(x=>{
+    if(x.h) return `<tr class="cp-head"><td colspan="${cols}">${esc(x.t)}</td></tr>`;
+    return `<tr class="${x.on?"cp-done":""}"><td class="cp-b"><span class="cp-k">${x.on?"✓":""}</span></td><td class="cp-t">${esc(x.t)}</td>${opt.dt?`<td class="cp-dt">${esc(x.da)}</td>`:""}</tr>`;
+  }).join("") + Array.from({length:m.ex}, ()=>`<tr><td class="cp-b"><span class="cp-k"></span></td><td class="cp-t">&nbsp;</td>${opt.dt?'<td class="cp-dt"></td>':""}</tr>`).join("");
+  const html = `<h1>${esc(m.title)}</h1><div class="cp-meta">${m.meta.map(t=>`<span>${esc(t)}</span>`).join("")}</div>
+    ${m.note ? `<div class="cp-note">${esc(m.note)}</div>` : ""}
     <table>${opt.dt?`<tr class="cp-th"><td></td><td>Schritt</td><td>Erledigt am</td></tr>`:""}${rows}</table>
     <div class="cp-foot"><span>Seifferts ToDo · Checkliste</span><span>Auf Papier Abgehaktes bitte in der App nachtragen</span></div>`;
   let box = document.getElementById("clPrint");
@@ -16704,6 +16709,112 @@ function clPrintDoc(kind, id, opt){
   const lx = typeof window.__LINUX!=="undefined";
   if(!lx) window.addEventListener("afterprint", done);
   setTimeout(()=>{ try{ window.print(); }catch(e){ logErr("Drucken", e); toast("Drucken ist hier nicht möglich"); done(); return; } }, 60);   // ohne Zeitgrenze: Safari auf dem iPad druckt erst nach dem Zurückkehren von print(); afterprint räumt auf
+}
+/* ---- Als PDF speichern ----
+   Eigener kleiner PDF-Schreiber: ohne fremde Bibliothek, ohne Netz, gleiches Ergebnis im Browser, auf dem iPad und in der Linux-App.
+   Schrift Helvetica (in jedem PDF-Programm vorhanden), Zeichen nach Windows-1252. Wörter mit anderen Zeichen (Emoji, ğ, →) werden als Bild gesetzt
+   und liegen über unsichtbarem Text mit ActualText, damit Suchen und Kopieren gehen. */
+const CL_PDF_W = [[278,278,355,556,556,889,667,191,333,333,389,584,278,333,278,278,556,556,556,556,556,556,556,556,556,556,278,278,584,584,584,556,1015,667,667,722,722,667,611,778,722,278,500,667,556,833,722,778,667,778,722,667,611,722,667,944,667,667,611,278,278,278,469,556,333,556,556,500,556,556,278,556,556,222,222,500,222,833,556,556,556,556,333,500,278,556,500,722,500,500,500,334,260,334,584,350,556,350,222,556,333,1000,556,556,333,1000,667,333,1000,350,611,350,350,222,222,333,333,350,556,1000,333,1000,500,333,944,350,500,667,278,333,556,556,556,556,260,556,333,737,370,556,584,333,737,333,400,584,333,333,333,556,537,278,333,333,365,556,834,834,834,611,667,667,667,667,667,667,1000,722,667,667,667,667,278,278,278,278,722,722,778,778,778,778,778,584,778,722,722,722,722,667,667,611,556,556,556,556,556,556,889,500,556,556,556,556,278,278,278,278,556,556,556,556,556,556,556,584,611,556,556,556,556,500,556,500],[278,333,474,556,556,889,722,238,333,333,389,584,278,333,278,278,556,556,556,556,556,556,556,556,556,556,333,333,584,584,584,611,975,722,722,722,722,667,611,778,722,278,556,722,611,833,722,778,667,778,722,667,611,722,667,944,667,667,611,333,278,333,584,556,333,556,611,556,611,556,333,611,611,278,278,556,278,889,611,611,611,611,389,556,333,611,556,778,556,556,500,389,280,389,584,350,556,350,278,556,500,1000,556,556,333,1000,667,333,1000,350,611,350,350,278,278,500,500,350,556,1000,333,1000,556,333,944,350,500,667,278,333,556,556,556,556,280,556,333,737,370,556,584,333,737,333,400,584,333,333,333,611,556,278,333,333,365,556,834,834,834,611,722,722,722,722,722,722,1000,722,667,667,667,667,278,278,278,278,722,722,778,778,778,778,778,584,778,722,722,722,722,667,667,611,556,556,556,556,556,556,889,556,556,556,556,556,278,278,278,278,611,611,611,611,611,611,611,584,611,611,611,611,611,556,611,556]];   // Zeichenbreiten ab Code 32, normal und fett
+const CL_PDF_X = "€\u0081‚ƒ„…†‡ˆ‰Š‹Œ\u008dŽ\u008f\u0090‘’“”•–—˜™š›œ\u009džŸ";   // Windows-1252, 0x80 bis 0x9f
+function clPdfCode(ch){ const c = ch.codePointAt(0); if((c>=32 && c<127) || (c>=160 && c<256)) return c; const i = CL_PDF_X.indexOf(ch); return i>=0 && c>255 ? 128+i : -1; }
+function clPdfBytes(models){
+  const MM = 72/25.4, W = 595.28, H = 841.89, L = 15*MM, R = W-15*MM, TOP = H-15*MM, BOT = 22*MM;
+  const n2 = v=>(Math.round(v*100)/100).toString(), hex = t=>{ let o = "FEFF"; for(let i = 0; i<t.length; i++) o += t.charCodeAt(i).toString(16).padStart(4,"0"); return "<"+o.toUpperCase()+">"; };
+  const pages = [], imgs = []; let pg = null, y = 0;
+  const cv = document.createElement("canvas"), cx = cv.getContext("2d");
+  const clean = t=>String(t==null?"":t).normalize("NFC").replace(/\t/g,"    ").replace(/[\u0000-\u0009\u000b-\u001f\u007f-\u009f\u200b\u2028\u2029\ufeff]/g,"");
+  const plain = w=>[...w].every(c=>clPdfCode(c)>=0);
+  const cfont = (sz,b)=>`${b?"bold ":""}${sz}px Helvetica, Arial, "Liberation Sans", sans-serif`;
+  const width = (w,sz,b)=>{ if(plain(w)) return [...w].reduce((a,c)=>a+CL_PDF_W[b?1:0][clPdfCode(c)-32],0)*sz/1000; cx.font = cfont(sz*4,b); return cx.measureText(w).width/4; };
+  const wrap = (t,max,sz,b)=>{   // bricht an Leerzeichen um, überlange Wörter (Links) auch mittendrin
+    const out = [], sp = width(" ",sz,b); let line = [], lw = 0;
+    for(const w0 of t.split(" ")){
+      let w = w0, ww = width(w,sz,b);
+      if(line.length && lw+sp+ww>max){ out.push(line); line = []; lw = 0; }
+      while(ww>max){ const g = [...w]; let k = 1; while(k<g.length && width(g.slice(0,k+1).join(""),sz,b)<=max) k++; if(k>=g.length) break; out.push([g.slice(0,k).join("")]); w = g.slice(k).join(""); ww = width(w,sz,b); }
+      lw += (line.length?sp:0)+ww; line.push(w);
+    }
+    out.push(line); return out;
+  };
+  const image = (w,sz,b,g)=>{
+    const k = 4, iw = Math.max(1,Math.ceil(width(w,sz,b)*k)), ih = Math.ceil(sz*1.4*k);
+    cv.width = iw; cv.height = ih; cx.fillStyle = "#fff"; cx.fillRect(0,0,iw,ih); cx.font = cfont(sz*k,b); const v = Math.round(g*255); cx.fillStyle = `rgb(${v},${v},${v})`; cx.textBaseline = "alphabetic"; cx.fillText(w,0,sz*1.05*k);
+    imgs.push({w:iw, h:ih, d:atob(cv.toDataURL("image/jpeg",0.95).split(",")[1])}); return {n:imgs.length, w:iw/k, h:ih/k};
+  };
+  const line = (x1,y1,x2,y2,lw,g,to)=>{ (to||pg).c += `${n2(g)} G ${n2(lw)} w ${n2(x1)} ${n2(y1)} m ${n2(x2)} ${n2(y2)} l S\n`; };
+  const words = (ws,x,yy,sz,b,g,to)=>{   // eine Zeile ausgeben, gibt die Breite zurück
+    const sp = width(" ",sz,b), x0 = x; let run = "", rx = x; const p = to||pg;
+    const flush = ()=>{ if(run.trim()) p.c += `BT /F${b?2:1} ${n2(sz)} Tf ${n2(g)} g ${n2(rx)} ${n2(yy)} Td (${[...run].map(c=>{ const k = clPdfCode(c); return k===40||k===41||k===92 ? "\\"+String.fromCharCode(k) : String.fromCharCode(k); }).join("")}) Tj ET\n`; run = ""; };
+    ws.forEach((w,i)=>{
+      if(plain(w)){ if(!run) rx = x; run += w+(i<ws.length-1?" ":""); }
+      else { flush(); const im = image(w,sz,b,g); p.im.add(im.n); p.c += `/Span <</ActualText ${hex(w+(i<ws.length-1?" ":""))}>> BDC BT 3 Tr /F1 ${n2(sz)} Tf ${n2(x)} ${n2(yy)} Td (${"n".repeat(Math.max(1,Math.round(width(w,sz,b)/(sz*0.556))))}) Tj 0 Tr ET q ${n2(im.w)} 0 0 ${n2(im.h)} ${n2(x)} ${n2(yy-sz*0.35)} cm /I${im.n} Do Q EMC\n`; }
+      x += width(w,sz,b)+(i<ws.length-1?sp:0);
+    });
+    flush(); return x-x0;
+  };
+  const addPage = ()=>{ pg = {c:"", im:new Set()}; pages.push(pg); y = TOP; };
+  models.forEach(m=>{
+    const first = pages.length, dtX = R-26*MM, tx = L+9*MM, tw = (m.dt ? dtX-2*MM : R)-tx;
+    addPage();
+    wrap(clean(m.title),R-L,19,true).forEach(ws=>{ y -= 20; words(ws,L,y,19,true,0); y -= 4; });
+    y -= 11; words(m.meta.join("   ·   ").split(" "),L,y,9.5,false,0.2); y -= 10;
+    if(m.note.trim()){
+      clean(m.note.replace(/\r\n?/g,"\n")).split("\n").forEach(t=>wrap(t,R-L-4*MM,10.5,false).forEach(ws=>{ if(y-14<BOT) addPage(); line(L+1,y,L+1,y-14,1.5,0.6); words(ws,L+4*MM,y-10.5,10.5,false,0); y -= 14; }));
+      y -= 10;
+    }
+    const thead = ()=>{ if(!m.dt) return; y -= 9; words(["Schritt"],tx,y,8.5,false,0.33); words(["Erledigt","am"],dtX+1.5*MM,y,8.5,false,0.33); y -= 4; line(L,y,R,y,1.2,0); };
+    const rows = m.items.concat(Array.from({length:m.ex},()=>({h:false,t:"",on:false,da:""}))).map(x=>{
+      const ls = x.h ? wrap(clean(x.t).replace(/\n/g," ").toUpperCase(),R-L-3*MM,10,true) : wrap(clean(x.t).replace(/\n/g," "),tw,11.5,false);
+      return Object.assign({ls, ht:x.h ? 14+ls.length*13+5 : Math.max(26,ls.length*15+11)},x);
+    });
+    if(y-40<BOT) addPage();
+    thead();
+    rows.forEach((x,i)=>{
+      if(y-x.ht-(x.h && rows[i+1] ? rows[i+1].ht : 0)<BOT){ addPage(); thead(); }   // Überschrift nie allein am Seitenende
+      if(x.h){ x.ls.forEach((ws,k)=>words(ws,L+1.5*MM,y-14-10-k*13,10,true,0)); y -= x.ht; line(L,y,R,y,1.2,0); return; }
+      const s = 4.6*MM, bx = L+1.5*MM, by = y-6-s, base = y-6-s/2-4.1;
+      pg.c += `0 G 1.2 w ${n2(bx)} ${n2(by)} ${n2(s)} ${n2(s)} re S\n`;
+      if(x.on) pg.c += `0 G 1.7 w 1 J 1 j ${n2(bx+s*0.2)} ${n2(by+s*0.5)} m ${n2(bx+s*0.42)} ${n2(by+s*0.24)} l ${n2(bx+s*0.82)} ${n2(by+s*0.78)} l S 0 J 0 j\n`;
+      x.ls.forEach((ws,k)=>{ const yy = base-k*15, w = words(ws,tx,yy,11.5,false,x.on?0.33:0); if(x.on && w) line(tx,yy+3.6,tx+w,yy+3.6,0.7,0.33); });
+      if(m.dt){ if(x.da) words([x.da],dtX+1.5*MM,base,9.5,false,0.27); line(dtX,y,dtX,y-x.ht,0.5,0.73); }
+      y -= x.ht; line(L,y,R,y,0.8,0.73);
+    });
+    const cnt = pages.length-first;
+    pages.slice(first).forEach((p,i)=>{
+      words("Seifferts ToDo · Checkliste · Auf Papier Abgehaktes bitte in der App nachtragen".split(" "),L,13*MM,8.5,false,0.33,p);
+      const t = `Seite ${i+1} von ${cnt}`; words(t.split(" "),R-width(t,8.5,false),13*MM,8.5,false,0.33,p);
+    });
+  });
+  // Objekte: 1 Katalog, 2 Seitenbaum, 3 und 4 Schriften, 5 Angaben, danach Bilder, danach je Seite zwei
+  const ob = [], i0 = 6, p0 = i0+imgs.length, d = new Date(), z = v=>String(v).padStart(2,"0");
+  const font = f=>`<</Type/Font/Subtype/Type1/BaseFont/${f}/Encoding/WinAnsiEncoding>>`;
+  ob.push("<</Type/Catalog/Pages 2 0 R/Lang(de-DE)/ViewerPreferences<</DisplayDocTitle true>>>>", `<</Type/Pages/Count ${pages.length}/Kids[${pages.map((_,i)=>`${p0+2*i} 0 R`).join(" ")}]>>`, font("Helvetica"), font("Helvetica-Bold"),
+    `<</Title ${hex(models.length===1 ? clean(models[0].title) : "Checklisten")}/Creator ${hex("Seifferts ToDo")}/CreationDate(D:${d.getFullYear()}${z(d.getMonth()+1)}${z(d.getDate())}${z(d.getHours())}${z(d.getMinutes())}${z(d.getSeconds())})>>`);
+  imgs.forEach(im=>ob.push(`<</Type/XObject/Subtype/Image/Width ${im.w}/Height ${im.h}/ColorSpace/DeviceRGB/BitsPerComponent 8/Filter/DCTDecode/Length ${im.d.length}>>\nstream\n${im.d}\nendstream`));
+  pages.forEach((p,i)=>ob.push(`<</Type/Page/Parent 2 0 R/MediaBox[0 0 ${W} ${H}]/Resources<</Font<</F1 3 0 R/F2 4 0 R>>/XObject<<${[...p.im].map(n=>`/I${n} ${i0+n-1} 0 R`).join("")}>>>>/Contents ${p0+2*i+1} 0 R>>`, `<</Length ${p.c.length}>>\nstream\n${p.c}endstream`));
+  let out = "%PDF-1.5\n%\u00e2\u00e3\u00cf\u00d3\n"; const off = [];
+  ob.forEach((o,i)=>{ off.push(out.length); out += `${i+1} 0 obj\n${o}\nendobj\n`; });
+  const xr = out.length;
+  out += `xref\n0 ${ob.length+1}\n0000000000 65535 f \n${off.map(o=>String(o).padStart(10,"0")+" 00000 n \n").join("")}trailer\n<</Size ${ob.length+1}/Root 1 0 R/Info 5 0 R>>\nstartxref\n${xr}\n%%EOF\n`;
+  const u8 = new Uint8Array(out.length); for(let i = 0; i<out.length; i++) u8[i] = out.charCodeAt(i);
+  return u8;
+}
+function clPdfSave(models, name){
+  if(!models.length) return;
+  let blob; try{ blob = new Blob([clPdfBytes(models)], {type:"application/pdf"}); }catch(e){ logErr("PDF", e); toast("Das PDF ließ sich nicht erstellen"); return; }
+  const fn = (name.replace(/[\\/:*?"<>|\u0000-\u001f]+/g," ").replace(/\s+/g," ").trim().slice(0,100).trim()||"Checkliste")+" "+todayKey()+".pdf";
+  const dl = ()=>{ const u = URL.createObjectURL(blob), a = document.createElement("a"); a.href = u; a.download = fn; document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(u), 60000); if(typeof window.__LINUX==="undefined") toast("PDF gespeichert: "+fn, 3500); };
+  // iPad und iPhone: Teilen-Menü (In Dateien sichern, Drucken, Mail), weil die App vom Home-Bildschirm dort keine Downloads zeigt
+  if(/iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform==="MacIntel" && navigator.maxTouchPoints>1)){
+    try{ const f = new File([blob], fn, {type:"application/pdf"}); if(navigator.canShare && navigator.canShare({files:[f]})){ navigator.share({files:[f]}).catch(e=>{ if(e && e.name!=="AbortError"){ logErr("PDF teilen", e); dl(); } }); return; } }catch(e){ logErr("PDF teilen", e); }
+  }
+  dl();
+}
+function clPdfDoc(kind, id, opt){ const m = clDocModel(kind, id, opt); if(m) clPdfSave([m], (kind==="tpl"?"Vorlage ":"Checkliste ")+m.title); }
+/* gemerkte Auswahl aus dem Fenster Drucken und PDF */
+function clPrintOpts(){
+  let po = {}; try{ po = JSON.parse(localStorage.getItem("clPrintOpt")||"{}")||{}; }catch(e){ po = {}; }
+  return {mode:["all","open","blank"].includes(po.mode) ? po.mode : "all", dt:po.dt!==false, nt:po.nt!==false, ex:[0,3,5,10].includes(+po.ex) ? +po.ex : 3};
 }
 function clReadPrintOpt(){
   const g = id=>document.getElementById(id);
@@ -16749,6 +16860,9 @@ main.addEventListener("click", e=>{
   if(a==="tplprint"){ cl.printOpen = true; cl.printTpl = b.dataset.id; cl.tplEdit = ""; cl.open = ""; cl.tab = "tpls"; top(); return; }
   if(a==="print"){ cl.printOpen = !cl.printOpen; clRender(); return; }
   if(a==="noprint"){ cl.printOpen = false; cl.printTpl = ""; clRender(); return; }
+  if(a==="pdf"){ clPdfDoc("list", b.dataset.id, clPrintOpts()); return; }
+  if(a==="pdfall"){ const o = clPrintOpts(); clPdfSave(clOpenLists().map(x=>clDocModel("list", x.id, o)).filter(Boolean), "Checklisten"); return; }
+  if(a==="dopdf"){ const o = clReadPrintOpt(); clPdfDoc(b.dataset.kind, b.dataset.id, o); cl.printOpen = false; cl.printTpl = ""; clRender(); return; }
   if(a==="doprint"){ const o = clReadPrintOpt(); clPrintDoc(b.dataset.kind, b.dataset.id, o); cl.printOpen = false; cl.printTpl = ""; setTimeout(()=>clRender(), 100); return; }
   if(!l) return;
   if(a==="hidedone"){ cl.hideDone = !cl.hideDone; try{ localStorage.setItem("clHideDone", cl.hideDone?"1":"0"); }catch(_){ logErr("stumm", _); } clRender(); return; }

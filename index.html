@@ -5102,7 +5102,7 @@ function openMdImport(){
 /* ============ TAGESSTRUKTUR (eigener Reiter, eigene Datei in Google Drive) ============ */
 /* Alles, was hier geplant wird, liegt ausschließlich in der Drive-Datei "Tagesstruktur.json".
    ToDos und Ziele werden nur GELESEN und als Kopie auf die Zeitleiste gelegt; es gibt keine Schreibzugriffe auf Aufgaben, Ziele, Logs oder Kalender. */
-const APP_VER = "v357";   // gleich dem Cache-Namen in sw.js, zur Kontrolle der laufenden Version
+const APP_VER = "v358";   // gleich dem Cache-Namen in sw.js, zur Kontrolle der laufenden Version
 try{document.addEventListener("DOMContentLoaded",()=>{const v=document.getElementById("appVer");if(v)v.textContent=APP_VER});const v0=document.getElementById("appVer");if(v0)v0.textContent=APP_VER}catch(e){}
 const TP_FILE = "Tagesstruktur.json";
 const TP_FS = [0.85,1,1.15,1.3,1.5,1.75];
@@ -16286,7 +16286,7 @@ if("serviceWorker" in navigator){
    Datenmodell: {v:1, lists:[{id,title,note,due,pin,arch,archAt,tpl,created,u,items:[{id,t,h,d,da,u}]}], tpls:[{id,title,note,u,items:[{id,t,h}]}], del:{id:zeit}} */
 const CL_FILE = "Checklisten.json";
 const cl = {data:null, fileId:"", loading:false, saving:false, again:false, pending:false, saveT:null, loadedAt:0, err:"", failN:0,
-  open:"", tab:"lists", tplEdit:"", printOpen:false, focusNew:false,
+  open:"", tab:"lists", tplEdit:"", printOpen:false, pdf:null, focusNew:false,
   hideDone:(function(){ try{ return localStorage.getItem("clHideDone")==="1"; }catch(e){ return false; } })()};
 const clStr = (s, n)=>String(s==null?"":s).slice(0, n);
 const clNum = v=>{ const n = +v; return isFinite(n) && n>0 ? Math.round(n) : 0; };
@@ -16376,7 +16376,7 @@ async function clFetch(id){
   try{ return clNorm(JSON.parse(await blob.text())); }catch(e){ throw new Error("Datei Checklisten.json ist nicht lesbar"); }
 }
 function clBusyTyping(){ const a = document.activeElement; return !!(a && a.closest && a.closest("#clView") && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName) && a.type!=="checkbox"); }
-function clRefresh(){ if(view==="checklists" && !clBusyTyping() && !cl.pick) render(); else if(view==="today" && !(document.activeElement && /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName))){ try{ render(); }catch(e){ logErr("stumm", e); } } }
+function clRefresh(){ if(view==="checklists" && !clBusyTyping() && !cl.pick && !clPdfOn()) render(); else if(view==="today" && !(document.activeElement && /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName))){ try{ render(); }catch(e){ logErr("stumm", e); } } }
 async function clLoad(){
   if(cl.loading || cl.saving || !clOnline()) return;
   cl.loading = true; cl.err = "";
@@ -16561,7 +16561,7 @@ function clOverviewHtml(){
     <div><label class="cl-lab" for="clNewTpl">Beginnen mit</label><select class="cl-in" id="clNewTpl">${clTplOptions("")}</select></div>
     <div style="flex:0 0 auto;min-width:0"><button class="cl-btn pri" data-cla="new" style="padding:10px 16px">Anlegen</button></div></div></div>`;
   const ls = clOpenLists();
-  if(ls.length>1) h += `<div class="cl-bar"><span style="flex:1"></span><button class="cl-btn" data-cla="pdfall" title="Alle offenen Checklisten in einer PDF-Datei, jede auf einer neuen Seite">📄 Alle als PDF</button></div>`;
+  if(ls.length>1) h += `<div class="cl-bar"><span style="flex:1"></span><button class="cl-btn" data-cla="pdfall" title="Alle offenen Checklisten in einer PDF-Datei, jede auf einer neuen Seite">📄 Alle als PDF …</button></div>`+(clPdfOn() ? clPdfPanel() : "");
   return h + (ls.length ? ls.map(clCardHtml).join("") : empty("Noch keine Checklisten. Oben einen Titel eingeben und anlegen."));
 }
 function clMenu(l, x, i){
@@ -16580,20 +16580,20 @@ function clItemRow(l, x, i){
   return `<div class="cl-row${x.d?" done":""}" data-iid="${esc(x.id)}"><input type="checkbox" data-clc="${esc(x.id)}"${x.d?" checked":""} aria-label="erledigt"><input type="text" data-clt="${esc(x.id)}" value="${esc(x.t)}" aria-label="Schritt" maxlength="500">${x.d&&x.da?`<span class="cl-da" title="erledigt am">${esc(clFmtTs(x.da))}</span>`:""}${clMenu(l, x, i)}<button class="cl-ic" data-cla="up" data-iid="${esc(x.id)}" title="Nach oben"${i===0?" disabled":""}>↑</button><button class="cl-ic" data-cla="down" data-iid="${esc(x.id)}" title="Nach unten"${i===l.items.length-1?" disabled":""}>↓</button><button class="cl-ic" data-cla="idel" data-iid="${esc(x.id)}" title="Schritt löschen">✕</button></div>`;
 }
 function clPrintPanel(kind, id){
-  const {mode, dt, nt, ex} = clPrintOpts();
+  const {mode:m0, dt, nt, ex} = clPrintOpts(), mode = kind==="list" && cl.hideDone && m0==="all" ? "open" : m0;
   const r = (v,t)=>`<label class="cl-opt"><input type="radio" name="clpMode" value="${v}"${mode===v?" checked":""}> ${t}</label>`;
-  return `<div class="cl-box" style="border-color:var(--accent2)"><div class="cl-h">Drucken oder als PDF speichern</div>
+  return `<div class="cl-box" style="border-color:var(--accent2)"><div class="cl-h">${kind==="tpl" ? "Leer drucken oder als PDF speichern" : "Drucken"}</div>
     ${kind==="list" ? r("all","Alle Schritte, Erledigtes angehakt")+r("open","Nur offene Schritte")+r("blank","Alle Schritte mit leeren Kästchen") : ""}
     <label class="cl-opt"><input type="checkbox" id="clpDt"${dt?" checked":""}> Spalte „Erledigt am“ zum Eintragen</label>
     <label class="cl-opt"><input type="checkbox" id="clpNt"${nt?" checked":""}> Notiz mit ausgeben</label>
     <label class="cl-opt">Leere Zeilen für weitere Schritte <select id="clpEx" class="cl-in" style="width:auto;padding:4px 8px">${[0,3,5,10].map(n=>`<option${n===ex?" selected":""}>${n}</option>`).join("")}</select></label>
-    <div class="cl-bar" style="margin:8px 0 0"><button class="cl-btn pri" data-cla="doprint" data-kind="${kind}" data-id="${esc(id)}">🖨 Drucken</button><button class="cl-btn pri" data-cla="dopdf" data-kind="${kind}" data-id="${esc(id)}">📄 Als PDF speichern</button><button class="cl-btn" data-cla="noprint">Abbrechen</button></div>
-    <div class="muted" style="font-size:12px;margin-top:6px">Eine A4-Seite (bei langen Listen mehrere) mit Kästchen zum Abhaken. Die Auswahl gilt auch für den Knopf „PDF“ oben in der Checkliste und für „Alle als PDF“.</div></div>`;
+    <div class="cl-bar" style="margin:8px 0 0"><button class="cl-btn pri" data-cla="doprint" data-kind="${kind}" data-id="${esc(id)}">🖨 Drucken</button>${kind==="tpl" ? `<button class="cl-btn pri" data-cla="dopdf" data-kind="tpl" data-id="${esc(id)}">📄 Als PDF speichern</button>` : ""}<button class="cl-btn" data-cla="noprint">Abbrechen</button></div>
+    <div class="muted" style="font-size:12px;margin-top:6px">Eine A4-Seite (bei langen Listen mehrere) mit Kästchen zum Abhaken.</div></div>`;
 }
 function clDetailHtml(l){
   const p = clProg(l), shown = cl.hideDone ? l.items.filter(x=>x.h || !x.d) : l.items;
   let h = `<div class="cl-bar"><button class="cl-btn" data-cla="back">‹ Alle Checklisten</button><span style="flex:1"></span>
-    <button class="cl-btn pri" data-cla="print">🖨 Drucken</button><button class="cl-btn pri" data-cla="pdf" data-id="${esc(l.id)}" title="Diese Checkliste als PDF speichern">📄 PDF</button><button class="cl-btn" data-cla="astpl">Als Vorlage speichern</button></div>`;
+    <button class="cl-btn pri" data-cla="print">🖨 Drucken</button><button class="cl-btn pri" data-cla="pdf" data-id="${esc(l.id)}" title="Schritte auswählen und als PDF speichern">📄 PDF …</button><button class="cl-btn" data-cla="astpl">Als Vorlage speichern</button></div>`;
   h += `<div class="cl-box"><input class="cl-in" type="text" data-clf="title" value="${esc(l.title)}" placeholder="Titel" maxlength="200" style="font-size:18px;font-weight:600">
     <div class="cl-sub" style="font-size:14px;margin-top:8px"><b style="color:var(--text)">${p.d} von ${p.n} erledigt</b>${p.n && p.d===p.n ? '<span style="color:var(--green)">fertig</span>' : ""}${(()=>{ const mi = clMasterInfo(l.master); return mi ? `<span>${mi.icon} ${esc(mi.kind)}: ${esc(mi.title)}</span>` : ""; })()}${l.tpl && clTpl(l.tpl) ? `<span>aus Vorlage „${esc(clTpl(l.tpl).title)}“</span>` : ""}</div>${clProgHtml(l)}
     <div class="cl-grid"><div><label class="cl-lab">Fertig bis (optional)</label><input class="cl-in" type="date" data-clf="due" value="${esc(l.due)}"></div>
@@ -16601,6 +16601,7 @@ function clDetailHtml(l){
     <label class="cl-lab">Gehört zu (Kopf-Eintrag: Kurzläufer, Dauerbrenner, Metaprojekt oder ToDo)</label><div style="display:flex;gap:6px;align-items:center"><select class="cl-in" data-clmst="1">${clMasterOptionsHtml(l.master)}</select>${l.master && l.master.startsWith("task:") && clTask(l.master) ? `<button class="cl-btn" data-clmedit="1" title="Kopf-Eintrag bearbeiten">✎</button>` : ""}</div>
     <label class="cl-lab">Notiz</label><textarea class="cl-in" data-clf="note" placeholder="Worum geht es, Ansprechpartner, Fundorte …" maxlength="4000">${esc(l.note)}</textarea></div>`;
   if(cl.printOpen) h += clPrintPanel("list", l.id);
+  if(clPdfOn()) h += clPdfPanel();
   h += `<div class="cl-box"><div class="cl-bar" style="margin-bottom:4px"><span class="cl-h" style="flex:1">Schritte</span>
     <label class="cl-opt" style="font-size:13px"><input type="checkbox" data-cla="hidedone"${cl.hideDone?" checked":""}> Erledigte ausblenden</label></div>`;
   h += shown.length ? shown.map(x=>clItemRow(l, x, l.items.indexOf(x))).join("") : `<div class="muted" style="padding:10px 2px;font-size:14px">${l.items.length ? "Alle Schritte erledigt." : "Noch keine Schritte. Unten eingeben und mit Enter hinzufügen."}</div>`;
@@ -16673,12 +16674,53 @@ function clTodayHtml(){
 }
 /* ---- Drucken ---- */
 /* Inhalt einer Liste oder Vorlage für Papier und PDF: gleiche Auswahl, gleiche Kopfzeile */
+/* Auswahlmenü vor dem PDF (Wunsch Heiko, v358): in einer Checkliste die Schritte, in der Übersicht die Checklisten. Erledigtes ist anfangs immer ausgeblendet.
+   cl.pdf = {id: Listen-id oder "*", hide, blank, off:{id:1}}; off = abgewählt */
+function clPdfOn(){ return !!cl.pdf && cl.pdf.id===(cl.open || "*"); }
+function clPdfCands(){   // sichtbare Zeilen der Auswahl
+  const q = cl.pdf;
+  if(q.id==="*") return clOpenLists().map(l=>{ clSyncList(l); const p = clProg(l); return {id:l.id, t:l.title||"(ohne Titel)", d:p.n>0 && p.d===p.n, sub:`${p.d} von ${p.n} erledigt`}; }).filter(x=>!q.hide || !x.d);
+  const l = clList(q.id); if(!l) return []; clSyncList(l);
+  return l.items.filter(x=>x.h || !q.hide || !x.d).filter((x,i,a)=>!x.h || (a[i+1] && !a[i+1].h));
+}
+function clPdfChosen(){ return clPdfCands().filter(x=>!x.h && !cl.pdf.off[x.id]); }
+function clPdfBtnTxt(n){ return `📄 PDF erstellen (${n})`; }
+function clPdfPanel(){
+  const q = cl.pdf, all = q.id==="*", c = clPdfCands(), n = clPdfChosen().length, {dt, nt, ex} = clPrintOpts();
+  const row = x=>x.h ? `<div class="cl-lab" style="margin-top:10px;font-weight:700">${esc(x.t)}</div>`
+    : `<label class="cl-opt" style="border-bottom:1px solid var(--line);padding:7px 2px"><input type="checkbox" data-clpdf="${esc(x.id)}"${q.off[x.id]?"":" checked"} style="width:20px;height:20px;flex:none"><span style="flex:1;min-width:0;overflow-wrap:anywhere">${esc(x.t)}</span><span class="cl-da muted" style="font-size:12px">${x.sub ? esc(x.sub) : x.d ? "erledigt" : ""}</span></label>`;
+  return `<div class="cl-box" id="clPdfBox" style="scroll-margin-top:110px;border-color:var(--accent2)"><div class="cl-h">${all ? "Welche Checklisten ins PDF?" : "Was soll ins PDF?"}</div>
+    <label class="cl-opt" style="margin-top:6px"><input type="checkbox" data-clpdfo="hide"${q.hide?" checked":""}> Erledigte ausblenden</label>
+    <div class="cl-bar" style="margin:6px 0 0"><button class="cl-btn" data-cla="pdfsel">Alle</button><button class="cl-btn" data-cla="pdfnone">Keine</button></div>
+    <div style="max-height:46vh;overflow:auto;margin-top:4px">${c.length ? c.map(row).join("") : `<div class="muted" style="padding:8px 2px;font-size:14px">${q.hide ? "Nichts Offenes vorhanden. Ohne „Erledigte ausblenden“ erscheint auch das Erledigte." : "Noch nichts vorhanden."}</div>`}</div>
+    <div style="margin-top:10px">${q.hide ? "" : `<label class="cl-opt"><input type="checkbox" data-clpdfo="blank"${q.blank?" checked":""}> Kästchen leer lassen, auch bei Erledigtem</label>`}
+    <label class="cl-opt"><input type="checkbox" data-clpdfo="dt"${dt?" checked":""}> Spalte „Erledigt am“ zum Eintragen</label>
+    <label class="cl-opt"><input type="checkbox" data-clpdfo="nt"${nt?" checked":""}> Notiz mit ausgeben</label>
+    <label class="cl-opt">Leere Zeilen für weitere Schritte <select data-clpdfo="ex" class="cl-in" style="width:auto;padding:4px 8px">${[0,3,5,10].map(v=>`<option${v===ex?" selected":""}>${v}</option>`).join("")}</select></label></div>
+    <div class="cl-bar" style="margin:8px 0 0"><button class="cl-btn pri" data-cla="pdfok" id="clPdfOk"${n?"":" disabled"}>${clPdfBtnTxt(n)}</button><button class="cl-btn" data-cla="pdfx">Abbrechen</button></div></div>`;
+}
+function clPdfCount(){ const b = document.getElementById("clPdfOk"), n = clPdfChosen().length; if(b){ b.textContent = clPdfBtnTxt(n); b.disabled = !n; } }
+function clPdfGo(){
+  const q = cl.pdf, ids = new Set(clPdfChosen().map(x=>x.id)); if(!ids.size) return;
+  const o = Object.assign(clPrintOpts(), {mode:q.hide ? "open" : q.blank ? "blank" : "all"});
+  if(q.id==="*") clPdfSave(clOpenLists().filter(l=>ids.has(l.id)).map(l=>clDocModel("list", l.id, o)).filter(Boolean), "Checklisten");
+  else clPdfDoc("list", q.id, Object.assign(o, {ids}));
+  cl.pdf = null; clRender();
+}
+main.addEventListener("change", e=>{
+  const t = e.target; if(view!=="checklists" || !clPdfOn() || !t || !t.dataset) return;
+  if(t.dataset.clpdf){ if(t.checked) delete cl.pdf.off[t.dataset.clpdf]; else cl.pdf.off[t.dataset.clpdf] = 1; clPdfCount(); return; }
+  const k = t.dataset.clpdfo; if(!k) return;
+  if(k==="hide" || k==="blank"){ cl.pdf[k] = t.checked; if(k==="hide") clRender('[data-clpdfo="hide"]'); return; }
+  try{ localStorage.setItem("clPrintOpt", JSON.stringify(Object.assign(clPrintOpts(), {[k]:k==="ex" ? +t.value||0 : t.checked}))); }catch(_){ logErr("stumm", _); }
+});
 function clDocModel(kind, id, opt){
   const src = kind==="tpl" ? clTpl(id) : clList(id); if(!src) return null;
   if(kind!=="tpl") clSyncList(src);
   const mode = kind==="tpl" ? "blank" : opt.mode;
   let items = src.items.map(x=>kind==="tpl" ? Object.assign({d:false, da:0}, x) : x);
   if(mode==="open") items = items.filter(x=>x.h || !x.d);
+  if(opt.ids) items = items.filter(x=>x.h || opt.ids.has(x.id));
   items = items.filter((x, i)=>!x.h || (i+1<items.length && !items[i+1].h));   // Überschriften ohne Schritte darunter weglassen
   const p = kind==="tpl" ? null : clProg(src);
   const meta = [`Stand ${new Date().toLocaleDateString("de-DE", {day:"2-digit", month:"2-digit", year:"numeric"})}`];
@@ -16836,9 +16878,9 @@ main.addEventListener("click", e=>{
   const b = e.target.closest && e.target.closest("[data-cla]"); if(!b || b.disabled) return;
   const a = b.dataset.cla, l = cl.open ? clList(cl.open) : null, now = Date.now();
   const top = ()=>{ render(); window.scrollTo(0,0); };
-  if(a==="tab"){ cl.tab = b.dataset.k; cl.printOpen = false; top(); return; }
-  if(a==="open"){ cl.open = b.dataset.id; cl.printOpen = false; top(); return; }
-  if(a==="back"){ cl.open = ""; cl.printOpen = false; cl.pick = false; top(); return; }
+  if(a==="tab"){ cl.tab = b.dataset.k; cl.pdf = null; cl.printOpen = false; top(); return; }
+  if(a==="open"){ cl.open = b.dataset.id; cl.pdf = null; cl.printOpen = false; top(); return; }
+  if(a==="back"){ cl.open = ""; cl.pdf = null; cl.printOpen = false; cl.pick = false; top(); return; }
   if(a==="new"){
     const t = (document.getElementById("clNewTitle")||{}).value||"", tp0 = (document.getElementById("clNewTpl")||{}).value||"";
     if(!t.trim() && !tp0){ const i = document.getElementById("clNewTitle"); if(i) i.focus(); toast("Bitte einen Titel eingeben"); return; }
@@ -16858,10 +16900,12 @@ main.addEventListener("click", e=>{
   }
   if(a==="tpldel"){ const t = clTpl(b.dataset.id); if(t && confirm(`Vorlage „${t.title}“ löschen? Checklisten, die aus ihr entstanden sind, bleiben erhalten.`)){ clDelete(t.id); cl.tplEdit = ""; top(); } return; }
   if(a==="tplprint"){ cl.printOpen = true; cl.printTpl = b.dataset.id; cl.tplEdit = ""; cl.open = ""; cl.tab = "tpls"; top(); return; }
-  if(a==="print"){ cl.printOpen = !cl.printOpen; clRender(); return; }
+  if(a==="print"){ cl.printOpen = !cl.printOpen; cl.pdf = null; clRender(); return; }
   if(a==="noprint"){ cl.printOpen = false; cl.printTpl = ""; clRender(); return; }
-  if(a==="pdf"){ clPdfDoc("list", b.dataset.id, clPrintOpts()); return; }
-  if(a==="pdfall"){ const o = clPrintOpts(); clPdfSave(clOpenLists().map(x=>clDocModel("list", x.id, o)).filter(Boolean), "Checklisten"); return; }
+  if(a==="pdf" || a==="pdfall"){ cl.pdf = clPdfOn() ? null : {id:cl.open||"*", hide:true, blank:false, off:{}}; cl.printOpen = false; clRender(); const x = document.getElementById("clPdfBox"); if(x) x.scrollIntoView({block:"start"}); return; }
+  if(a==="pdfx"){ cl.pdf = null; clRender(); return; }
+  if(a==="pdfsel" || a==="pdfnone"){ clPdfCands().forEach(x=>{ if(a==="pdfsel") delete cl.pdf.off[x.id]; else if(!x.h) cl.pdf.off[x.id] = 1; }); document.querySelectorAll("#clPdfBox [data-clpdf]").forEach(x=>{ x.checked = a==="pdfsel"; }); clPdfCount(); return; }
+  if(a==="pdfok"){ clPdfGo(); return; }
   if(a==="dopdf"){ const o = clReadPrintOpt(); clPdfDoc(b.dataset.kind, b.dataset.id, o); cl.printOpen = false; cl.printTpl = ""; clRender(); return; }
   if(a==="doprint"){ const o = clReadPrintOpt(); clPrintDoc(b.dataset.kind, b.dataset.id, o); cl.printOpen = false; cl.printTpl = ""; setTimeout(()=>clRender(), 100); return; }
   if(!l) return;

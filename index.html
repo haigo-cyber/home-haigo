@@ -2872,8 +2872,9 @@ function lessonLogs(){
   _lsCache = out; _lsCacheKey = ck; return out;
 }
 function logsForCount(){
-  const base = logsForCountBase(), ls = lessonLogs();
-  return ls.length ? base.concat(ls) : base;
+  const base = logsForCountBase(), ls = lessonLogs(); let cp = [];
+  try{ cp = clPointLogs(); }catch(e){ /* Checklisten-Teil noch nicht initialisiert */ }
+  return (ls.length || cp.length) ? base.concat(ls, cp) : base;
 }
 function logsForCountBase(){
   const by = new Map();
@@ -3812,7 +3813,8 @@ function computeGame(){
     perDay[l.date]=(perDay[l.date]||0)+1;
     if(!early && l.doneAt){ const h=new Date(l.doneAt).getHours(); if(!isNaN(h) && h<7) early=true; }
   }
-  const taskToday=perDay[todayKey()]||0, workToday=qwPts(todayKey());   // Aufgaben und Arbeitszeit getrennt, für die Anzeige
+  let clToday=0; try{ clToday=clPointsOn(todayKey()); }catch(e){ /* Checklisten-Teil noch nicht initialisiert */ }
+  const taskToday=(perDay[todayKey()]||0)-clToday, workToday=qwPts(todayKey());   // Aufgaben und Arbeitszeit getrennt, für die Anzeige
   try{ qwDays().forEach(k=>{ const w=qwPts(k); if(w>0) perDay[k]=(perDay[k]||0)+w; }); }catch(e){ /* Dienst-Teil noch nicht initialisiert */ }
   const goal=Math.max(1,minTaskGoal);
   const total=cl.length;
@@ -3832,7 +3834,7 @@ function computeGame(){
   const xp=total*XP_PER_TASK+questDays*XP_QUEST_BONUS+focusXp+dienstXp;
   const level=levelFromXp(xp);
   const base=xpAtLevel(level), next=xpAtLevel(level+1);
-  return {total,questDays,bestStreak:Math.max(best,streak),streak,todayCount,taskToday,workToday,questDone,goal,xp,focusXp,dienstXp,level,base,next,
+  return {total,questDays,bestStreak:Math.max(best,streak),streak,todayCount,taskToday,clToday,workToday,questDone,goal,xp,focusXp,dienstXp,level,base,next,
           pct:Math.round((xp-base)/(next-base)*100),early,rank:rankName(level)};
 }
 
@@ -3932,7 +3934,7 @@ function hudHtml(){
       <div class="quest-head"><span>Tagesquest</span><b class="${g.questDone?'quest-done':''}">${g.todayCount} / ${g.goal}</b></div>
       <div class="bar quest${g.questDone?' done':''}"><i style="width:${Math.max(2,qpct)}%"></i></div>
       <div class="hud-sub ${g.questDone?'quest-done':''}">${g.questDone?"Quest geschafft, +"+XP_QUEST_BONUS+" XP Bonus":"Noch "+left+" Punkte für +"+XP_QUEST_BONUS+" XP Bonus und die Serie"}</div>
-      <div class="hud-sub">${g.taskToday} aus Aufgaben + ${g.workToday} aus Arbeitszeit (${QW_BLOCK} Min. = 1 Punkt)</div>
+      <div class="hud-sub">${g.taskToday} aus Aufgaben + ${g.clToday} aus Checklisten + ${g.workToday} aus Arbeitszeit (${QW_BLOCK} Min. = 1 Punkt)</div>
     </div>
   </div>`;
 }
@@ -4480,7 +4482,7 @@ function render(){
       <div class="card">
         <div class="body">
           <div class="title">Mindest-Punkte pro Tag</div>
-          <div class="sub" style="margin-bottom:12px">Für Tagesquest und Serie. Eine erledigte Aufgabe oder ${QW_BLOCK} Min. Arbeitszeit = 1 Punkt</div>
+          <div class="sub" style="margin-bottom:12px">Für Tagesquest und Serie. Eine erledigte Aufgabe, ein Haken in einer Checkliste oder ${QW_BLOCK} Min. Arbeitszeit = 1 Punkt</div>
           <div style="display:flex;gap:12px;align-items:center">
             <input type="number" id="minTaskGoalInput" value="${minTaskGoal}" min="1" max="100" style="width:60px;padding:8px;border:1px solid var(--line);border-radius:4px;background:var(--surface2);color:var(--text);font-size:14px">
             <span style="color:var(--text)">Punkte</span>
@@ -5102,7 +5104,7 @@ function openMdImport(){
 /* ============ TAGESSTRUKTUR (eigener Reiter, eigene Datei in Google Drive) ============ */
 /* Alles, was hier geplant wird, liegt ausschließlich in der Drive-Datei "Tagesstruktur.json".
    ToDos und Ziele werden nur GELESEN und als Kopie auf die Zeitleiste gelegt; es gibt keine Schreibzugriffe auf Aufgaben, Ziele, Logs oder Kalender. */
-const APP_VER = "v358";   // gleich dem Cache-Namen in sw.js, zur Kontrolle der laufenden Version
+const APP_VER = "v359";   // gleich dem Cache-Namen in sw.js, zur Kontrolle der laufenden Version
 try{document.addEventListener("DOMContentLoaded",()=>{const v=document.getElementById("appVer");if(v)v.textContent=APP_VER});const v0=document.getElementById("appVer");if(v0)v0.textContent=APP_VER}catch(e){}
 const TP_FILE = "Tagesstruktur.json";
 const TP_FS = [0.85,1,1.15,1.3,1.5,1.75];
@@ -15586,7 +15588,7 @@ function dnDay(day){
   if(!live && foDnPts[day]!==pts){ foDnPts[day] = pts; foStore("foDnPts", foDnPts); }
   return {on:true, pts, blocks, free, win, pause, unt:u1, ges:u2-u1, fok:u3-u2, a, b, live, ready:true};
 }
-/* seit v329: Tagesquest-Punkte = erledigte Aufgaben + Arbeitszeit in Blöcken zu QW_BLOCK Minuten.
+/* seit v329: Tagesquest-Punkte = erledigte Aufgaben + Haken in Checklisten (seit v359) + Arbeitszeit in Blöcken zu QW_BLOCK Minuten.
    Arbeitszeit = Dienst (Antritt bis Ende minus Pause, Unterricht und Gespräche zählen mit) plus Fokus-Sitzungen außerhalb des Dienstes; jede Minute zählt einmal. Es zählen volle Blöcke. */
 let _qwMemo = {k:"", m:new Map()};
 function qwMin(day){
@@ -16283,14 +16285,37 @@ if("serviceWorker" in navigator){
    Daten in der eigenen Drive-Datei "Checklisten.json" (im Ordner des Arbeitsbereichs), dazu eine Kopie im Gerät (localStorage clCache),
    damit die Listen auch ohne Verbindung sichtbar und bearbeitbar sind. Abgleich: Zusammenführen nach Kennung und Änderungszeit (u)
    je Liste und je Schritt, Löschungen über Grabsteine (del). Drucken: A4-Seite mit Kästchen über window.print().
-   Datenmodell: {v:1, lists:[{id,title,note,due,pin,arch,archAt,tpl,created,u,items:[{id,t,h,d,da,u}]}], tpls:[{id,title,note,u,items:[{id,t,h}]}], del:{id:zeit}} */
+   Datenmodell: {v:1, lists:[{id,title,note,due,pin,arch,archAt,tpl,created,u,items:[{id,t,h,d,da,u}]}], tpls:[{id,title,note,u,items:[{id,t,h}]}], del:{id:zeit}, pt:{tag:{schrittId:zeit}}}
+   Punkte (pt, seit v359): jeder Haken gibt am Tag des Abhakens einen Punkt (je Schritt und Tag höchstens einen). Zurückgenommene Haken desselben Tages
+   stehen mit negativer Zeit da, damit der Abgleich zwischen Geräten sie nicht zurückholt. Verknüpfte ToDos zählen schon über das Protokoll (logs). */
 const CL_FILE = "Checklisten.json";
 const cl = {data:null, fileId:"", loading:false, saving:false, again:false, pending:false, saveT:null, loadedAt:0, err:"", failN:0,
   open:"", tab:"lists", tplEdit:"", printOpen:false, pdf:null, focusNew:false,
   hideDone:(function(){ try{ return localStorage.getItem("clHideDone")==="1"; }catch(e){ return false; } })()};
 const clStr = (s, n)=>String(s==null?"":s).slice(0, n);
 const clNum = v=>{ const n = +v; return isFinite(n) && n>0 ? Math.round(n) : 0; };
-function clDefault(){ return {v:1, lists:[], tpls:[], del:{}}; }
+function clDefault(){ return {v:1, lists:[], tpls:[], del:{}, pt:{}}; }
+/* Punkte zweier Stände zusammenführen: je Tag und Schritt gewinnt die spätere Änderung; sortiert, damit gleiche Stände gleich aussehen */
+function clPtMerge(A, B){
+  const m = {};
+  [A, B].forEach(p=>{ if(!p || typeof p!=="object") return; Object.keys(p).forEach(day=>{ if(!/^\d{4}-\d{2}-\d{2}$/.test(day) || !p[day] || typeof p[day]!=="object") return;
+    const t = m[day] = m[day]||{}; Object.keys(p[day]).forEach(k=>{ const n = Math.round(+p[day][k]), id = clStr(k, 40); if(isFinite(n) && n && !(Math.abs(t[id]||0)>=Math.abs(n))) t[id] = n; }); }); });
+  const o = {}; Object.keys(m).sort().forEach(day=>{ const ks = Object.keys(m[day]).sort(); if(ks.length){ o[day] = {}; ks.forEach(k=>{ o[day][k] = m[day][k]; }); } });
+  return o;
+}
+let _clPtRev = 0, _clPtMemo = {d:null, r:-1, v:[]};
+function clPoint(id, on){      // Haken gesetzt oder heute wieder entfernt
+  const day = todayKey(), P = cl.data.pt, has = ((P[day]||{})[id]||0)>0;
+  if(on===has) return;
+  (P[day] = P[day]||{})[id] = on ? Date.now() : -Date.now(); _clPtRev++;
+}
+function clPointLogs(){
+  const P = cl.data ? cl.data.pt : null; if(!P) return [];
+  if(_clPtMemo.d===P && _clPtMemo.r===_clPtRev) return _clPtMemo.v;
+  const v = []; Object.keys(P).forEach(day=>Object.keys(P[day]).forEach(k=>{ if(P[day][k]>0) v.push({itemId:"cl:"+k, date:day, doneAt:new Date(P[day][k]).toISOString()}); }));
+  _clPtMemo = {d:P, r:_clPtRev, v}; return v;
+}
+function clPointsOn(day){ return clPointLogs().filter(l=>l.date===day).length; }
 function clNormItem(x, tpl){
   if(!x || typeof x!=="object") return null;
   const o = {id:clStr(x.id||uid(), 40), t:clStr(x.t, 500), h:!!x.h};
@@ -16314,6 +16339,7 @@ function clNorm(d){
     o.tpls.push({id:clStr(t.id, 40), title:clStr(t.title, 200), note:clStr(t.note, 4000), u:clNum(t.u), items});
   });
   if(d.del && typeof d.del==="object") Object.keys(d.del).forEach(k=>{ const n = clNum(d.del[k]); if(n) o.del[clStr(k, 40)] = n; });
+  o.pt = clPtMerge(d.pt, null);
   return o;
 }
 /* Zusammenführen zweier Stände: was zuletzt geändert wurde, gewinnt (je Liste die Kopfdaten und die Reihenfolge, je Schritt der Schritt) */
@@ -16341,6 +16367,7 @@ function clMerge(A, B){
     }));
     r[key] = order.map(id=>m.get(id)).filter(live).map(x=>key==="lists" ? Object.assign({}, x, {items:x.items.filter(live)}) : x);
   });
+  r.pt = clPtMerge(A.pt, B.pt);
   return r;
 }
 function clPrune(){
@@ -16967,7 +16994,7 @@ main.addEventListener("change", e=>{
   }
   if(el.dataset.clc){ const x = l.items.find(y=>y.id===el.dataset.clc); if(!x) return;
     if(x.ref){ const tk = clTask(x.ref); if(tk){ if(!!el.checked!==isEverDone(tk.id)) toggleDone(tk.id, "once"); return; } }
-    x.d = el.checked; x.da = x.d ? now : 0; x.u = now; clCommit(); clRender(); return; }
+    x.d = el.checked; x.da = x.d ? now : 0; x.u = now; clPoint(x.id, x.d); clCommit(); clRender(); return; }
   if(el.dataset.clt){ const x = l.items.find(y=>y.id===el.dataset.clt); if(!x) return; const v = el.value.trim();
     if(!v){ el.value = x.t; return; } if(v!==x.t){ x.t = v.slice(0,500); x.u = now; clCommit(); } return; }
   const f = el.dataset.clf; if(!f) return;
@@ -17059,7 +17086,7 @@ function clOpenTaskEdit(id){ const t = tasks.find(x=>x.id===id); if(t) openForm(
 async function clMakeTodo(l, x){
   try{
     const t = await addTask({type:"todo", title:x.t, notes:"", scheduleType:"once", startDate:"", weekday:"", syncCalendar:false});
-    if(t && t.id){ x.ref = "task:"+t.id; x.u = Date.now(); if(x.d && !isEverDone(t.id)) toggleDone(t.id, "once"); clCommit(); clRender(); toast("Als ToDo angelegt und verknüpft"); }
+    if(t && t.id){ x.ref = "task:"+t.id; x.u = Date.now(); if(x.d && !isEverDone(t.id)){ clPoint(x.id, false); toggleDone(t.id, "once"); } clCommit(); clRender(); toast("Als ToDo angelegt und verknüpft"); }
   }catch(e){ logErr("Checkliste ToDo", e); toast("ToDo konnte nicht angelegt werden"); }
 }
 function clOpenFor(ref, title){
